@@ -201,11 +201,16 @@ def spur_block(spurs):
     for sp in spurs:
         lines.setdefault(sp["line"], {"title": sp["line_title"], "from": sp["from"], "pages": []})["pages"].append(sp)
     L = ['<ul class="spurs">']
+
+    def links(sp):
+        # a spur with an easy version (its own beginner surface) lists that page first, then its switch
+        easy = ([f'<a href="{E(href_from_ride(sp["beginner"]))}">The easy version: {E(sp["beginner_title"])}</a>']
+                if sp.get("beginner") else [])
+        return easy + [switch(sp["expert"], f'Go deeper: side trip, {sp["title"]}')]
     for key, ln in lines.items():
         L.append(f'<li id="spur-{key}"><h3>{E(ln["title"])}</h3>'
                  f'<p>A branch line from station {E(ln["from"])}: <a href="#station-{E(ln["from"])}">back to the line</a>.</p>'
-                 '<p class="go">' + "<br>".join(switch(sp["expert"], f'Go deeper: side trip, {sp["title"]}')
-                                                for sp in ln["pages"]) + "</p></li>")
+                 '<p class="go">' + "<br>".join(x for sp in ln["pages"] for x in links(sp)) + "</p></li>")
     L.append("</ul>")
     return "\n".join(L)
 
@@ -245,7 +250,9 @@ def line_pages(st):
     return out
 
 
-def hatch_href(page, s):
+def hatch_href(page, s, sp):
+    if sp and sp.get("beginner"):
+        return rel(page, sp["beginner"])
     if s.get("start"):
         return rel(page, s["start"])
     return rel(page, "ride/index.html") + "#station-" + s["id"]
@@ -256,7 +263,7 @@ def blocks(page, s, sp):
     head = (f"<!-- BEGIN NAVCSS: {MARK} -->\n"
             f'<link rel="stylesheet" href="{rel(page, "css/station-nav.css")}">\n<!-- END NAVCSS -->')
     hatch = (f"<!-- BEGIN HATCH: {MARK} -->\n"
-             f'<a class="hatch" data-station="{sid}" href="{E(hatch_href(page, s))}">{HATCH}</a>\n<!-- END HATCH -->')
+             f'<a class="hatch" data-station="{sid}" href="{E(hatch_href(page, s, sp))}">{HATCH}</a>\n<!-- END HATCH -->')
     ride = rel(page, "ride/index.html")
     if sp is None:
         nav = (f'<nav class="station-nav" data-station="{sid}" aria-label="The line">'
@@ -343,8 +350,8 @@ def build(st, gl):
     S = st["stations"]
     block += [station_block(s, S[(i + 1) % len(S)], i + 1 == len(S), gl) for i, s in enumerate(S)]
     trips = "\n".join(['<h2 id="spurs">Side trips</h2>',
-                       "<p>Branch lines leave the main line at a station. They go straight to the full pages, "
-                       "so each one is a switch.</p>", spur_block(st["spurs"])])
+                       "<p>Branch lines leave the main line at a station. Each one is a switch to a full page; "
+                       "a branch with an easy version lists that first.</p>", spur_block(st["spurs"])])
     block += ["</ol>", gloss_first(trips, gl, "gl-trips-"), END]
     return "\n".join(block)
 

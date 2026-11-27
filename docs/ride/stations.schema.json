@@ -68,12 +68,15 @@
       "required": ["line", "line_title", "from", "expert", "title"],
       "additionalProperties": false,
       "properties": {
-        "line": {"enum": ["space", "topology", "cross-domain", "side-window"]},
+        "line": {"enum": ["space", "topology", "cross-domain", "side-window", "detection"]},
         "line_title": {"type": "string", "minLength": 1},
         "from": {"type": "string", "pattern": "^([0-9]|T)$"},
         "expert": {"$ref": "#/$defs/page"},
-        "title": {"type": "string", "minLength": 1}
-      }
+        "title": {"type": "string", "minLength": 1},
+        "beginner": {"$ref": "#/$defs/page"},
+        "beginner_title": {"type": "string", "minLength": 1}
+      },
+      "dependentRequired": {"beginner": ["beginner_title"], "beginner_title": ["beginner"]}
     }
   }
 }

@@ -17,7 +17,8 @@ Page roles come from docs/ride/stations.json and scripts/tracks.json:
   expert     a station's expert or also page                 E1-E7, N1, H1-H5
   spur       a spur page                                      E1-E7, N2, H1-H5
   start      a station's start/index.html (beginner)          E1, E2, B1-B6, S1-S5
-  surface    docs/index.html and every page under ride/       E1, E2, S1-S3, S5
+  surface    docs/index.html, every page under ride/ and a     E1, E2, S1-S3, S5
+             spur's beginner page (the spur row's `beginner`)
   science    any other science-track page                     E1-E7
   how-we-work                                                  W1-W3
 The game tree is pruned by prefix before the walk: its files are never listed, opened or scored.
@@ -139,7 +140,7 @@ class Site:
         tr = json.load(open(tracks_path, encoding="utf-8"))
         self.game = tr.get("game_prefixes", [])
         self.track = {p: t for t, ps in tr.get("tracks", {}).items() for p in ps}
-        self.station_of, self.role = {}, {}
+        self.station_of, self.role, self.spur_of = {}, {}, {}
         self.stations = {s["id"]: s for s in st.get("stations", [])}
         for s in st.get("stations", []):
             for p in [s.get("expert")] + list(s.get("also") or []):
@@ -149,6 +150,9 @@ class Site:
                 self.role[s["start"]], self.station_of[s["start"]] = "start", s["id"]
         for sp in st.get("spurs", []):
             self.role[sp["expert"]], self.station_of[sp["expert"]] = "spur", sp["from"]
+            self.spur_of[sp["expert"]] = sp
+            if sp.get("beginner"):
+                self.role[sp["beginner"]] = "surface"
         self.expert_pages = {p for p, r in self.role.items() if r in ("expert", "spur")}
         self.nav_css = nav_css or os.path.join(root, "css", "station-nav.css")
 
@@ -202,6 +206,7 @@ def probe(site, path, raw, opsec, book):
     role = site.role_of(path)
     sid = site.station_of.get(path)
     station = site.stations.get(sid) if sid else None
+    spur = site.spur_of.get(path)
     body_text = " ".join(pg.text)
     scripts = [(e, site.local_script(path, e["attrs"]["src"])) for e in els
                if e["tag"] == "script" and e["attrs"].get("src")]
@@ -211,7 +216,9 @@ def probe(site, path, raw, opsec, book):
     hatches = [e for e in links if "hatch" in classes(e)]
     switches = [e for e in els if e["attrs"].get("data-switch") == "expert"]
 
-    def beginner_target(s):
+    def beginner_target(s, sp):
+        if sp and sp.get("beginner"):
+            return sp["beginner"], ""
         if s.get("start"):
             return s["start"], ""
         return "ride/index.html", "station-" + s["id"]
@@ -249,7 +256,7 @@ def probe(site, path, raw, opsec, book):
     R["H1"] = h is not None
     if h is not None and station is not None:
         tp, tf = site.resolve(path, h["attrs"]["href"])
-        R["H2"] = h["attrs"].get("data-station") == sid and (tp, tf or "") == beginner_target(station)
+        R["H2"] = h["attrs"].get("data-station") == sid and (tp, tf or "") == beginner_target(station, spur)
     else:
         R["H2"] = False
     R["H3"] = h is not None and h["parent"] == "body" and (first_head is None or h["i"] < first_head)

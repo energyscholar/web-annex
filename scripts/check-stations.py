@@ -7,7 +7,8 @@ check-stations.py — validate the line's two manifests against their schemas an
 
 Checks, each printed as one line, exit 1 on any failure:
   schema    stations.json and tracks.json validate against their schemas (jsonschema)
-  paths     every non-null expert / also / spur path exists under the docs root
+  paths     every non-null expert / also / spur path exists under the docs root; a spur's beginner page (its own
+            beginner surface) exists and ends in index.html
   live      every live station names an expert page
   images    every station names an image and its alt text, and the image file exists under docs/ride/; an
             expert_image (the physics figure, one click away) has its expert_image_alt and its file exists
@@ -206,7 +207,10 @@ def main():
     for s in stations:
         listed += [p for p in [s.get("expert")] + list(s.get("also") or []) + [s.get("start")] if p]
     listed += [s.get("expert") for s in spurs if s.get("expert")]
-    check("paths", [p for p in listed if not os.path.isfile(os.path.join(a.root, p))])
+    listed += [s.get("beginner") for s in spurs if s.get("beginner")]
+    check("paths", [p for p in listed if not os.path.isfile(os.path.join(a.root, p))]
+          + [f"spur beginner {s['beginner']} does not end in index.html" for s in spurs
+             if s.get("beginner") and not s["beginner"].endswith("index.html")])
 
     ride = os.path.join(a.root, "ride")
     probs = [f"station {s.get('id', '?')} has no image" for s in stations if not s.get("image")]

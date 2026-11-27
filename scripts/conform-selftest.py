@@ -17,9 +17,13 @@ Fixtures (scripts/fixtures/conform/site/):
   anim/index.html        expert, animated with no play/pause control   -> must fail E7
   hww/index.html         how-we-work, light standard met               -> tier current
   nosticky.css           a station-nav.css without position: sticky    -> good/index.html must fail H4
+  detour/index.html      spur page whose spur has a beginner page, hatch -> easy/  -> meets H2
+  detour/ridehatch/index.html  the same spur, hatch -> ride/index.html#station-3   -> must fail H2
+  detour/easy/index.html the spur's beginner page (a surface), a bare link to the spur page -> must fail S1
+  ride-build.py spur_block over the fixture spurs  -> the easy link's text comes from the row's beginner_title
   a throwaway pattern file and terms file (written to a temp dir)      -> X1 and X2 must be able to fail
 """
-import json, os, subprocess, sys, tempfile
+import importlib.util, json, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = os.path.join(HERE, "fixtures", "conform")
@@ -74,6 +78,20 @@ expect("anim: an animation with no play/pause fails E7", "E7" in missed(r, "anim
 expect("good/index.html (no animation) meets E7", "E7" in met(r, "good/index.html"))
 expect("how-we-work fixture tier current", r.get("hww/index.html", {}).get("tier") == "current")
 expect("good/index.html meets H4 with the sticky css", "H4" in met(r, "good/index.html"))
+
+expect("a spur's beginner page is a surface", r.get("detour/easy/index.html", {}).get("role") == "surface")
+expect("a spur's beginner page with a bare link to the spur page fails S1", "S1" in missed(r, "detour/easy/index.html"))
+expect("a spur page whose hatch leads to its spur's beginner page meets H2", "H2" in met(r, "detour/index.html"))
+expect("a spur page whose hatch leads to the ride map, though its spur has a beginner page, fails H2",
+       "H2" in missed(r, "detour/ridehatch/index.html"))
+
+_spec = importlib.util.spec_from_file_location("ride_build", os.path.join(HERE, "ride-build.py"))
+ride_build = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ride_build)
+_spurs = json.load(open(os.path.join(SITE, "ride", "stations.json"), encoding="utf-8"))["spurs"]
+_block = ride_build.spur_block(_spurs)
+expect("spur_block lists a spur's easy version first, its text from the row's beginner_title",
+       '<a href="../detour/easy/">The easy version: Detour Lite</a><br><a class="switch"' in _block)
 
 r2 = run("--nav-css", os.path.join(FIX, "nosticky.css"))
 expect("H4: a station-nav.css without position: sticky fails H4", "H4" in missed(r2, "good/index.html"))

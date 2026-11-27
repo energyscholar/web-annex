@@ -99,12 +99,6 @@ body[data-view="map"] [data-layer="window"] { display: none; }
 .spurs { list-style: none; padding: 0; }
 .spurs li { border-left: 3px solid var(--line); padding-left: 0.8rem; margin-bottom: 1rem; scroll-margin-top: 1rem; }
 
-.tip { position: relative; border-bottom: 1px dotted var(--muted); cursor: help; }
-.tip .tt { display: none; position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: max-content; max-width: min(320px, 80vw);
-  background: #0b1222; border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.85rem; font-weight: 400; color: var(--text); line-height: 1.45; }
-.tip:hover .tt, .tip:focus .tt { display: block; }
-.tip .tt .l2 { font-style: italic; }   /* the picture-word; the physicist's level (.l3) stays hidden without scripts */
-
 /* ---- the 3D scene (js/ride3d.js; plan 1554). Everything below applies only when the app runs. ---- */
 html[data-ride-app="3d"] #ride-svg.r3d-gone { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; }
 .r3d { position: relative; width: 100%; aspect-ratio: 1000 / 540; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--sky); }

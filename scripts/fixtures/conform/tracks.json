@@ -15,7 +15,10 @@
    "r2/index.html",
    "r3/index.html",
    "r4/index.html",
-   "anim/index.html"
+   "anim/index.html",
+   "detour/index.html",
+   "detour/ridehatch/index.html",
+   "detour/easy/index.html"
   ],
   "how-we-work": [
    "hww/index.html"

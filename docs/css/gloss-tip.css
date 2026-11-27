@@ -14,3 +14,11 @@
 .gloss-tip .gt-l3 { margin-top: 0.4rem; padding: 0.4rem 0 0 0.6rem; border-left: 3px solid var(--track, #fbbf24); }
 .gloss-tip .gt-l3[hidden] { display: none; }
 .gloss-tip .gt-deeper { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.2rem; }
+
+/* the no-script tooltip: a dotted .tip shows its .tt on hover and focus (moved verbatim from ride.css, plan 1566),
+   so a page outside ride/ that loads this file gets the same tooltips without scripts */
+.tip { position: relative; border-bottom: 1px dotted var(--muted); cursor: help; }
+.tip .tt { display: none; position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: max-content; max-width: min(320px, 80vw);
+  background: #0b1222; border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.85rem; font-weight: 400; color: var(--text); line-height: 1.45; }
+.tip:hover .tt, .tip:focus .tt { display: block; }
+.tip .tt .l2 { font-style: italic; }   /* the picture-word; the physicist's level (.l3) stays hidden without scripts */

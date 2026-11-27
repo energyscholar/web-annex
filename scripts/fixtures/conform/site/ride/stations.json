@@ -51,5 +51,24 @@
    "state": "live"
   }
  ],
- "spurs": []
+ "spurs": [
+  {
+   "line": "detour",
+   "line_title": "The detour",
+   "from": "3",
+   "title": "Detour",
+   "beginner": "detour/easy/index.html",
+   "beginner_title": "Detour Lite",
+   "expert": "detour/index.html"
+  },
+  {
+   "line": "detour",
+   "line_title": "The detour",
+   "from": "3",
+   "title": "Detour",
+   "beginner": "detour/easy/index.html",
+   "beginner_title": "Detour Lite",
+   "expert": "detour/ridehatch/index.html"
+  }
+ ]
 }

@@ -22,19 +22,22 @@ python3 scripts/check-stations.py                 # the two manifests against sc
 - **Station list.** `docs/ride/stations.json` (schema beside it) is the one source of truth for the
   line: each station's id (`0` to `9`, then `T`), its expert page(s), its beginner page (`start`,
   `null` until written), its state (`live`, `coming`, `held`) and its place on the ride map. Spur pages
-  are listed there too, each with the station it leaves from. A station's row exists before its page.
+  are listed there too, each with the station it leaves from. A new spur adds its own `line` value to the
+  schema's enum, or reuses an existing one when it continues that line; `ride3d.js` has no per-line table, so
+  a new line needs no 3D change. A station's row exists before its page.
 - **Tracks.** `scripts/tracks.json` puts every page on the *science* or the *how-we-work* track. The
   game pages are named only by their directory prefixes and are never scored.
 - **Expert pages.** Every `expert` and `also` path in the station list, and every spur page.
-- **Beginner surfaces.** `docs/index.html`, every page under `docs/ride/`, and every
-  `start/index.html`.
+- **Beginner surfaces.** `docs/index.html`, every page under `docs/ride/`, every
+  `start/index.html`, and a spur's `beginner` page.
 - **The switch.** The one way from a beginner surface into the expert layer: a link carrying
   `data-switch="expert"` whose text says what it does, for example
   *"Go deeper: the physics version of station 3, Kosterlitz-Thouless"*.
 - **The hatch.** The one way back: on every expert page, as static markup directly inside `<body>`
   and before the page's first heading,
   `<a class="hatch" data-station="N" href="…">back to the easy version</a>`. It leads to the station's
-  `start/` page, or, until that exists, to the ride map at `ride/#station-N` (window view).
+  `start/` page, or, until that exists, to the ride map at `ride/#station-N` (window view), or, on a
+  spur page whose spur has a `beginner`, that page.
 
 Two requirements govern everything else:
 
@@ -65,7 +68,7 @@ A spur page is held to E1–E7, H1–H5 and **N2** instead of N1: a static
 | Clause | Requirement | Probe |
 |---|---|---|
 | H1 | present | a static `<a class="hatch">` in the page source (not injected by a script) |
-| H2 | same station | its `data-station` is this page's station (a spur's: the station it leaves from), and its `href` resolves to that station's `start` page, or to `ride/index.html#station-N` while `start` is `null` |
+| H2 | same station | its `data-station` is this page's station (a spur's: the station it leaves from), and its `href` resolves to that station's `start` page, or to `ride/index.html#station-N` while `start` is `null`, or, on a spur page whose spur has a `beginner`, to that page |
 | H3 | above the fold | it is a direct child of `<body>` and comes before the first `<h1>` and the first `<main>` in source order |
 | H4 | always visible | `docs/css/station-nav.css` gives `.hatch` `position: sticky`, and the page links that stylesheet |
 | H5 | plain words, not a modal | it is an ordinary link whose text is exactly "back to the easy version"; no `role` attribute; no `<dialog>` on the page |
@@ -93,7 +96,7 @@ A spur page is held to E1–E7, H1–H5 and **N2** instead of N1: a static
 | S4 | one control (start pages only) | exactly one switch, and it leads to this station's own expert page |
 | S5 | no script-made way across | no script loaded by the page reads a station's `expert` or `also` field, so no link a script draws can lead into the expert layer |
 
-`docs/index.html` and the pages under `docs/ride/` are held to E1, E2, S1, S2, S3 and S5.
+`docs/index.html`, the pages under `docs/ride/` and a spur's `beginner` page are held to E1, E2, S1, S2, S3 and S5.
 
 ## W: the how-we-work track (light standard)
 

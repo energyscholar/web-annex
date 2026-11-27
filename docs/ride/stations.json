@@ -407,6 +407,15 @@
    "from": "3",
    "expert": "kosterlitz-thouless/confined-helium/index.html",
    "title": "Confined Helium"
+  },
+  {
+   "line": "detection",
+   "line_title": "How the edge is detected",
+   "from": "8",
+   "expert": "criticality-detection/expert/index.html",
+   "title": "Detecting Criticality: Eight Families and One Rule",
+   "beginner": "criticality-detection/index.html",
+   "beginner_title": "Spotting the Edge"
   }
  ]
 }
