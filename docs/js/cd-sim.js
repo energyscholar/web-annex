@@ -1390,5 +1390,545 @@ CD.core = {
   curieWeiss: curieWeiss, landauChiEq: landauChiEq, landauLoop: landauLoop, landauLoopArea: landauLoopArea,
   kcResponse: kcResponse, kcDelta: kcDelta, kcDynamicRange: kcDynamicRange, fisherCW: fisherCW, fisherCurve: fisherCurve
 };
+/* ================================================================ DOM mounts (plan 1566 §1.3; families 1-4 in P3a)
+ * CD.mount(el) reads el's data-cd-mount ('f1' ... 'f4') and data-level ('easy' | 'deep') and builds one interactive in it.
+ * The contract every mount keeps (§1.3): seeded by CC.core.mulberry32 through seedFor, so Reset returns to the seed; paused by
+ * default (MOUNT_DEFAULTS.autoplay); a Play/Pause button; sliders with a visible label, a value readout and aria-valuetext;
+ * charts as SVG or canvas with role="img" and an aria-label; an aria-live line that states the readout with its interval;
+ * a Null model selector that swaps in the named null and keeps the readouts; every animation frame (its steps, chunked to at
+ * most UI.chunk_ms, plus its render) timed into window.__cdPerf[id], and every one-shot into window.__cdPerf[id + '/' + name].
+ * A one-shot shows a progress line and disables the controls while it runs. The numerals below are presentation (pixels,
+ * slider ranges, animation pacing): every estimator numeral stays in BOUNDS, PARAMS and CUTS. */
+var UI = {
+  chunk_ms: 8, settle_ms: 30, debounce_ms: 200, refresh_frames: 30,
+  W: 480, H: 250, M: { l: 58, r: 12, t: 12, b: 44 },
+  f1: { sigma: [0.6, 1.2, 0.01, 1], first: 500, sub_sigma: 0.9, per_frame: 100 },
+  f2: { p_steps: 19, p_step: 0.05, window: 200, per_frame: 10 },
+  f3: { s: [0.02, 0.3, 0.01, 0.05], per_frame: 40, draw_stride: 20 },
+  f4: { T: [1.5, 3.5, 0.01, 2.27], L: [16, 32, 64], L0: 32, ring: 21, per_frame: 1, px: 256 }
+};
+var SVGNS = 'http://www.w3.org/2000/svg';
+function doc() { return root.document; }
+function now() { return root.performance.now(); }
+function perfLog(key, ms) { var P = root.__cdPerf = root.__cdPerf || {}; (P[key] = P[key] || []).push(ms); }
+function mk(tag, attrs, kids) {
+  var e = doc().createElement(tag);
+  Object.keys(attrs || {}).forEach(function (k) {
+    if (k === 'text') e.textContent = attrs[k];
+    else if (k === 'on') Object.keys(attrs.on).forEach(function (ev) { e.addEventListener(ev, attrs.on[ev]); });
+    else if (attrs[k] !== null && attrs[k] !== undefined) e.setAttribute(k, attrs[k]);
+  });
+  (kids || []).forEach(function (c) { e.appendChild(typeof c === 'string' ? doc().createTextNode(c) : c); });
+  return e;
+}
+function sv(tag, attrs, text) {
+  var e = doc().createElementNS(SVGNS, tag);
+  Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+/* Numbers for prose: a true minus sign, fixed digits. */
+function fx(x, d) { var s = Math.abs(x).toFixed(d); return (x < 0 && Number(s) !== 0 ? '−' : '') + s; }
+function pct(x, d) { return fx(100 * x, d) + ' %'; }
+/* Every union kind a readout can meet, in words (a total table on kind). */
+function say(o, d) {
+  switch (o.kind) {
+    case 'value': return o.lo === o.hi ? fx(o.v, d) + ' (exact)' : fx(o.v, d) + ', 95 % interval ' + fx(o.lo, d) + ' to ' + fx(o.hi, d);
+    case 'censored': return 'at least ' + fx(o.size_ge, d) + ' (no zero inside the box: cut off at the boundary)';
+    case 'edge': return 'on the edge of its grid (' + o.param + ' = ' + fx(o.at, 2) + '): the fit cannot place it';
+    case 'not-evaluated': return 'not evaluated (' + o.why + ')';
+    case 'not-applicable': return 'not applicable';
+    default: return o.kind;
+  }
+}
+/* A share k/n with the Wilson score interval (Wilson 1927), which lies inside [0, 1] for every k and n >= 1 by construction. */
+function share(k, n) {
+  var z = PARAMS.z95.v, p = k / n, z2 = z * z, den = 1 + z2 / n, c = (p + z2 / (2 * n)) / den;
+  var h = z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / den;
+  return { kind: 'value', v: p, lo: c - h, hi: c + h, se: h / z, method: 'wilson', n: n };
+}
+function sayPct(o, d) { return pct(o.v, d) + ', 95 % interval ' + pct(o.lo, d) + ' to ' + pct(o.hi, d); }
+
+/* ---------------------------------------------------------------- SVG charts with labelled axes */
+var SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+function decade(k) { return k >= 0 && k <= 3 ? thousands(Math.pow(10, k)) : '10' + String(k).split('').map(function (c) { return SUP[c]; }).join(''); }
+function niceTicks(a, b) {
+  var span = b - a, step = Math.pow(10, Math.floor(Math.log10(span / 4))), out = [];
+  [1, 2, 5, 10].some(function (m) { if (span / (m * step) <= 6) { step *= m; return true; } return false; });
+  for (var t = Math.ceil(a / step) * step; t <= b + step * 1e-9; t += step) out.push(Number(t.toPrecision(12)));
+  return { ticks: out, d: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) };
+}
+/* chart(svg, {x:[a, b], y:[a, b], xlog, ylog, xlab, xtip, ylab, ytip}) clears svg and draws the frame; returns the maps. */
+function chart(svg, o) {
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  var W = UI.W, H = UI.H, M = UI.M, pw = W - M.l - M.r, ph = H - M.t - M.b;
+  var tx = o.xlog ? function (v) { return Math.log10(v); } : function (v) { return v; };
+  var ty = o.ylog ? function (v) { return Math.log10(v); } : function (v) { return v; };
+  var x0 = tx(o.x[0]), x1 = tx(o.x[1]), y0 = ty(o.y[0]), y1 = ty(o.y[1]);
+  var X = function (v) { return M.l + (tx(v) - x0) / (x1 - x0) * pw; }, Y = function (v) { return M.t + ph - (ty(v) - y0) / (y1 - y0) * ph; };
+  var g = sv('g', { 'class': 'cd-axes' });
+  g.appendChild(sv('rect', { x: M.l, y: M.t, width: pw, height: ph, 'class': 'cd-frame' }));
+  var ticks = function (log, lo, hi) {
+    if (log) { var out = []; for (var k = Math.ceil(lo - 1e-9); k <= hi + 1e-9; k++) out.push({ v: Math.pow(10, k), s: decade(k) }); return out; }
+    var T = niceTicks(lo, hi); return T.ticks.map(function (t) { return { v: t, s: fx(t, T.d) }; });
+  };
+  ticks(o.xlog, x0, x1).forEach(function (t) {
+    var x = X(t.v);
+    g.appendChild(sv('line', { x1: x, x2: x, y1: M.t + ph, y2: M.t + ph + 4, 'class': 'cd-tick' }));
+    g.appendChild(sv('text', { x: x, y: M.t + ph + 16, 'text-anchor': 'middle', 'class': 'cd-ticklab' }, t.s));
+  });
+  ticks(o.ylog, y0, y1).forEach(function (t) {
+    var y = Y(t.v);
+    g.appendChild(sv('line', { x1: M.l - 4, x2: M.l, y1: y, y2: y, 'class': 'cd-tick' }));
+    g.appendChild(sv('text', { x: M.l - 6, y: y + 4, 'text-anchor': 'end', 'class': 'cd-ticklab' }, t.s));
+  });
+  var xl = sv('text', { x: M.l + pw / 2, y: H - 6, 'text-anchor': 'middle', 'class': 'cd-axlab', tabindex: '0' }, o.xlab);
+  xl.appendChild(sv('title', {}, o.xtip));
+  var yl = sv('text', { x: 14, y: M.t + ph / 2, 'text-anchor': 'middle', 'class': 'cd-axlab', tabindex: '0', transform: 'rotate(-90 14 ' + (M.t + ph / 2) + ')' }, o.ylab);
+  yl.appendChild(sv('title', {}, o.ytip));
+  g.appendChild(xl); g.appendChild(yl);
+  svg.appendChild(g);
+  var plot = sv('g', { 'class': 'cd-plot' });
+  svg.appendChild(plot);
+  var inX = function (v) { var t = tx(v); return t >= Math.min(x0, x1) && t <= Math.max(x0, x1); };
+  return {
+    X: X, Y: Y, g: plot, inX: inX,
+    line: function (xs, ys, cls) {
+      var d = '', on = false;
+      for (var i = 0; i < xs.length; i++) {
+        var ok = inX(xs[i]) && isFinite(Y(ys[i]));
+        if (ok) { d += (on ? 'L' : 'M') + X(xs[i]).toFixed(1) + ' ' + Y(ys[i]).toFixed(1); on = true; } else on = false;
+      }
+      plot.appendChild(sv('path', { d: d, 'class': cls }));
+    },
+    dot: function (x, y, cls) { plot.appendChild(sv('circle', { cx: X(x), cy: Y(y), r: 3, 'class': cls })); },
+    bar: function (x, y, cls) { plot.appendChild(sv('line', { x1: X(x), x2: X(x), y1: Y(y[0]), y2: Y(y[1]), 'class': cls })); },
+    text: function (x, y, s, cls, anchor) { plot.appendChild(sv('text', { x: X(x), y: Y(y), 'class': cls || 'cd-note', 'text-anchor': anchor || 'start' }, s)); }
+  };
+}
+function svgBox(label) { return sv('svg', { viewBox: '0 0 ' + UI.W + ' ' + UI.H, role: 'img', 'aria-label': label, 'class': 'cd-chart' }); }
+
+/* ---------------------------------------------------------------- the shared mount kit */
+function kit(el, id, spec) {
+  var deep = el.getAttribute('data-level') === 'deep', running = false, raf = 0, busy = 0, frames = 0, queue = [];
+  el.classList.add('cd-mount');
+  el.setAttribute('data-cd-id', id);
+  el.innerHTML = '';
+  var head = mk('p', { 'class': 'cd-title', text: spec.title });
+  var figs = mk('div', { 'class': 'cd-figs' });
+  var ctl = mk('div', { 'class': 'cd-ctl' });
+  var progress = mk('p', { 'class': 'cd-progress', role: 'status', text: '' });
+  var stats = mk('p', { 'class': 'cd-stats', 'aria-hidden': 'true' });
+  var live = mk('p', { 'class': 'cd-readout', 'aria-live': 'polite' });
+  var extra = mk('div', { 'class': 'cd-extra' });
+  [head, figs, ctl, progress, live, stats, extra].forEach(function (c) { el.appendChild(c); });
+  var K = { el: el, id: id, deep: deep, figs: figs, ctl: ctl, extra: extra, controls: [] };
+  var playB = mk('button', { type: 'button', 'class': 'cd-btn', 'data-cd-play': '', 'aria-pressed': 'false', text: 'Play' });
+  var resetB = mk('button', { type: 'button', 'class': 'cd-btn', 'data-cd-reset': '', text: 'Reset' });
+  ctl.appendChild(playB); ctl.appendChild(resetB);
+  K.controls.push(playB, resetB);
+  K.say = function () { live.textContent = spec.readout(); };
+  K.stats = function (s) { stats.textContent = s; };
+  var frame = function () {
+    raf = 0;
+    if (!running) return;
+    var t0 = now(), more = true, n = 0;
+    do { more = spec.step(); n++; } while (more && n < spec.perFrame && now() - t0 < UI.chunk_ms);
+    spec.render(++frames % UI.refresh_frames === 0);
+    perfLog(id, now() - t0);
+    if (!more) { K.pause(); return; }
+    raf = root.requestAnimationFrame(frame);
+  };
+  K.play = function () {
+    if (running || busy) return;
+    running = true; playB.textContent = 'Pause'; playB.setAttribute('aria-pressed', 'true');
+    raf = root.requestAnimationFrame(frame);
+  };
+  K.pause = function () {
+    var was = running;
+    running = false; playB.textContent = 'Play'; playB.setAttribute('aria-pressed', 'false');
+    if (raf) { root.cancelAnimationFrame(raf); raf = 0; }
+    if (was) { spec.render(true); K.say(); }
+  };
+  playB.addEventListener('click', function () { if (running) K.pause(); else K.play(); });
+  K.redo = function () { K.pause(); var t0 = now(); spec.reset(); spec.render(true); K.say(); perfLog(id + '/setup', now() - t0); };
+  resetB.addEventListener('click', function () { K.redo(); });
+  var setBusy = function (on, msg) {
+    busy += on ? 1 : -1;
+    K.controls.forEach(function (c) { c.disabled = busy > 0 || c.hasAttribute('data-cd-locked'); });
+    if (busy > 0) el.setAttribute('data-cd-busy', '1'); else el.removeAttribute('data-cd-busy');
+    progress.textContent = msg;
+  };
+  /* A one-shot: progress line and disabled controls first, the work after the browser has painted them. Requests made while
+   * one runs wait in a queue of one (the latest request wins). */
+  K.oneShot = function (name, label, work) {
+    if (busy) { queue = queue.filter(function (q) { return q[0] !== name; }); queue.push([name, label, work]); return; }
+    K.pause();
+    setBusy(true, label + ' …');
+    root.setTimeout(function () {
+      var t0 = now();
+      work();
+      perfLog(id + '/' + name, now() - t0);
+      spec.render(true); K.say();
+      setBusy(false, '');
+      if (queue.length) { var q = queue.shift(); K.oneShot(q[0], q[1], q[2]); }
+      else if (K.wantPlay) { K.wantPlay = false; K.play(); }
+    }, UI.settle_ms);
+  };
+  /* a control the current null does not use is locked (disabled, and kept so across one-shots) */
+  K.lock = function (c, on) { if (on) c.setAttribute('data-cd-locked', ''); else c.removeAttribute('data-cd-locked'); c.disabled = on || busy > 0; };
+  /* r = [min, max, step, initial] in the slider's own units; map (optional) sends a slider position to the dial's value, so a
+   * dial that runs downward (family 2's p, 1.0 -> 0.05) moves right as it falls */
+  K.slider = function (key, label, sym, r, onSet, map) {
+    map = map || function (v) { return v; };
+    var out = mk('output', { text: fx(map(r[3]), 2) });
+    var inp = mk('input', { type: 'range', min: r[0], max: r[1], step: r[2], value: r[3], 'aria-valuetext': sym + ' = ' + fx(map(r[3]), 2), 'data-cd-slider': key });
+    var timer = 0;
+    inp.addEventListener('input', function () {
+      var v = map(Number(inp.value));
+      out.textContent = fx(v, 2); inp.setAttribute('aria-valuetext', sym + ' = ' + fx(v, 2));
+      root.clearTimeout(timer);
+      timer = root.setTimeout(function () { onSet(v); }, UI.debounce_ms);
+    });
+    var lab = mk('label', { 'class': 'cd-slider' }, [label + ' ', inp, ' ', out]);
+    ctl.appendChild(lab); K.controls.push(inp);
+    return inp;
+  };
+  K.select = function (key, label, opts, onSet, attr) {
+    var s = mk('select', attr || {});
+    opts.forEach(function (o) { s.appendChild(mk('option', { value: o[0], text: o[1] })); });
+    s.addEventListener('change', function () { onSet(s.value); });
+    ctl.appendChild(mk('label', { 'class': 'cd-select' }, [label + ' ', s])); K.controls.push(s);
+    return s;
+  };
+  K.nullSelect = function (opts, onSet) { return K.select('null', 'Null model:', [['off', 'off (the model itself)']].concat(opts), onSet, { 'data-cd-null': '' }); };
+  K.button = function (name, text, fn) {
+    var b = mk('button', { type: 'button', 'class': 'cd-btn', 'data-cd-oneshot': name, text: text, on: { click: fn } });
+    ctl.appendChild(b); K.controls.push(b);
+    return b;
+  };
+  return K;
+}
+
+/* ---------------------------------------------------------------- family 1: avalanches (model A) */
+function mountF1(el, K) {
+  var U = UI.f1, n = PARAMS.gw_n.v, NC = BOUNDS.N_CENS.v, S = { sigma: U.sigma[3], nul: 'off', ev: [], rng: null, fit: null };
+  var svg = svgBox('Avalanche sizes on log-log axes: the share of avalanches per unit size against size, with the cut-off bar at the right');
+  K.figs.appendChild(svg);
+  var sig = function () { return S.nul === 'sub' ? U.sub_sigma : S.sigma; };
+  var draw1 = function () { return S.nul === 'ln' ? lognormalSample(1, S.rng)[0] : gwAvalanche(sig(), S.rng); };
+  var spec = K.spec;
+  spec.reset = function () {
+    S.rng = CD.rng(CD.seedFor('cd-f1-' + S.nul + '-' + fx(sig(), 2), 0)); S.ev = []; S.fit = null;
+    for (var i = 0; i < U.first; i++) S.ev.push(draw1());
+  };
+  spec.step = function () { if (S.ev.length >= n) return false; S.ev.push(draw1()); return S.ev.length < n; };
+  spec.perFrame = U.per_frame;
+  spec.render = function (full) {
+    var H = logHist(S.ev), N = S.ev.length, ys = H.bins.map(function (b) { return b.count / (N * b.width); });
+    var ymin = Math.pow(10, Math.floor(Math.log10(Math.min.apply(null, ys.concat([1 / (N * NC)]))))), C = chart(svg, {
+      x: [1, NC * 10], y: [ymin, 1], xlog: true, ylog: true,
+      xlab: 'S, avalanche size', xtip: 'S: avalanche size; the number of events one avalanche sets off in all, starting from one',
+      ylab: 'P(S), share per unit size', ytip: 'P(S): the share of avalanches whose size falls in a bin, divided by the bin width; a probability per unit size'
+    });
+    H.bins.forEach(function (b, i) { C.bar(b.x, [ymin, ys[i]], 'cd-hbar'); });
+    if (H.censored) {
+      var yc = H.censored / N;
+      C.bar(NC * 3, [ymin, yc], 'cd-cbar');
+      C.text(NC * 10, yc * 3, censoredLabel(sig()), 'cd-note cd-small', 'end');
+    }
+    if (S.fit && S.fit.kind === 'table') {
+      var t = S.fit.tau, z = hurwitz(t.v, t.xmin), w = t.n / N, xs = [], fy = [];
+      for (var k = Math.log10(t.xmin); k <= Math.log10(NC); k += 0.05) { var s = Math.pow(10, k); xs.push(s); fy.push(w * Math.pow(s, -t.v) / z); }
+      C.line(xs, fy, 'cd-fit');
+    }
+    K.stats(thousands(N) + ' avalanches drawn');
+  };
+  spec.readout = function () {
+    var N = S.ev.length, c = S.ev.filter(function (e) { return e.kind === 'censored'; }).length;
+    var who = S.nul === 'off' ? 'σ = ' + fx(S.sigma, 2) : S.nul === 'sub' ? 'Null (a): subcritical, σ = ' + fx(U.sub_sigma, 2) : 'Null (b): i.i.d. log-normal sizes';
+    var out = who + '. ' + thousands(N) + ' of ' + thousands(n) + ' avalanches drawn; ';
+    out += S.nul === 'ln' ? 'share of size 1: ' + sayPct(share(S.ev.filter(function (e) { return e.S === 1; }).length, N), 1) + '.'
+      : 'share ' + censoredLabel(sig()) + ': ' + sayPct(share(c, N), 2) + '.';
+    if (!S.fit) return out;
+    if (S.fit.kind !== 'table') return out + ' Power-law fit: ' + say(S.fit, 2) + '.';
+    var t = S.fit.tau, rows = S.fit.rows;
+    out += ' Power-law fit: τ̂ = ' + say(t, 3) + ', from x_min = ' + S.fit.xmin + '.';
+    rows.slice(1).forEach(function (r) {
+      out += r.R === undefined ? ' Against the ' + r.model + ': ' + say(r.params, 2) + '.'
+        : ' Against the ' + r.model + ': log-likelihood ratio R = ' + fx(r.R, 1) + ', Vuong p = ' + fx(r.p, 3) + ' (R > 0 leans power law, R < 0 leans ' + r.model + ').';
+    });
+    if (K.deep) out += ' KS distance ' + fx(S.fit.ks, 4) + '; Clauset se ' + fx(t.se_clauset, 3) + ' (± ' + fx(PARAMS.z95.v * t.se_clauset, 3) + ' at 95 %).';
+    return out;
+  };
+  var table = mk('div', { 'class': 'cd-tablewrap' });
+  K.extra.appendChild(table);
+  var renderTable = function () {
+    table.innerHTML = '';
+    if (!S.fit || S.fit.kind !== 'table') return;
+    var tb = mk('table', { 'class': 'cd-table' }, [mk('caption', { text: 'Log-likelihood table at x_min = ' + S.fit.xmin + ' (a table, not a verdict)' }),
+      mk('tr', {}, ['model', 'log-likelihood', 'parameters', 'R', 'p'].map(function (h) { return mk('th', { scope: 'col', text: h }); }))]);
+    S.fit.rows.forEach(function (r) {
+      var p = r.params, ps = p.kind === 'edge' ? say(p, 2) : Object.keys(p).filter(function (k) { return typeof p[k] === 'number'; }).map(function (k) { return k + ' = ' + fx(p[k], 3); }).join(', ');
+      tb.appendChild(mk('tr', {}, [r.model, r.loglik === undefined ? '—' : fx(r.loglik, 1), ps, r.R === undefined ? '—' : fx(r.R, 1), r.p === undefined ? '—' : fx(r.p, 3)].map(function (c) { return mk('td', { text: c }); })));
+    });
+    table.appendChild(tb);
+  };
+  var baseRender = spec.render;
+  spec.render = function (full) { baseRender(full); if (full) renderTable(); };
+  var sl = K.slider('sigma', 'Branching ratio σ', 'σ', U.sigma, function (v) { S.sigma = v; K.redo(); });
+  K.nullSelect([['sub', '(a) subcritical, σ = ' + fx(U.sub_sigma, 1)], ['ln', '(b) i.i.d. log-normal sizes']], function (v) { S.nul = v; K.lock(sl, v !== 'off'); K.redo(); });
+  K.button('fit', 'Fit a power law', function () {
+    K.oneShot('fit', 'Drawing the full sample and fitting', function () {
+      while (S.ev.length < n) S.ev.push(draw1());
+      S.fit = fitAvalanches(S.ev);
+    });
+  });
+}
+
+/* ---------------------------------------------------------------- family 2: branching ratio under subsampling (model B) */
+function mountF2(el, K) {
+  var U = UI.f2, B = PARAMS.modelB.v, S = { p: 1, nul: 'off', A: null, a: null, est: null, cur: U.window };
+  var svg = svgBox('Activity against time: the full activity A and the subsampled count a over a moving window');
+  K.figs.appendChild(svg);
+  var svgR = null, svgP = null;
+  if (K.deep) {
+    svgR = svgBox('Autocorrelation r_k of the subsampled count against lag k, with the fitted b sigma^k');
+    svgP = svgBox('The residual sum of squares of the MR fit against sigma on the grid');
+    K.figs.appendChild(svgR); K.figs.appendChild(svgP);
+  }
+  var gen = function () {
+    var sg = S.nul === 'iid' ? PARAMS.iid_null.v.sigma : B.sigma, hh = S.nul === 'iid' ? PARAMS.iid_null.v.h : B.h;
+    S.A = activity(sg, hh, B.n_mount, B.burn, CD.rng(CD.seedFor('cd-f2-A-' + S.nul, 0)));
+    S.a = subsample(S.A, S.p, CD.rng(CD.seedFor('cd-f2-S-' + S.nul + '-' + fx(S.p, 2), 0)));
+    S.est = mr(S.a, CD.rng(CD.seedFor('cd-f2-B-' + S.nul + '-' + fx(S.p, 2), 0)));
+  };
+  var spec = K.spec;
+  spec.reset = function () { S.cur = U.window; };
+  spec.step = function () { S.cur = S.cur + 1 < S.A.length ? S.cur + 1 : U.window; return true; };
+  spec.perFrame = U.per_frame;
+  spec.render = function (full) {
+    var lo = S.cur - U.window, xs = [], ya = [], yb = [], mx = 1;
+    for (var t = lo; t < S.cur; t++) { xs.push(t); ya.push(S.A[t]); yb.push(S.a[t]); mx = Math.max(mx, S.A[t]); }
+    var C = chart(svg, { x: [lo, S.cur], y: [0, mx * 1.05],
+      xlab: 't, time step', xtip: 't: time step; one generation of the driven process',
+      ylab: 'activity', ytip: 'A: events in one step (light); a: the events a partial recording sees (dark), each kept with probability p' });
+    C.line(xs, ya, 'cd-lineA'); C.line(xs, yb, 'cd-lineB');
+    if (full && K.deep && S.est && S.est.kind === 'value') {
+      var r = S.est.rk, ks = r.map(function (_, i) { return i + 1; }), fy = ks.map(function (k) { return S.est.b.v * Math.pow(S.est.v, k); });
+      var R = chart(svgR, { x: [0, ks.length + 1], y: [Math.min(0, Math.min.apply(null, r)), Math.max(0.05, Math.max.apply(null, r)) * 1.1],
+        xlab: 'k, lag', xtip: 'k: lag in time steps between the two counts compared',
+        ylab: 'r_k', ytip: 'r_k: the autocorrelation of the recorded count at lag k; MR fits b σ^k to it' });
+      ks.forEach(function (k, i) { R.dot(k, r[i], 'cd-pt'); }); R.line(ks, fy, 'cd-fit');
+      var pr = S.est.profile, Pc = chart(svgP, { x: [pr.x[0], pr.x[pr.x.length - 1]], y: [0, Math.max.apply(null, pr.y)],
+        xlab: 'σ on the grid', xtip: 'σ: the branching ratio tried by the profile; the grid is open at 0',
+        ylab: 'RSS(σ)', ytip: 'RSS: the residual sum of squares of r_k against b(σ) σ^k; MR takes its minimum' });
+      Pc.line(pr.x, pr.y, 'cd-fit');
+    }
+  };
+  spec.readout = function () {
+    var e = S.est, who = S.nul === 'iid' ? 'Null: i.i.d. Poisson activity (σ = 0, h = ' + PARAMS.iid_null.v.h + ')' : 'Driven activity at σ = ' + fx(B.sigma, 2);
+    var out = who + ', recorded with p = ' + fx(S.p, 2) + '. ';
+    if (e.kind !== 'value') return out + 'MR: ' + say(e, 3) + '.';
+    out += 'Naive dial ' + say(e.naive, 3) + '; MR dial σ̂ = ' + say(e, 3) + '.';
+    if (K.deep) out += ' b̂ = ' + say(e.b, 3) + '; bootstrap blocks of ' + e.boot_len + ' steps (' + e.dependence + ').';
+    return out;
+  };
+  var est = function () { K.oneShot('estimate', 'Estimating the dial with block-bootstrap intervals', gen); };
+  K.slider('p', 'Recorded fraction p', 'p', [0, U.p_steps, 1, 0], function (v) { S.p = v; est(); }, function (k) { return Number((1 - U.p_step * k).toFixed(2)); });
+  K.nullSelect([['iid', 'i.i.d. Poisson activity (σ = 0)']], function (v) { S.nul = v; est(); });
+  K.init = est;
+}
+
+/* ---------------------------------------------------------------- family 3: critical slowing down (model C) */
+function mountF3(el, K) {
+  var U = UI.f3, MC = PARAMS.modelC.v, S = { s: U.s[3], nul: 'off', A: null, B: null, cur: 0 };
+  var mkPanel = function (label) { var s = svgBox(label); K.figs.appendChild(s); return s; };
+  var svgA = mkPanel('Panel A: the state x against time, driven toward a fold (or the null)');
+  var svgB = mkPanel('Panel B: the state x against time, driven through a pitchfork');
+  var svgI = K.deep ? mkPanel('Rolling lag-one autocorrelation of each detrended series against time') : null;
+  var series = function (which, tag) {
+    var o = modelC(which, which === 'ou' ? {} : { s: S.s }, CD.rng(CD.seedFor('cd-f3-' + tag + '-' + fx(S.s, 2), 0)));
+    var tr = ewsTrends(o.y, CD.rng(CD.seedFor('cd-f3-sur-' + tag + '-' + fx(S.s, 2), 0)));
+    return { o: o, tr: tr, which: which, n: o.y.length };
+  };
+  var spec = K.spec;
+  var total = function () { return Math.max(S.A ? S.A.n : 0, S.B ? S.B.n : 0); };
+  spec.reset = function () { S.cur = total(); };
+  spec.step = function () { S.cur = S.cur < total() ? S.cur + 1 : 1; return true; };
+  spec.perFrame = U.per_frame;
+  var lam = function (P, k) {
+    var m = P.o.kind === 'tipped' ? P.o.mus[k] : P.o.mu[k];
+    if (P.which === 'ou') return { v: -1, m: m, s: MC.ou.s0 + (MC.ou.s1 - MC.ou.s0) * k / (P.n - 1) };
+    if (P.which === 'fold') return m > 0 ? { v: -2 * Math.sqrt(m), m: m } : { none: true, m: m };
+    return m < 0 ? { v: m, m: m } : m > 0 ? { v: -2 * m, m: m } : { none: true, m: m };
+  };
+  var drawPanel = function (svg, P, title) {
+    if (!P) { while (svg.firstChild) svg.removeChild(svg.firstChild); svg.setAttribute('aria-label', 'Panel B is not used by the null'); return; }
+    var o = P.o, dt = MC.dt, k = Math.min(S.cur, P.n), xs = [], ys = [], lo = Infinity, hi = -Infinity;
+    for (var i = 0; i < P.n; i++) { lo = Math.min(lo, o.y[i]); hi = Math.max(hi, o.y[i]); }
+    for (i = 0; i < k; i += U.draw_stride) { xs.push(i * dt); ys.push(o.y[i]); }
+    if (k > 0) { xs.push((k - 1) * dt); ys.push(o.y[k - 1]); }
+    var C = chart(svg, { x: [0, MC.n_steps * dt], y: [Math.min(lo, BOUNDS.X_ABS.v * (P.which === 'fold' ? 1 : 0)), hi + (hi - lo) * 0.1 + 1e-9],
+      xlab: 't, time', xtip: 't: time in model units; the control parameter μ is ramped slowly along it',
+      ylab: 'x, state', ytip: 'x: the system’s state; a ball rolling in a bowl that flattens as μ is ramped' });
+    C.line(xs, ys, 'cd-lineB');
+    C.text(MC.n_steps * dt * 0.02, hi + (hi - lo) * 0.05, title + (o.kind === 'tipped' ? ' · tipped at t = ' + fx(o.t, 1) : ''), 'cd-note');
+  };
+  spec.render = function (full) {
+    if (S.nul === 'ou') { drawPanel(svgA, S.A, 'OU null, noise rising'); drawPanel(svgB, null); }
+    else { drawPanel(svgA, S.A, 'A: fold'); drawPanel(svgB, S.B, 'B: pitchfork'); }
+    if (full && svgI) {
+      var rows = [S.A, S.B].filter(Boolean).map(function (P) { return P.tr.kind === 'table' ? P.tr.rows[0].curve : null; }).filter(Boolean);
+      var ys = [].concat.apply([], rows.map(function (c) { return c.y; }));
+      var I = chart(svgI, { x: [0, MC.n_steps * MC.dt], y: [Math.min.apply(null, ys.concat([0])), 1],
+        xlab: 't, time (window end)', xtip: 't: the end of each rolling window, in model units',
+        ylab: 'AR(1)', ytip: 'AR(1): the lag-one autocorrelation of the detrended state inside the window; it rises toward 1 as recovery slows' });
+      rows.forEach(function (c, j) { I.line(c.x.map(function (t) { return t * MC.dt; }), c.y, j ? 'cd-lineA' : 'cd-lineB'); });
+    }
+    if (K.deep && S.A) {
+      var parts = [S.A, S.B].filter(Boolean).map(function (P) {
+        var k = Math.max(0, Math.min(S.cur, P.n) - 1), L = lam(P, k);
+        return P.which + ' at μ = ' + fx(L.m, 3) + ': ' + (L.none ? 'no stable state' : 'λ = ' + fx(L.v, 3) + ', AR(1) = e^(λΔt) = ' + fx(Math.exp(L.v * MC.dt), 4) + ', variance s²/(2|λ|) = ' + fx((L.s === undefined ? S.s : L.s) * (L.s === undefined ? S.s : L.s) / (2 * Math.abs(L.v)), 5));
+      });
+      K.stats(parts.join(' · '));
+    }
+  };
+  var sayP = function (P) {
+    var o = P.o, name = P.which === 'fold' ? 'Fold' : P.which === 'pitchfork' ? 'Pitchfork' : 'OU null';
+    var head = name + (o.kind === 'tipped' ? ' (tipped at t = ' + fx(o.t, 1) + ')' : P.which === 'fold' ? ' (did not tip within the run)' : '') + ': ';
+    if (P.tr.kind !== 'table') return head + say(P.tr, 3) + '.';
+    return head + P.tr.rows.map(function (r) {
+      var lab = r.model === 'ar1' ? 'AR(1)' : r.model;
+      if (r.tau.kind !== 'value' || r.p.kind !== 'value') return lab + ' trend ' + say(r.tau.kind !== 'value' ? r.tau : r.p, 3);
+      return lab + ' trend τ_K = ' + fx(r.tau.v, 2) + ', surrogate p = ' + fx(r.p.v, 3) + ' ± ' + fx(PARAMS.z95.v * r.p.se, 3);
+    }).join('; ') + '.';
+  };
+  spec.readout = function () {
+    var head = S.nul === 'ou' ? 'Null: stationary OU, noise rising ' + fx(MC.ou.s0, 2) + ' to ' + fx(MC.ou.s1, 2) + '. ' : 'Noise s = ' + fx(S.s, 2) + '. ';
+    return head + [S.A, S.B].filter(Boolean).map(sayP).join(' ');
+  };
+  var sl;
+  var run = function () {
+    if (sl) K.lock(sl, S.nul === 'ou');
+    K.oneShot('trends-A', 'Panel A: indicators and ' + PARAMS.surrogates.v + ' surrogates', function () { S.A = series(S.nul === 'ou' ? 'ou' : 'fold', S.nul === 'ou' ? 'ou' : 'fold'); S.B = null; S.cur = S.A.n; });
+    if (S.nul !== 'ou') K.oneShot('trends-B', 'Panel B: indicators and ' + PARAMS.surrogates.v + ' surrogates', function () { S.B = series('pitchfork', 'pitch'); S.cur = total(); });
+  };
+  /* the second request queues behind the first (a queue of one), so the two panels run as two one-shots */
+  sl = K.slider('s', 'Noise s', 's', U.s, function (v) { S.s = v; run(); });
+  K.nullSelect([['ou', 'stationary OU with rising noise']], function (v) { S.nul = v; run(); });
+  K.init = run;
+}
+
+/* ---------------------------------------------------------------- family 4: spatial correlations (model D) */
+function mountF4(el, K) {
+  var U = UI.f4, S = { T: U.T[3], L: U.L0, nul: 'off', lat: null, ring: [], rng: null, cav: null, agg: null };
+  var cv = mk('canvas', { 'class': 'cd-field', role: 'img', width: U.px, height: U.px, 'aria-label': 'The spin field: each square one site, two colours for up and down' });
+  var svg = svgBox('Connected correlation C of the current snapshot against distance r');
+  var svgC = svgBox('Cavagna panel: r0 against box size L on log-log axes, with its 95 % intervals');
+  K.figs.appendChild(cv); K.figs.appendChild(svg); K.figs.appendChild(svgC);
+  var ctx = cv.getContext('2d');
+  var off = doc().createElement('canvas'), octx = null, img = null;
+  var spec = K.spec;
+  var push = function (f) { S.ring.push(f); if (S.ring.length > U.ring) S.ring.shift(); };
+  var stepOnce = function () {
+    if (S.nul === 'dnull') { push(dNullField(S.L, S.rng, S.K)); return; }
+    CC.toy.models.ising.sweep(S.lat.s, S.lat.nb, S.lat.N, { T: S.T, h: 0 }, S.rng); push(Int8Array.from(S.lat.s));
+  };
+  spec.reset = function () {
+    S.rng = CD.rng(CD.seedFor('cd-f4-' + S.nul + '-' + S.L + '-' + fx(S.T, 2), 0)); S.ring = []; S.cav = null;
+    off.width = S.L; off.height = S.L; octx = off.getContext('2d'); img = octx.createImageData(S.L, S.L);
+    if (S.nul === 'dnull') S.K = dNullKernel(S.L);
+    else {
+      S.lat = isingLattice('square', S.L, S.T, S.rng);
+      wolffFlips(S.lat, PARAMS.wolff_flips.v, S.rng);
+      push(Int8Array.from(S.lat.s));
+    }
+    while (S.ring.length < U.ring) stepOnce();
+    aggregate();
+  };
+  var aggregate = function () {
+    var vs = new Float64Array(S.ring.length), sk = new Float64Array(S.ring.length);
+    S.ring.forEach(function (f, i) { var v = variance(f), q = skewness(f); vs[i] = v.kind === 'value' ? v.v : NaN; sk[i] = q.kind === 'value' ? q.v : NaN; });
+    S.agg = { r0: r0Of(S.ring, S.L), moran: moranOf(S.ring, S.L), p1: p1Of(S.ring), vari: blockedMean(vs), skew: blockedMean(sk) };
+  };
+  spec.step = function () { stepOnce(); return true; };
+  spec.perFrame = U.per_frame;
+  spec.render = function (full) {
+    var f = S.ring[S.ring.length - 1], d = img.data, dn = S.nul === 'dnull';
+    for (var i = 0; i < f.length; i++) {
+      var u = dn ? 1 / (1 + Math.exp(-f[i])) : (f[i] + 1) / 2;   /* the logistic map sends the real line into (0, 1) */
+      d[4 * i] = 59 + (245 - 59) * u; d[4 * i + 1] = 130 + (158 - 130) * u; d[4 * i + 2] = 246 + (11 - 246) * u; d[4 * i + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, cv.width, cv.height);
+    var C = corrFunc(f, S.L), y = C.y, lo = Math.min.apply(null, y), hi = Math.max.apply(null, y);
+    var raw = y.map(function (c) { return c + C.mean * C.mean; });
+    if (K.deep) hi = Math.max(hi, Math.max.apply(null, raw));
+    var G = chart(svg, { x: [0, C.x[C.x.length - 1]], y: [Math.min(lo, 0), hi * 1.05 + 1e-9],
+      xlab: 'r, distance in sites', xtip: 'r: lattice distance along the axes, in sites, up to half the box',
+      ylab: 'C(r)', ytip: 'C(r): the connected correlation, how much two sites r apart move together once the snapshot mean is taken off' });
+    G.line([0, C.x[C.x.length - 1]], [0, 0], 'cd-zero');
+    G.line(C.x, y, 'cd-lineB');
+    if (K.deep) G.line(C.x, raw, 'cd-lineA');
+    if (full) aggregate();
+    var a = S.agg;
+    K.stats('last ' + S.ring.length + ' frames: r₀ ' + (a.r0.kind === 'value' ? fx(a.r0.v, 2) : a.r0.kind) + ', P₁ ' + (a.p1.kind === 'value' ? fx(a.p1.v, 3) : a.p1.kind) + (K.deep ? ', Moran I ' + (a.moran.kind === 'value' ? fx(a.moran.v, 3) : a.moran.kind) : '') + (K.deep ? ' · light line: raw correlation (mean not removed)' : ''));
+    if (full) drawCav();
+  };
+  var drawCav = function () {
+    var rows = S.cav ? S.cav.rows.filter(function (r) { return r.r0.kind === 'value'; }) : [];
+    var C = chart(svgC, { x: [10, 100], y: [1, 100], xlog: true, ylog: true,   /* r0 < L/2 <= 32 and r0 >= 1 site for every L in {16, 32, 64} */
+      xlab: 'L, box size', xtip: 'L: the side of the square box, in sites',
+      ylab: 'r₀, first zero of C(r)', ytip: 'r₀: the distance at which the connected correlation first reaches zero; a patch-size proxy (Cavagna et al. 2010)' });
+    rows.forEach(function (r) { C.bar(r.L, [r.r0.lo, r.r0.hi], 'cd-ebar'); C.dot(r.L, r.r0.v, 'cd-pt'); });
+    if (!S.cav) C.text(12, 50, 'press “Measure r₀ against box size”', 'cd-note');
+  };
+  spec.readout = function () {
+    var a = S.agg, who = S.nul === 'dnull' ? 'Null: noise plus a smooth field of width L/4, redrawn every step' : 'Ising field at T = ' + fx(S.T, 2) + ' (T_c = ' + fx(ISING_TC, 3) + ')';
+    var out = who + ', L = ' + S.L + '. Over the last ' + S.ring.length + ' frames: r₀ = ' + say(a.r0, 2);
+    if (a.r0.kind === 'value' && a.r0.censored) out += ' (' + a.r0.censored + ' of ' + a.r0.n_snap + ' snapshots had no zero inside L/2 and count as L/2, so this is a lower bound)';
+    out += '; one-sweep persistence P₁ = ' + say(a.p1, 3) + '.';
+    if (K.deep) out += ' Moran I = ' + say(a.moran, 3) + '; spatial variance ' + say(a.vari, 3) + '; spatial skewness ' + say(a.skew, 3) + '.';
+    if (S.cav) out += ' Cavagna panel: ' + S.cav.rows.map(function (r) { return 'r₀(' + r.L + ') = ' + say(r.r0, 2); }).join('; ') + '; κ = ' + say(S.cav.kappa, 2) + '.';
+    return out;
+  };
+  var tS = K.slider('T', 'Temperature T', 'T', U.T, function (v) { S.T = v; K.redo(); });
+  K.select('L', 'Box L:', U.L.map(function (L) { return [String(L), L + ' × ' + L]; }), function (v) { S.L = Number(v); K.redo(); }, { 'data-cd-size': '' }).value = String(U.L0);
+  K.nullSelect([['dnull', 'smooth common driver (D-null)']], function (v) { S.nul = v; K.lock(tS, v !== 'off'); K.redo(); });
+  K.button('cavagna', 'Measure r₀ against box size', function () {
+    K.oneShot('cavagna', 'Measuring r₀ at L = ' + PARAMS.cavagna.v.L.join(', ') + ' (' + PARAMS.cavagna.v.snaps + ' snapshots each)', function () {
+      S.cav = cavagnaPanel(S.nul === 'dnull' ? { model: 'dnull' } : { model: 'ising', T: S.T }, CD.rng(CD.seedFor('cd-f4-cav-' + S.nul + '-' + fx(S.T, 2), 0)));
+    });
+  });
+}
+
+var MOUNTS = {
+  f1: { title: 'Family 1 · event statistics: avalanches from a branching process', build: mountF1 },
+  f2: { title: 'Family 2 · the branching dial, seen through a partial recording', build: mountF2 },
+  f3: { title: 'Family 3 · slowing down before a transition', build: mountF3 },
+  f4: { title: 'Family 4 · spatial correlations in a field', build: mountF4 }
+};
+/* Build the mount named by el's data-cd-mount. A one-shot setup (family 2's estimate, family 3's indicators) runs once,
+ * behind its progress line; everything else is drawn at once. Paused until Play unless MOUNT_DEFAULTS.autoplay. */
+function mount(el) {
+  var id = el.getAttribute('data-cd-mount'), M = MOUNTS[id];
+  if (!M) return notEval('no mount is named ' + id);
+  var spec = { title: M.title };
+  var K = kit(el, id, spec);
+  K.spec = spec;
+  M.build(el, K);
+  if (K.init) { spec.reset = spec.reset || function () {}; K.init(); }
+  else {
+    var t0 = now();
+    spec.reset(); spec.render(true); K.say();
+    perfLog(id + '/setup', now() - t0);
+  }
+  /* autoplay, were it ever declared on, still yields to the reader's reduced-motion setting (CC.reducedMotion) */
+  if (MOUNT_DEFAULTS.autoplay && !CC.reducedMotion()) { if (K.init) K.wantPlay = true; else K.play(); }
+  return { kind: 'mount', id: id, play: K.play, pause: K.pause, reset: K.redo };
+}
+CD.mount = mount;
+CD.MOUNTS = Object.keys(MOUNTS);
+
 return CD;
 });

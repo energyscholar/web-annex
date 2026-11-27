@@ -1,0 +1,60 @@
+/* cd.css — the criticality-detection tutorial (plan 1566). The three tokens gloss-tip.css's rules read (--line, --text,
+ * --muted) carry the values ride.css :root gives them at 71138a5, since only the ride loads ride.css; the rest of the
+ * palette is the ride's too. No tooltip rule lives here (gloss-tip.css owns them). */
+:root {
+  --bg: #0f172a;
+  --panel: #1e293b;
+  --line: #334155;
+  --text: #cbd5e1;
+  --muted: #94a3b8;
+  --heading: #f1f5f9;
+  --accent: #60a5fa;
+  --track: #fbbf24;
+  --surface: #172338;
+  --surface-edge: #3b5b86;
+}
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 64rem; margin: 0 auto; padding: 1rem; box-sizing: border-box; }
+h1, h2, h3 { color: var(--heading); line-height: 1.25; }
+a { color: var(--accent); }
+
+/* ------------------------------------------------ mounts */
+.cd-mount { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem; margin: 1rem 0; box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; }
+.cd-mount:empty { min-height: 3rem; }
+.cd-title { margin: 0 0 0.5rem; color: var(--heading); font-weight: 600; }
+.cd-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 0.75rem; align-items: start; }
+.cd-chart { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.cd-field { display: block; width: 100%; max-width: 320px; height: auto; aspect-ratio: 1 / 1; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; }
+.cd-ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin: 0.75rem 0 0.25rem; }
+.cd-btn { font: inherit; color: var(--heading); background: var(--surface); border: 1px solid var(--surface-edge); border-radius: 6px; padding: 0.3rem 0.8rem; cursor: pointer; }
+.cd-btn:hover:not(:disabled) { border-color: var(--accent); }
+.cd-btn:disabled, .cd-ctl input:disabled, .cd-ctl select:disabled { opacity: 0.5; cursor: not-allowed; }
+.cd-btn:focus-visible, .cd-ctl input:focus-visible, .cd-ctl select:focus-visible, .cd-axlab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cd-slider, .cd-select { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; max-width: 100%; }
+.cd-slider input { width: min(12rem, 60vw); accent-color: var(--track); }
+.cd-slider output { font-variant-numeric: tabular-nums; min-width: 2.6em; color: var(--heading); }
+.cd-ctl select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; max-width: 100%; }
+.cd-progress { margin: 0.25rem 0; min-height: 1.4em; color: var(--track); font-size: 0.9rem; }
+.cd-readout { margin: 0.25rem 0; }
+.cd-stats { margin: 0.25rem 0; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.cd-tablewrap { max-width: 100%; overflow-x: auto; }
+.cd-table { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; margin-top: 0.5rem; }
+.cd-table caption { text-align: left; color: var(--muted); padding-bottom: 0.25rem; }
+.cd-table th, .cd-table td { border: 1px solid var(--line); padding: 0.2rem 0.45rem; text-align: left; }
+
+/* ------------------------------------------------ chart marks */
+.cd-frame { fill: none; stroke: var(--line); }
+.cd-tick { stroke: var(--muted); }
+.cd-ticklab { fill: var(--muted); font-size: 11px; }
+.cd-axlab { fill: var(--text); font-size: 12px; }
+.cd-note { fill: var(--text); font-size: 11px; }
+.cd-small { font-size: 10px; }
+.cd-hbar { stroke: var(--accent); stroke-width: 6; }
+.cd-cbar { stroke: var(--track); stroke-width: 6; }
+.cd-ebar { stroke: var(--track); stroke-width: 2; }
+.cd-pt { fill: var(--track); }
+.cd-fit { fill: none; stroke: var(--track); stroke-width: 2; }
+.cd-lineA { fill: none; stroke: var(--muted); stroke-width: 1; }
+.cd-lineB { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.cd-zero { fill: none; stroke: var(--line); stroke-dasharray: 3 3; }

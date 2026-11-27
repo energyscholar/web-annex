@@ -5,11 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Development harness for the criticality-detection tutorial's interactive mounts.">
 <title>Criticality detection: mount harness</title>
+<link rel="stylesheet" href="../../css/cd.css">
 </head>
 <body>
 <main>
 <h1>Criticality detection: mount harness</h1>
-<p>A development page that will hold one container per interactive of the criticality-detection tutorial.</p>
+<p>A development page that holds one container per interactive of the criticality-detection tutorial: eight families and the capstone. Families 1 to 4 are built; 5 to 8 and the capstone are empty containers until their phase. Add <code>?level=easy</code> to the address to see the beginner level.</p>
+<section id="f1"><h2>Family 1 · event statistics</h2><div class="cd-mount" id="cd-f1" data-cd-mount="f1" data-level="deep"></div></section>
+<section id="f2"><h2>Family 2 · the branching dial</h2><div class="cd-mount" id="cd-f2" data-cd-mount="f2" data-level="deep"></div></section>
+<section id="f3"><h2>Family 3 · slowing down</h2><div class="cd-mount" id="cd-f3" data-cd-mount="f3" data-level="deep"></div></section>
+<section id="f4"><h2>Family 4 · spatial correlations</h2><div class="cd-mount" id="cd-f4" data-cd-mount="f4" data-level="deep"></div></section>
+<section id="f5"><h2>Family 5 · finite-size scaling</h2><div class="cd-mount" id="cd-f5" data-cd-mount="f5" data-level="deep"></div></section>
+<section id="f6"><h2>Family 6 · response peaks</h2><div class="cd-mount" id="cd-f6" data-cd-mount="f6" data-level="deep"></div></section>
+<section id="f7"><h2>Family 7 · fingerprints</h2><div class="cd-mount" id="cd-f7" data-cd-mount="f7" data-level="deep"></div></section>
+<section id="f8"><h2>Family 8 · dynamical readouts</h2><div class="cd-mount" id="cd-f8" data-cd-mount="f8" data-level="deep"></div></section>
+<section id="meta"><h2>Capstone</h2><div class="cd-mount" id="cd-M" data-cd-mount="M" data-level="deep"></div></section>
 </main>
+<script src="../../js/cc-tutor.js"></script>
+<script src="../../js/cd-sim.js"></script>
+<script>
+(function () {
+  var level = new URLSearchParams(window.location.search).get('level') === 'easy' ? 'easy' : 'deep';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cd-mount]'), function (el) { el.setAttribute('data-level', level); });
+  var m = function (id) { return document.getElementById(id); };
+  CD.mount(m('cd-f1'));
+  CD.mount(m('cd-f2'));
+  CD.mount(m('cd-f3'));
+  CD.mount(m('cd-f4'));
+  /* families 5-8 and the capstone mount in P3b */
+})();
+</script>
 </body>
 </html>
