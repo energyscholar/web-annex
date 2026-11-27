@@ -41,12 +41,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "At σ = 1 with n = 10^4 avalanches, the Vuong test against a log-normal gives R = +4 with p = 0.3. What does that say?",
    "options": [
-    "The fit leans toward the power law, but the test cannot decide between the two",
-    "The sample is shown to be critical",
     "The log-normal is the better fit",
+    "The sample is shown to be critical",
+    "The fit leans toward the power law, but the test cannot decide between the two",
     "The power law is rejected"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "R > 0 leans toward the power law, but p = 0.3 is what chance gives: undecided. Even a decided power law would be weak evidence of a critical point.",
    "cite": "src-1"
   },
@@ -57,12 +57,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "At σ = 1 the size law is P(S = s) = e^(−s) s^(s−1)/s!. What share of avalanches have size 1?",
    "options": [
-    "about 0.37",
+    "about 0.0025",
     "about 0.50",
     "about 0.14",
-    "about 0.0025"
+    "about 0.37"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "e^(−1) × 1^0/1! = e^(−1) ≈ 0.368.",
    "cite": "src-5"
   },
@@ -153,12 +153,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "What is it called when a recording catches only some of the units of a network, which biases the one-step estimate of σ toward zero?",
    "options": [
-    "subsampling",
+    "a surrogate test",
     "flickering",
     "finite-size scaling",
-    "a surrogate test"
+    "subsampling"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "Subsampling: the recorded fraction scales the covariance but adds its own noise to the variance.",
    "cite": "src-11"
   },
@@ -169,12 +169,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Bartlett's formula gives a standard error of 0.0066 for r_1, but the naive estimate spreads by about 0.009 to 0.010 across runs. Why?",
    "options": [
-    "The noise of a branching process scales with its activity, so the formula for a linear process with independent innovations understates the spread",
-    "Bartlett's formula holds only for subsampled data",
     "The runs were too short to estimate any spread",
+    "Bartlett's formula holds only for subsampled data",
+    "The noise of a branching process scales with its activity, so the formula for a linear process with independent innovations understates the spread",
     "The naive estimate is biased, and bias widens the spread"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "The linear-process formula does not hold for branching noise; the intervals come from a block bootstrap instead.",
    "cite": "src-13"
   },
@@ -185,12 +185,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "At p = 0.1 the prefactor is b = 0.7372 and the true σ is 0.98. What does the naive one-step estimate read?",
    "options": [
-    "about 0.72",
     "0.98",
+    "about 0.72",
     "about 0.74",
     "about 0.10"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "r_1 = b σ = 0.7372 × 0.98 ≈ 0.7225. MR reads σ from the decay of r_k and recovers 0.98.",
    "cite": "src-12"
   },
@@ -297,12 +297,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "In a record the variance rises strongly but the lag-one autocorrelation does not. What is the likeliest reading?",
    "options": [
-    "Rising noise, driver drift, and not slowing down: slowing down raises both",
     "Critical slowing down before a fold",
+    "Rising noise, driver drift, and not slowing down: slowing down raises both",
     "A pitchfork rather than a fold",
     "A continuous critical point"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "The autocorrelation depends only on λ; rising noise raises the variance alone. This is the null model of family 3.",
    "cite": "src-25"
   },
@@ -313,12 +313,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "On the fold's stable branch λ = −2√μ. With μ = 0.25 and Δt = 0.01, what is the lag-one autocorrelation e^(λΔt)?",
    "options": [
-    "about 0.990",
-    "about 0.995",
     "about 0.980",
+    "about 0.995",
+    "about 0.990",
     "about 0.25"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "λ = −2 × 0.5 = −1, so e^(−0.01) ≈ 0.990. As μ falls to 0, λ rises to 0 and the autocorrelation goes to 1.",
    "cite": "src-23"
   },
@@ -409,12 +409,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "What is the name for the distance over which two sites still tend to agree, which diverges at a continuous critical point?",
    "options": [
-    "the correlation length",
     "the susceptibility",
+    "the correlation length",
     "the order parameter",
     "the branching ratio"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "The correlation length ξ; in a finite box at T_c it is capped by the box, so lengths read from the correlation grow in proportion to L.",
    "cite": "src-31"
   },
@@ -425,12 +425,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "A smooth field of width L/4, redrawn every step, makes r₀ grow in proportion to L, just as at T_c. What separates it from the Ising model at T_c?",
    "options": [
-    "Persistence: the Ising patches last from one sweep to the next, and the redrawn field leaves none",
+    "The slope κ, which is 0 for the redrawn field",
     "The Moran I statistic, which is low for the redrawn field",
     "The size of r₀ at L = 16",
-    "The slope κ, which is 0 for the redrawn field"
+    "Persistence: the Ising patches last from one sweep to the next, and the redrawn field leaves none"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "P₁ is about 0.29 at T_c and about 0 for the redrawn field. A slowly drifting field would persist too, which is family 3's case.",
    "cite": "src-34"
   },
@@ -537,12 +537,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "What is the quantity U_L = 1 − ⟨m⁴⟩/(3⟨m²⟩²) called?",
    "options": [
-    "the Binder cumulant",
-    "the susceptibility",
     "the order parameter",
+    "the susceptibility",
+    "the Binder cumulant",
     "the dynamic range"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "The Binder cumulant: it has no dimension, so its curves for different box sizes cross at T_c.",
    "cite": "src-40"
   },
@@ -553,12 +553,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "For the Ising chain in one dimension, U_32 lies below U_16 at every T > 0, and the curves meet only as T → 0. What does that say?",
    "options": [
-    "There is no transition at any T > 0: a crossover is not a transition",
     "The chain is critical where the curves come closest",
+    "There is no transition at any T > 0: a crossover is not a transition",
     "The boxes are too small to show the crossing",
     "The chain has a first-order transition"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "The correlation length of the chain is finite at every T > 0, so the cumulant falls with L everywhere and the curves never cross.",
    "cite": "src-40"
   },
@@ -569,12 +569,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "At T_c the moment ratio is Q = ⟨m²⟩²/⟨m⁴⟩ = 0.856. What is U* = 1 − 1/(3Q)?",
    "options": [
-    "about 0.61",
+    "about 0.67",
     "about 0.39",
     "about 0.86",
-    "about 0.67"
+    "about 0.61"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "1/(3 × 0.856) ≈ 0.389, so U* ≈ 0.611, the universal crossing value of the square-lattice model on a periodic box.",
    "cite": "src-41"
   },
@@ -665,12 +665,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "A system swept up and then down in T follows different branches over a range of T. What is that memory called?",
    "options": [
-    "hysteresis",
+    "universality",
     "flickering",
     "subsampling",
-    "universality"
+    "hysteresis"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "Hysteresis: over the range of bistability the system stays on the branch it came from. It marks a first-order transition.",
    "cite": "src-45"
   },
@@ -681,12 +681,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "The first-order Landau model has a finite cusp in χ_eq at T = 11/9, and the mean-field χ grows without limit at T = 1. Both give a response peak. What tells them apart?",
    "options": [
-    "The loop: swept up and down, the first-order model shows hysteresis and bistability, and the mean-field model does not",
-    "The height of the peak",
     "The position of the peak",
+    "The height of the peak",
+    "The loop: swept up and down, the first-order model shows hysteresis and bistability, and the mean-field model does not",
     "Whether χ is drawn on a log axis"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "A first-order transition does give a response peak; the loop (A_h = 5/24 against 0) is the discriminator.",
    "cite": "src-45"
   },
@@ -697,12 +697,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "In the Kinouchi–Copelli model Δ = 10 log₁₀(r₀.₉/r₀.₁). If the response reaches 90 % of its range at a stimulus rate 400 times the rate at which it reaches 10 %, what is Δ?",
    "options": [
-    "about 26 dB",
     "about 40 dB",
+    "about 26 dB",
     "about 2.6 dB",
     "about 400 dB"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "10 × log₁₀(400) = 10 × 2.60 ≈ 26 dB, close to the mean-field maximum of 26.36 dB at σ = 1.",
    "cite": "src-46"
   },
@@ -809,12 +809,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Sixteen units show a Zipf law over ranks 1 to 100 and a peak of c(T_f) near T_f = 1. If the units come from the latent model, what does that show?",
    "options": [
-    "Nothing about a critical point: a broad latent variable gives both, with no interaction and nothing tuned",
     "The units are poised at a critical point",
+    "Nothing about a critical point: a broad latent variable gives both, with no interaction and nothing tuned",
     "The units are coupled in pairs",
     "The recording is subsampled"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "The latent model has no transition at all, yet produces both signatures: it is the null of family 7.",
    "cite": "src-51"
   },
@@ -825,12 +825,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "On a rank–frequency plot with slope −1, the most frequent pattern occurs 1200 times. About how often does the pattern of rank 4 occur?",
    "options": [
-    "about 300",
+    "about 1196",
     "about 600",
     "about 75",
-    "about 1196"
+    "about 300"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "Frequency falls as rank^(−1): 1200/4 = 300.",
    "cite": "src-48"
   },
@@ -921,12 +921,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "The exponent that measures how fast two nearly identical starts move apart is called what?",
    "options": [
-    "the Lyapunov exponent",
+    "the DFA exponent",
     "a critical exponent",
     "the branching ratio",
-    "the DFA exponent"
+    "the Lyapunov exponent"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "The largest Lyapunov exponent λ: negative when starts converge, positive when they separate, 0 at the edge of chaos.",
    "cite": "src-58"
   },
@@ -953,12 +953,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "In a random Boolean network with bias p = 1/2 the annealed exponent is λ = ln(2Kp(1 − p)) = ln(K/2). What is λ at K = 4?",
    "options": [
-    "about 0.69",
-    "0",
     "about −0.69",
+    "0",
+    "about 0.69",
     "about 1.39"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "ln(4/2) = ln 2 ≈ 0.69: chaotic. λ = 0 at K = 2, the edge.",
    "cite": "src-55"
   },
@@ -1049,12 +1049,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "A system carried to its critical point by its own rules, with no knob set, is called what?",
    "options": [
-    "self-organised critical",
-    "poised by a knob",
     "first-order",
+    "poised by a knob",
+    "self-organised critical",
     "subsampled"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "Self-organised critical, as the sandpile is. A poised system is tuned or held near its critical point by a knob.",
    "cite": "src-64"
   },
@@ -1081,12 +1081,12 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Three witnesses each give a false alarm with probability 0.1 on data from one null. If they are independent under that null and all three must agree, what is the false-alarm probability?",
    "options": [
-    "0.001",
     "0.1",
+    "0.001",
     "0.3",
     "0.03"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "0.1³ = 0.001, but only if they are independent: two readouts of one mechanism share a cause, and then the product overstates the evidence.",
    "cite": "src-65"
   },

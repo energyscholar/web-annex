@@ -24,12 +24,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "What is the name for a burst in which one event sets off others, which set off more, until it dies out?",
    "options": [
-    "an avalanche",
     "a power law",
+    "an avalanche",
     "a null model",
     "hysteresis"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "An avalanche: its size is the number of events in it, all told.",
    "cite": "src-2"
   },
@@ -56,12 +56,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Under a power law, doubling the size always cuts the count by the same factor. If 800 avalanches have size 10 and each doubling cuts the count by a factor of about 2.8, about how many have size 20?",
    "options": [
-    "about 290",
+    "about 2240",
     "about 400",
     "about 780",
-    "about 2240"
+    "about 290"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "800 ÷ 2.8 ≈ 286. (A factor of 2.8 per doubling is what the simple branching rule gives at σ = 1.)",
    "cite": "src-2"
   },
@@ -72,12 +72,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "What is it called when a recording catches only some of the parts of a system?",
    "options": [
-    "subsampling",
     "flickering",
+    "subsampling",
     "hysteresis",
     "a surrogate test"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "Subsampling: every burst is partly missed.",
    "cite": "src-4"
   },
@@ -88,12 +88,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "A recording sees only a tenth of the nerve cells. Which way does the simple one-step estimate of σ go wrong?",
    "options": [
-    "It reads too low, because offspring that were not recorded look like no offspring",
-    "It reads too high, because every event is counted twice",
     "It is unaffected, because the missing cells cancel out",
+    "It reads too high, because every event is counted twice",
+    "It reads too low, because offspring that were not recorded look like no offspring",
     "It swings at random, with no direction"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "Missed offspring pull the simple ratio down; the multistep-regression estimate is built so that the missing share cancels.",
    "cite": "src-5"
   },
@@ -104,12 +104,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "A sandpile reads 0.90 at one size, 0.95 at twice that size and 0.975 at twice again: each doubling halves the gap to 1. What value is the climb heading for?",
    "options": [
-    "1",
+    "0.90",
     "0.975",
     "1.05",
-    "0.90"
+    "1"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "The gaps are 0.10, 0.05, 0.025, halving each time, so the limit is 1. A leaky pile would climb too but level off below 1: the limit, not the climb, is the evidence.",
    "cite": "src-8"
   },
@@ -120,12 +120,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "What is the name for a system near a change taking longer and longer to recover from small nudges?",
    "options": [
-    "critical slowing down",
-    "hysteresis",
     "subsampling",
+    "hysteresis",
+    "critical slowing down",
     "the edge of chaos"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "Critical slowing down: the bowl flattens, and the marble rolls back more slowly.",
    "cite": "src-9"
   },
@@ -136,12 +136,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Variance and autocorrelation both rise in a record from a lake. What can you conclude?",
    "options": [
-    "A change may be coming, but not what kind: slowing down comes before sudden jumps too",
     "The lake is at a critical point",
+    "A change may be coming, but not what kind: slowing down comes before sudden jumps too",
     "The lake is moving away from any change",
     "Only that the noise shaking the lake is growing"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "Slowing down is generic. Growing noise alone would raise the variance but not the autocorrelation, so both rising points to slowing down, of some kind.",
    "cite": "src-10"
   },
@@ -168,12 +168,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "What is the name of the one number that says how much neighbouring patches of a map are alike?",
    "options": [
-    "the Moran I statistic",
-    "the branching ratio",
     "the Lyapunov exponent",
+    "the branching ratio",
+    "the Moran I statistic",
     "the Binder cumulant"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "The Moran I statistic: near zero for a random scatter, high when neighbours match.",
    "cite": "src-13"
   },
@@ -200,12 +200,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "At the edge the typical patch size is a fixed share of the box. If it is 6 in a box of side 32, about what would you expect in a box of side 64?",
    "options": [
-    "12",
     "6",
+    "12",
     "7",
     "64"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "A fixed share: 6 ÷ 32 × 64 = 12. Away from the edge it would grow much more slowly than the box.",
    "cite": "src-14"
   },
@@ -232,12 +232,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Curves for three box sizes bend smoothly but never cross at one spot. What does that suggest?",
    "options": [
-    "A crossover, a gradual change, not a transition",
-    "A critical point hidden between the curves",
     "That the boxes were too big",
+    "A critical point hidden between the curves",
+    "A crossover, a gradual change, not a transition",
     "A sudden jump"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "The chain of arrows in a line does exactly this: it bends, and it has no transition above absolute zero.",
    "cite": "src-16"
   },
@@ -248,12 +248,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "A square box of side 32 holds 1024 arrows. How many does a box of side 64 hold?",
    "options": [
-    "4096",
+    "64",
     "2048",
     "1088",
-    "64"
+    "4096"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "64 × 64 = 4096: doubling the side multiplies the area by four.",
    "cite": "src-18"
   },
@@ -264,12 +264,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "What is it called when sweeping a setting up and back down traces a loop instead of one line?",
    "options": [
-    "hysteresis",
+    "flickering",
     "subsampling",
     "critical slowing down",
-    "flickering"
+    "hysteresis"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "Hysteresis: the state depends on the way the system came.",
    "cite": "src-19"
   },
@@ -280,12 +280,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "A system shows a large response peak at one setting. What should you check next?",
    "options": [
-    "Whether sweeping up and down traces a loop, which would mark a sudden jump",
     "Nothing more: the peak settles the question",
+    "Whether sweeping up and down traces a loop, which would mark a sudden jump",
     "Only whether the peak is taller than 10",
     "Whether the peak moves when you relabel the axis"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "A first-order jump peaks too; the loop, not the peak, separates the two.",
    "cite": "src-19"
   },
@@ -296,12 +296,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "A network passes each event to σ others on average. For which value of σ does it tell apart the widest range of input strengths?",
    "options": [
-    "1",
-    "0.5",
     "2",
+    "0.5",
+    "1",
     "0"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "At σ = 1, the edge, the dynamic range is largest in this model: a clue, not a proof.",
    "cite": "src-20"
   },
@@ -312,12 +312,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "What is the name for a hidden quantity, never measured itself, that pushes many measured parts up or down together?",
    "options": [
-    "a latent variable",
-    "an order parameter",
     "a null model",
+    "an order parameter",
+    "a latent variable",
     "a branching ratio"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "A latent variable: like the weather behind ice-cream and sun-cream sales.",
    "cite": "src-22"
   },
@@ -344,12 +344,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Under Zipf law the commonest pattern occurs 600 times. About how often does the third commonest occur?",
    "options": [
-    "200",
+    "1800",
     "300",
     "597",
-    "1800"
+    "200"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "The third is about a third as common as the first: 600 ÷ 3 = 200.",
    "cite": "src-21"
   },
@@ -360,12 +360,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "What is the name for the average rate at which two almost identical starting states drift apart?",
    "options": [
-    "the Lyapunov exponent",
+    "the correlation length",
     "the branching ratio",
     "the Binder cumulant",
-    "the correlation length"
+    "the Lyapunov exponent"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "The Lyapunov exponent: negative for order, positive for chaos, zero at the edge of chaos.",
    "cite": "src-24"
   },
@@ -376,12 +376,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "A signal shows 1/f noise. What does that tell you about an edge, on its own?",
    "options": [
-    "Little: many independent slow and fast processes added together give it too",
-    "That the system is at the edge of chaos",
     "That the system is chaotic",
+    "That the system is at the edge of chaos",
+    "Little: many independent slow and fast processes added together give it too",
     "That the system is perfectly ordered"
    ],
-   "answer": 0,
+   "answer": 2,
    "explain": "1/f noise is neither needed for an edge nor proof of one.",
    "cite": "src-26"
   },
@@ -408,12 +408,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "What is the name for a system that carries itself to its edge by its own rules, with nobody tuning it?",
    "options": [
-    "SOC, self-organised criticality",
     "poised",
+    "SOC, self-organised criticality",
     "first-order",
     "hysteresis"
    ],
-   "answer": 0,
+   "answer": 1,
    "explain": "Self-organised criticality, like the sandpile. A poised system is tuned or held near its edge instead.",
    "cite": "src-6"
   },
@@ -424,12 +424,12 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Which makes the strongest case that a system sits at a critical point?",
    "options": [
-    "Several independent families agree, and each beats its own null model",
+    "A rise in variance before a change",
     "One very clean power law",
     "One large response peak",
-    "A rise in variance before a change"
+    "Several independent families agree, and each beats its own null model"
    ],
-   "answer": 0,
+   "answer": 3,
    "explain": "Each single clue has its fake; agreement across independent families, each against its own rival, is what counts.",
    "cite": "src-29"
   },
