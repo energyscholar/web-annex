@@ -1095,6 +1095,21 @@
   "dois": 0
  },
  {
+  "path": "traveller/council-of-41/index.html",
+  "series": "traveller",
+  "title": "The Council of 41 \u2014 Partial Summary",
+  "sha256": "d0b0f4a190f6db57b437fbd7f474c7ddb112a3fc7e18e941abd1acf1eab9f97f",
+  "bytes": 22352,
+  "lines": 251,
+  "modified": "2026-11-27",
+  "has_meta_description": true,
+  "tooltips": 0,
+  "footnotes": 0,
+  "physics_guard": false,
+  "anchors_cited": 0,
+  "dois": 0
+ },
+ {
   "path": "traveller/flammarion-whos-who/index.html",
   "series": "traveller",
   "title": "ORACLE \u2014 Who's Who at Flammarion",
