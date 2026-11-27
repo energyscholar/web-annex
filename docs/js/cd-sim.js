@@ -1985,6 +1985,101 @@ function score(id, verdict, W, nu) {
   var G = GENERATORS[id], e = evidence(W), rows = rubricRows(verdict, G.truth, e, nu, G.own_null);
   return rows.length === 1 ? Object.assign({ evidence: e, generator: id, truth: G.truth, own_null: G.own_null, knob: G.knob }, rows[0]) : notEval('the rubric matched ' + rows.length + ' rows');
 }
+/* The capstone game (§1.9, phase P6): the case draw, the budget and the reveal. Every case is a shipped record at table seed 0
+ * (ruling A12 rev 2, M4 (b)): nothing is computed at case time, so no case can be told from another by a pause. The outcome a
+ * witness contributes to W is its TABLE outcome (the plurality over 20 seeds), as §1.9's rubric reads it; the record's own
+ * reading is shown beside it. These are rules of the game, not estimator numerals. */
+var PLAY = {
+  easy: { pool: ['G1', 'G3', 'G6', 'G7', 'G9'], n: 3, budget: 3 },
+  deep: { pool: ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9'], n: 9, budget: 4 },
+  salt: 'cd-capstone-draw-',
+  why: '§1.9: the easy level draws 3 cases from {G1, G3, G6, G7, G9}, 3 witnesses each; the deep level plays all nine, budget 4; draw k is CC.core.shuffle of the pool under seedFor(salt + level, k), so a draw is reproducible and Reset returns to draw 0'
+};
+function drawCases(level, k) { var P = PLAY[level]; return CC.core.shuffle(P.pool, CC.core.mulberry32(CC.core.seedFor(PLAY.salt + level, k))).slice(0, P.n); }
+/* What each generator is, in words, for the reveal (§1.9's generator table). */
+var ABOUT = {
+  G1: 'a branching process held at σ = 0.99 (each event sets off 0.99 more on average), recorded as 10⁵ steps of activity and 10⁴ avalanches',
+  G2: 'a branching process at σ = 0.90, well below the critical value 1, recorded as 10⁵ steps of activity and 10⁴ avalanches',
+  G3: 'independent sizes drawn from a wide log-normal distribution, with no process and no edge behind them: 10⁴ sizes and nothing else',
+  G4: 'sixteen units that never interact but share one broadly varying hidden input (the latent model of Schwab, Nemenman and Mehta), recorded as patterns and their summed activity',
+  G5: 'a system with an abrupt, first-order transition: a Landau model in its ordered well, its temperature ramped from 0.8 to 1.2 toward the jump',
+  G6: 'an ordinary relaxing process (Ornstein–Uhlenbeck, dx = −x dt + s dW) whose noise s drifts from 0.05 to 0.20 over the run, with nothing near an edge',
+  G7: 'the 2D Ising magnet at its critical temperature T_c (Onsager’s exact value), on a 32 × 32 grid, with its fields at L = 16, 32 and 64 and a sweep in T',
+  G8: 'the 2D Ising magnet at 1.3 T_c, well above its critical temperature, otherwise as the magnet at T_c',
+  G9: 'the Bak–Tang–Wiesenfeld sandpile, fed one grain at a time and toppling at 4, at box sides L = 16, 32, 64 and 128'
+};
+/* What each null is: the ordinary system a not-critical generator is. */
+var NULL_ABOUT = {
+  subcritical: 'a process below its critical point: its dial reads below 1 and its avalanches die out at a typical size',
+  'log-normal': 'a wide log-normal spread of sizes, nearly straight on log-log axes with no process behind it',
+  'latent variable': 'a hidden input shared by units that never interact, which paints Zipf laws and correlations with no edge anywhere',
+  'first-order': 'an abrupt jump, which slows down before it tips, as an edge does, and leaves a hysteresis loop, as an edge does not',
+  'driver drift': 'a slowly changing driver, which raises the variance with nothing approaching an edge',
+  'far from critical': 'a system far from its critical point, with short correlations and a quick return to rest'
+};
+var WORD = { TO: 'TO, toward a critical point', AWAY: 'AWAY, away from one', AMB: 'AMB, ambiguous', 'N/A': 'N/A, cannot be called' };
+function splitText(c) { return Object.keys(c.split).map(function (o) { return o + ' ' + c.split[o]; }).join(', '); }
+/* The reveal (§1.9): the rubric's row, then the generator; for a critical truth whether it is self-organised or poised by a
+ * knob, naming the knob; for a not-critical truth the generator's own null; always the null the reader named; and every
+ * witness whose shipped reading differs from its table cell, said of "this case" with the split (ruling A10 rev 2 m6). */
+function reveal(id, verdict, W, nu, rec) {
+  var G = GENERATORS[id], s = score(id, verdict, W, nu);
+  if (s.kind === 'not-evaluated') return s;
+  var e = s.evidence, crit = G.truth === 'poised-or-SOC', lines = [];
+  var toW = W.filter(function (o) { return o.outcome === 'TO'; }).map(function (o) { return o.F; });
+  var tellers = WITNESSES.filter(function (F) { return DISCRIMINATES[F].indexOf(nu) >= 0; });
+  var ruled = toW.filter(function (F) { return DISCRIMINATES[F].indexOf(nu) >= 0; });
+  var why = {
+    HIT: crit ? 'the case is critical; ' + e.n_TO + ' of your witnesses pointed toward a critical point, more than pointed away, and one of them rules out the null you named.'
+      : 'the case is not critical, and you named the ordinary system that made it.',
+    LUCKY: 'the case is critical, but the verdict was luck: ' + [e.n_TO <= 1 ? 'one witness convicts nobody' : null, e.w <= 0 ? 'as many witnesses pointed away as toward' : null,
+      e.discriminated.indexOf(nu) < 0 ? 'you never ruled out ' + nu : null].filter(Boolean).join('; ') + '.',
+    'FALSE CONVICTION': 'the case is not critical; its own null, ' + G.own_null + ', made the signature.',
+    'RIGHT, WRONG REASON': 'the case is not critical, but its own null is ' + G.own_null + ', not ' + nu + '.',
+    DEFENSIBLE: 'the case is critical, but with at most one witness pointing toward a critical point you could not have known.',
+    MISS: 'the case is critical, and ' + e.n_TO + ' of your witnesses pointed toward a critical point: the evidence was there.'
+  };
+  lines.push({ k: 'outcome', text: s.outcome + ' (' + s.points + (s.points === 1 ? ' point' : ' points') + '): ' + why[s.outcome] });
+  lines.push({ k: 'generator', text: 'This case was ' + id + ': ' + ABOUT[id] + '.' });
+  if (id === 'G9') {
+    var f2 = rec.witnesses.F2.x;
+    lines.push({ k: 'kind', text: 'Self-organised: no knob was set. The dial read below 1 at every finite size (σ̂(L) = ' + f2.per_L.map(function (o) { return fx(o.sigma.v, 3) + ' at L = ' + o.L; }).join(', ') +
+      '); the evidence was where its climb was heading: the extrapolated limit σ∞ = ' + say(f2.sigma_inf, 3) + ', inside the window ' + fx(CUTS.F2_window.lo, 2) + ' to ' + fx(CUTS.F2_window.hi, 2) + '.' });
+  } else if (id === 'G1') {
+    var f1 = rec.witnesses.F1, c1 = rec.table.F1;
+    lines.push({ k: 'kind', text: 'Poised, by a knob: held near σ = 1, set to 0.99, which the dial cannot tell from 1.' });
+    lines.push({ k: 'note', text: 'Event statistics are a knife edge for this generator: across the ' + c1.of + ' seeds of the table, F1 read TO in ' + c1.split.TO + ' and AWAY in ' + c1.split.AWAY +
+      '. This case read ' + f1.outcome + ' at x_min = ' + f1.x.xmin + '. Event statistics alone are weak evidence; the dial, F2, read TO in ' + rec.table.F2.count + ' of ' + rec.table.F2.of + '.' });
+  } else if (crit) {
+    lines.push({ k: 'kind', text: 'Poised, by a knob: ' + G.knob.replace(/^poised: /, '') + '.' });
+  } else {
+    lines.push({ k: 'kind', text: 'Not critical. Its own null is ' + G.own_null + ': ' + NULL_ABOUT[G.own_null] + '.' });
+  }
+  lines.push({ k: 'null', text: 'The null you named, ' + nu + ': ' + (crit
+    ? (ruled.length ? 'ruled out by ' + ruled.join(', ') + ', which pointed toward a critical point.' : 'not ruled out; none of the witnesses that pointed toward a critical point can tell it apart (those that can: ' + (tellers.length ? tellers.join(', ') : 'none') + ').')
+    : (nu === G.own_null ? 'the one that made this case.' : 'not the one that made this case; ' + G.own_null + ' was.')) });
+  var called = W.map(function (o) { return o.F; }), uncalled = WITNESSES.filter(function (F) { return rec.table[F].outcome === 'TO' && called.indexOf(F) < 0; });
+  var cellText = function (F) { return F + ' (' + rec.table[F].outcome + ' in ' + rec.table[F].count + ' of ' + rec.table[F].of + ' seeds)'; };
+  if (s.outcome === 'DEFENSIBLE' || (s.outcome === 'LUCKY' && (e.n_TO <= 1 || e.w <= 0)))
+    lines.push({ k: 'would', text: 'What would have shown it: ' + (uncalled.length ? uncalled.map(cellText).join(', ') : 'no other witness in the table points toward a critical point for this case') + '.' });
+  if (s.outcome === 'LUCKY' && e.discriminated.indexOf(nu) < 0) {
+    var can = WITNESSES.filter(function (F) { return rec.table[F].outcome === 'TO' && DISCRIMINATES[F].indexOf(nu) >= 0; });
+    lines.push({ k: 'would', text: can.length ? 'What would have ruled out ' + nu + ': ' + can.map(cellText).join(', ') + '.'
+      : 'No witness that points toward a critical point on this case can tell ' + nu + ' apart, so a conviction against that null cannot be earned here; name a null the evidence can rule out.' });
+  }
+  if (id === 'G4') {
+    var z = rec.witnesses.F7.x.slope, m = rec.witnesses.F2.x.sigma;
+    lines.push({ k: 'note', text: 'Two of this case’s intervals look odd and are real. The Zipf slope ' + fx(z.v, 3) + ' lies outside its own interval ' + fx(z.lo, 3) + ' to ' + fx(z.hi, 3) +
+      ': as the fingerprints section of the expert page says, a percentile interval of a fitted rank statistic need not contain its own point estimate. And the dial σ̂ = ' + fx(m.v, 3) + ' sits on the floor of its grid, ' + fx(PARAMS.mr_grid.v.lo, 3) + ': activity that is independent from step to step has no branching to fit, and its interval runs to ' + fx(m.hi, 3) + '.' });
+  }
+  WITNESSES.forEach(function (F) {
+    var w = rec.witnesses[F], c = rec.table[F];
+    if (w.outcome !== c.outcome) lines.push({ k: 'record', text: 'Witness ' + F + ': this case’s own reading is ' + w.outcome + ' by rule ' + w.by + ' of ' + w.row + ', but across the ' + c.of +
+      ' seeds of the table it reads ' + c.outcome + ' in ' + c.count + ' of ' + c.of + ' (' + splitText(c) + '); the score uses the table, so that no one run stands for the case.' });
+  });
+  lines.push({ k: 'seed', text: 'This case is the shipped record at table seed ' + rec.seed.k + '; each witness’s outcome above is the table’s, over ' + WITNESS_TABLE.seeds + ' seeds.' });
+  return { kind: 'reveal', generator: id, verdict: verdict, nu: nu, outcome: s.outcome, points: s.points, truth: G.truth, own_null: G.own_null, knob: G.knob || null, evidence: e, lines: lines };
+}
 /* The generated witness table: written by scripts/cd-precompute.mjs between the markers below (20 seeds per generator, the
  * majority outcome, its seed count and the split); derived data, never hand-set. */
 /* BEGIN GENERATED WITNESS TABLE */
@@ -2111,11 +2206,12 @@ CD.core = {
   extrapolateSigma: extrapolateSigma, landauLangevin: landauLangevin, tValue: tValue, hysteresisOf: hysteresisOf, landauHysteresis: landauHysteresis,
   isingSweepSeries: isingSweepSeries, isingSweepRep: isingSweepRep, isingSizes: isingSizes, isingBundle: isingBundle, btwBundle: btwBundle
 };
-/* The capstone (§1.9): generators, witnesses, the rule, the rubric, the generated table; read-only data for the P3b mounts. */
+/* The capstone (§1.9): generators, witnesses, the rule, the rubric, the generated table; and the game (draw, budget, reveal) the capstone mount plays. */
 CD.capstone = {
   NULLS: NULLS, WITNESSES: WITNESSES, OUTCOMES: OUTCOMES, DISCRIMINATES: DISCRIMINATES, GENERATORS: GENERATORS, RULES: RULES, RUBRIC: RUBRIC,
   generate: generate, witness: witness, ruleOf: ruleOf, classifyRow: classifyRow, classify: classify, evidence: evidence, rubricRows: rubricRows, score: score,
   table: function () { return WITNESS_TABLE; }, tableCell: tableCell,
+  PLAY: PLAY, drawCases: drawCases, reveal: reveal, ABOUT: ABOUT, NULL_ABOUT: NULL_ABOUT,
   data: function () { return root.CD_CAPSTONE || notEval('capstone-data.js is not loaded'); }
 };
 /* ================================================================ DOM mounts (plan 1566 §1.3; families 1-4 in P3a, 5-8 and M in P3b)
@@ -2141,7 +2237,7 @@ var UI = {
   f6: { sigma: [0, 2, 0.01, 1], T: [0.5, 2], T_loop: [0.8, 1.5, 0.005], chi_y: [0.01, 1e6], per_frame: 1 },
   f7: { s: [PARAMS.snm.v.s_narrow, PARAMS.snm.v.s_broad, 0.01, PARAMS.snm.v.s_narrow], first: 2000, chunk: 500, per_frame: 2, zipf_ref: -1 },
   f8: { K: [1, 4, 1, 2], K_fine: 0.05, px: 256, per_frame: 1, H_y: [0.1, PARAMS.rbn.v.N] },
-  cap: { easy: ['G7', 'G9'], deep: ['G7', 'G8', 'G9'], F0: 'F2', window: 400, per_frame: 2,
+  cap: { F0: 'F2', window: 400, per_frame: 2,
     names: { F1: 'event statistics', F2: 'branching dial', F3: 'slowing down', F4: 'spatial correlations', F5: 'finite-size scaling', F6: 'response peaks', F7: 'fingerprints', F8: 'dynamical readouts' } }
 };
 var SVGNS = 'http://www.w3.org/2000/svg';
@@ -3072,7 +3168,7 @@ function mountF8(el, K) {
   };
 }
 
-/* ---------------------------------------------------------------- the capstone, read-only (§1.9: the shipped G1-G9 records) */
+/* ---------------------------------------------------------------- the capstone (§1.9: the shipped G1-G9 records) */
 /* A witness's typed output in words. Its slots are a total table over the keys the shipped records carry (SLOT); a slot value
  * is a typed value, a per-L list of them, a likelihood-ratio record {R, z, p}, or a count. */
 var SLOT = { tau: 'τ', ln: 'against the log-normal', geo: 'against the geometric', xmin: 'x_min', n_tail: 'tail events', sigma: 'σ̂', sigma_inf: 'σ∞',
@@ -3086,47 +3182,121 @@ function sayTyped(v) {
   return say(v, 3);
 }
 function sayWitness(x) { return x.kind ? say(x, 3) : Object.keys(x).map(function (k) { return SLOT[k] + ' ' + sayTyped(x[k]); }).join(', '); }
+/* What the easy level leaves out of a witness's numbers: F3's surrogate test, which the deep level shows (§1.9). */
+var EASY_HIDE = { F3: ['p_ar1', 'p_var'] };
+function sayWitnessAt(F, x, deep) {
+  if (deep || x.kind || !EASY_HIDE[F]) return sayWitness(x);
+  var y = {}; Object.keys(x).filter(function (k) { return EASY_HIDE[F].indexOf(k) < 0; }).forEach(function (k) { y[k] = x[k]; });
+  return sayWitness(y);
+}
+/* The capstone (§1.9, P6). Every case is a shipped record (ruling A12 rev 2): a witness call reads the record and its table
+ * cell, synchronously, so no case is told from another by a pause. Cases are labelled by their place in the draw only; the
+ * generator is named by the reveal and nowhere before it. A record with no activity excerpt (G3) has no activity channel:
+ * the chart says so and Play has nothing to step, and the witnesses that read that channel are N/A in its record. */
 function mountM(el, K) {
-  var U = UI.cap, cases = K.deep ? U.deep : U.easy, S = { g: cases[0], F: U.F0, nul: 'off', book: [], cur: U.window, data: null };
-  var svg = svgBox('The case’s shipped activity channel against time step: a moving window over the excerpt');
+  var U = UI.cap, Cap = CD.capstone, level = K.deep ? 'deep' : 'easy', P = Cap.PLAY[level];
+  var S = { draw: 0, next: 0, i: 0, cases: [], data: null, cur: U.window, F: U.F0 };
+  var svg = svgBox('The case’s activity channel against time step: a moving window over the shipped excerpt');
   K.figs.appendChild(svg);
-  var rec = function () { return S.data.generators[S.g]; };
+  var board = mk('div', { 'class': 'cd-reveal', 'aria-live': 'polite' }), tally = mk('p', { 'class': 'cd-tally' });
+  K.extra.appendChild(board); K.extra.appendChild(tally);
+  var cs = function () { return S.cases[S.i]; };
+  var rec = function () { return S.data.generators[cs().g]; };
+  var series = function () { var d = rec().display; return d.At_excerpt || null; };
+  var store = function (c, j) {
+    var o = {}; o['d' + S.draw + '-' + j] = { g: c.g, outcome: c.done.outcome, points: c.done.points };
+    CC.store.set(CC.page || (K.deep ? 'cd' : 'cd-easy'), { capstone: { level: level, cases: o } });
+  };
+  var showTally = function () {
+    var done = S.cases.filter(function (c) { return c.done && c.done.kind === 'reveal'; });
+    var pts = done.reduce(function (a, c) { return a + c.done.points; }, 0);
+    tally.textContent = 'This draw: ' + done.length + ' of ' + S.cases.length + ' verdicts given, ' + fx(pts, 1) + ' of ' + done.length + (done.length === 1 ? ' point.' : ' points.');
+  };
+  var showBoard = function () {
+    while (board.firstChild) board.removeChild(board.firstChild);
+    var c = cs();
+    if (!c || !c.done) { board.removeAttribute('data-cd-gen'); return; }
+    if (c.done.kind !== 'reveal') { board.appendChild(mk('p', { text: 'The rubric: ' + say(c.done, 3) + '.' })); return; }
+    board.appendChild(mk('p', { 'class': 'cd-rv-head', text: 'Verdict on case ' + (S.i + 1) + ': ' + c.done.verdict + '.' }));
+    c.done.lines.forEach(function (l) { board.appendChild(mk('p', { 'class': 'cd-rv-' + l.k, text: l.text })); });
+    board.setAttribute('data-cd-gen', c.done.generator);
+  };
+  var sync = function () {
+    var c = cs(), off = !c || !!c.done;
+    caseSel.value = String(S.i);
+    nulSel.value = c ? c.nu : ''; verSel.value = c ? c.verdict : 'convict';
+    [wSel, nulSel, verSel].forEach(function (x) { K.lock(x, off); });
+    K.lock(callB, off || c.W.length >= P.budget);
+    K.lock(verB, off || !c.nu);
+    showBoard(); showTally();
+  };
   var call = function (F) {
-    var w = rec().witnesses[F], c = CD.capstone.classify(F, w.x);
-    S.book = S.book.filter(function (b) { return b.F !== F; }).concat([{ F: F, c: c, x: w.x, cell: rec().table[F] }]);
+    var c = cs();
+    if (!c || c.done || c.W.length >= P.budget || c.book.some(function (b) { return b.F === F; })) return;
+    var cell = rec().table[F];
+    c.last = F;
+    if (cell.outcome !== 'N/A') { c.book.push({ F: F, w: rec().witnesses[F], cell: cell }); c.W.push({ F: F, outcome: cell.outcome }); }
   };
   var spec = K.spec;
-  spec.reset = function () { S.data = CD.capstone.data(); S.book = []; S.cur = U.window; if (S.data.generators) call(S.F); };
-  spec.step = function () { var n = S.data.generators ? rec().display.At_excerpt.length : 0; S.cur = S.cur + 1 < n ? S.cur + 1 : U.window; return n > 0; };
+  spec.reset = function () {
+    S.data = Cap.data(); S.draw = S.next; S.next = 0; S.i = 0; S.cur = U.window;
+    S.cases = S.data.generators ? Cap.drawCases(level, S.draw).map(function (g) { return { g: g, W: [], book: [], nu: '', verdict: 'convict', done: null, last: null }; }) : [];
+    while (caseSel.firstChild) caseSel.removeChild(caseSel.firstChild);
+    S.cases.forEach(function (c, j) { caseSel.appendChild(mk('option', { value: String(j), text: 'Case ' + (j + 1) + ' of ' + S.cases.length })); });
+    sync();
+  };
+  spec.step = function () { var A = S.cases.length ? series() : null; if (!A) return false; S.cur = S.cur + 1 < A.length ? S.cur + 1 : U.window; return true; };
   spec.perFrame = U.per_frame;
   spec.render = function () {
-    if (!S.data.generators) { while (svg.firstChild) svg.removeChild(svg.firstChild); return; }
-    var A = rec().display.At_excerpt, lo = S.cur - U.window, xs = [], ys = [], mn = Infinity, mx = -Infinity;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (!S.cases.length) return;
+    var A = series();
+    if (!A) {
+      svg.setAttribute('aria-label', 'This case has no activity channel: its record holds event sizes only');
+      K.stats('Case ' + (S.i + 1) + ' · no activity channel: this record holds event sizes only');
+      return;
+    }
+    svg.setAttribute('aria-label', 'The case’s activity channel against time step: a moving window over the shipped excerpt');
+    var lo = S.cur - U.window, xs = [], ys = [], mn = Infinity, mx = -Infinity;
     for (var i = 0; i < A.length; i++) { mn = Math.min(mn, A[i]); mx = Math.max(mx, A[i]); }
     for (var t = lo; t < S.cur; t++) { xs.push(t); ys.push(A[t]); }
     var C = chart(svg, { x: [lo, S.cur], y: [mn, mx + (mx - mn) * 0.05 + 1e-9],
       xlab: 't, step', xtip: 't: the step of the shipped record (the first ' + thousands(A.length) + ' steps)',
       ylab: 'A_t, activity', ytip: 'A_t: the case’s activity channel, the series the time-series witnesses read' });
     C.line(xs, ys, 'cd-lineB');
-    K.stats('Case ' + S.g + ' · steps ' + lo + ' to ' + S.cur + ' of the excerpt');
+    K.stats('Case ' + (S.i + 1) + ' · steps ' + lo + ' to ' + S.cur + ' of the excerpt');
   };
   spec.readout = function () {
     if (!S.data.generators) return 'Capstone data: ' + say(S.data, 3) + '.';
-    var out = 'Case ' + S.g + ' (read-only: the shipped record, table seed ' + rec().seed.k + '). Witnesses called: ' + S.book.map(function (b) {
-      return b.F + ' → ' + b.c.outcome + ' by rule ' + b.c.by + ' of ' + b.c.row + ' (' + sayWitness(b.x) + ')' + (K.deep ? '; across ' + b.cell.of + ' seeds: ' + b.cell.outcome + ' ' + b.cell.count + ' of ' + b.cell.of : '');
-    }).join('. ') + '.';
-    if (S.nul !== 'off') {
-      var who = CD.capstone.WITNESSES.filter(function (F) { return CD.capstone.DISCRIMINATES[F].indexOf(S.nul) >= 0; });
-      var asked = S.book.filter(function (b) { return who.indexOf(b.F) >= 0; });
-      out += ' Who else could have done it: ' + S.nul + '. Witnesses that can tell it apart: ' + who.join(', ') + '; called among them: ' + (asked.length ? asked.map(function (b) { return b.F + ' (' + b.c.outcome + ')'; }).join(', ') : 'none yet') + '.';
+    var c = cs(), T = Cap.table().seeds;
+    var out = 'Case ' + (S.i + 1) + ' of ' + S.cases.length + ': ' + c.W.length + ' of ' + P.budget + ' witnesses called.';
+    c.book.forEach(function (b) {
+      out += ' ' + b.F + ' (' + U.names[b.F] + ') reads ' + b.cell.outcome + ' across the ' + T + ' seeds of the table (' + (K.deep ? splitText(b.cell) : b.cell.count + ' of ' + b.cell.of) + ')' +
+        (b.w.outcome !== b.cell.outcome ? '; this case’s own record reads ' + b.w.outcome : '') + '. Its numbers here: ' + sayWitnessAt(b.F, b.w.x, K.deep) +
+        (K.deep ? '; rule ' + b.w.by + ' of ' + b.w.row : '') + '.';
+    });
+    if (c.last && rec().table[c.last].outcome === 'N/A') out += ' ' + c.last + ' (' + U.names[c.last] + '): this witness cannot be called; the case has no channel it reads, and the call cost nothing.';
+    if (c.nu) {
+      var who = Cap.WITNESSES.filter(function (F) { return Cap.DISCRIMINATES[F].indexOf(c.nu) >= 0; });
+      var asked = c.book.filter(function (b) { return who.indexOf(b.F) >= 0; });
+      out += ' Who else could have done it: ' + c.nu + '. Witnesses that can tell it apart: ' + (who.length ? who.join(', ') : 'none') + '; called among them: ' + (asked.length ? asked.map(function (b) { return b.F + ' (' + b.cell.outcome + ')'; }).join(', ') : 'none yet') + '.';
     }
+    if (c.done && c.done.kind === 'reveal') out += ' Verdict given: ' + c.done.verdict + ', scored ' + c.done.outcome + '.';
     return out;
   };
-  K.select('case', 'Case:', cases.map(function (g) { return [g, 'Case ' + g]; }), function (v) { S.g = v; K.redo(); }, { 'data-cd-case': '' });
-  var wSel = K.select('witness', 'Witness:', CD.capstone.WITNESSES.map(function (F) { return [F, F + ' · ' + U.names[F]]; }), function (v) { S.F = v; });
+  var caseSel = K.select('case', 'Case:', [], function (v) { S.i = +v; S.cur = U.window; sync(); spec.render(true); K.say(); }, { 'data-cd-case': '' });
+  var wSel = K.select('witness', 'Witness:', Cap.WITNESSES.map(function (F) { return [F, F + ' · ' + U.names[F]]; }), function (v) { S.F = v; }, { 'data-cd-witness': '' });
   wSel.value = U.F0;
-  K.select('null', 'Null model (who else could have done it?):', [['off', 'none named']].concat(CD.capstone.NULLS.map(function (n) { return [n, n]; })), function (v) { S.nul = v; K.say(); }, { 'data-cd-null': '' });
-  K.button('call', 'Call this witness', function () { K.oneShot('call', 'Reading witness ' + S.F + ' from the shipped record', function () { if (S.data.generators) call(S.F); }); });
+  var callB = K.button('call', 'Call this witness', function () { call(S.F); sync(); K.say(); });
+  var nulSel = K.select('null', 'Who else could have done it (your null):', [['', 'name a null']].concat(Cap.NULLS.map(function (n) { return [n, n]; })), function (v) { cs().nu = v; sync(); K.say(); }, { 'data-cd-null': '' });
+  var verSel = K.select('verdict', 'Verdict:', [['convict', 'convict: it is at a critical point'], ['acquit', 'acquit: an ordinary system made it']], function (v) { cs().verdict = v; }, { 'data-cd-verdict': '' });
+  var verB = K.button('verdict', 'Give the verdict', function () {
+    var c = cs(); if (!c || c.done || !c.nu) return;
+    c.done = Cap.reveal(c.g, c.verdict, c.W, c.nu, rec());
+    if (c.done.kind === 'reveal') store(c, S.i);
+    sync(); K.say();
+  });
+  K.button('next', 'New cases', function () { S.next = S.draw + 1; K.redo(); });
 }
 
 var MOUNTS = {
@@ -3138,7 +3308,7 @@ var MOUNTS = {
   f6: { title: 'Family 6 · response peaks: a touchy system, or a cliff?', build: mountF6 },
   f7: { title: 'Family 7 · fingerprints: pattern counts from a hidden dial', build: mountF7 },
   f8: { title: 'Family 8 · the butterfly test: a random Boolean network', build: mountF8 },
-  M: { title: 'Capstone · convict or acquit (read-only: the shipped cases)', build: mountM }
+  M: { title: 'Capstone · convict or acquit', build: mountM }
 };
 /* Build the mount named by el's data-cd-mount. A one-shot setup (family 2's estimate, family 3's indicators, family 5's FSS
  * sweep, family 8's ensembles and spectrum) runs once,

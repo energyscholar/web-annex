@@ -38,6 +38,10 @@ a { color: var(--accent); }
 .cd-progress { margin: 0.25rem 0; min-height: 1.4em; color: var(--track); font-size: 0.9rem; }
 .cd-readout { margin: 0.25rem 0; }
 .cd-stats { margin: 0.25rem 0; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.cd-reveal:not(:empty) { margin: 0.5rem 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--accent); background: var(--surface); overflow-wrap: anywhere; }
+.cd-reveal p { margin: 0.25rem 0; }
+.cd-reveal .cd-rv-head, .cd-reveal .cd-rv-outcome { color: var(--heading); font-weight: 600; }
+.cd-tally { margin: 0.25rem 0; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .cd-tablewrap { max-width: 100%; overflow-x: auto; }
 .cd-table { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; margin-top: 0.5rem; }
 .cd-table caption { text-align: left; color: var(--muted); padding-bottom: 0.25rem; }
