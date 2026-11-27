@@ -87,3 +87,13 @@ a { color: var(--accent); }
 .footnotes li { margin: 0.4rem 0; }
 .footnotes .cite { margin: 0; font-size: 0.9rem; }
 .footnotes li:target { background: var(--surface); border-radius: 4px; }
+
+/* ------------------------------------------------ the expert page (plan 1566 P5a): its jump bar and folded depths */
+.cd-topnav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; padding: 0.4rem 1rem; background: var(--bg); border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.cd-topnav a { text-decoration: none; }
+.cd-topnav a:hover, .cd-topnav a:focus-visible { text-decoration: underline; }
+.cd-panel details { margin: 0.75rem 0; padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); max-width: 42rem; }
+.cd-panel details > summary { cursor: pointer; color: var(--heading); font-weight: 600; padding: 0.25rem 0; }
+.cd-panel details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cd-panel details.l1 { border-color: var(--surface-edge); }
+.cd-panel h3 { margin: 1.25rem 0 0.25rem; font-size: 1.05rem; }
