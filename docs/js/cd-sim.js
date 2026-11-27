@@ -113,7 +113,17 @@ var PARAMS = {
   RBN_BOOT: { v: { resamples: 2000, seed: 'cd-rbn-boot' }, why: 'the lambda-hat interval: 2000 resamples of the 20 networks with replacement, from this declared seed (salt for seedFor)' },
   welch: { v: { segments: 8, f_lo: 1 / 1024, f_hi: 1 / 8 }, why: 'Welch 1967: 8 non-overlapping Hann-windowed segments, each the largest power of two that fits 8 times; the slope is fitted over f in [1/1024, 1/8] cycles per step (about two decades at 2^14 steps)' },
   dfa: { v: { s_min: 10, s_max: 1000, sizes: 20 }, why: 'DFA-1 (Peng et al. 1994) over 20 log-spaced box sizes 10...1000' },
-  h_null: { v: { log10_theta: [0, 3], count: 5, n: 16384 }, why: 'the H-null (van der Ziel 1950): five unit-variance AR(1) processes with theta_i log-spaced over 10^0...10^3 (1, 5.62, 31.6, 178, 1000), summed, 2^14 steps' }
+  h_null: { v: { log10_theta: [0, 3], count: 5, n: 16384 }, why: 'the H-null (van der Ziel 1950): five unit-variance AR(1) processes with theta_i log-spaced over 10^0...10^3 (1, 5.62, 31.6, 178, 1000), summed, 2^14 steps' },
+  /* --- model G: the latent (SNM) model (phase 2d) */
+  snm: { v: { N: 16, n: 1e5, s_narrow: 0.3, s_broad: 3, ranks: 100, Tf_grid: [0.5, 2, 0.05] }, why: 'Schwab, Nemenman and Mehta 2014: 16 units, 10^5 samples; the latent spread s_h runs 0.3 (narrow) to 3 (broad, G4); the Zipf slope over ranks 1-100; c(T_f) on T_f = 0.50..2.00 at step 0.05' },
+  /* --- model I: the BTW sandpile (phase 2d) */
+  btw: { v: { L: [16, 32, 64, 128], single_L: 32, dhar_L: [16, 32, 64], burn_per_site: 200, grains: 1e4, snaps: 60, threshold: 4, se_frac: 0.1 }, why: 'Bak, Tang and Wiesenfeld 1987 at four box sides; F1, F3, F8 and P1 read L = 32; Dhar 1990 exact <s> at 16, 32, 64; 200 grains per site of burn-in (the stationary state is reached after about L^2 grains), 10^4 measured grains; threshold 4 (z_c = 2d); test 16 is underpowered when its blocked se exceeds 10 % of <s>' },
+  /* --- the capstone (phase 2d, §1.9) */
+  capstone: { v: { sigma_G1: 0.99, sigma_G2: 0.9, h: 1, n_steps: 1e5, burn: 2000, hot: 1.3, seeds: 20 }, why: 'G1 held at sigma = 0.99 and G2 at 0.90, h = 1, n_steps = 10^5; the burn-in is 20 relaxation times at sigma = 0.99 (t_relax = 99.5); G8 at 1.3 T_c; the generated table runs 20 seeds per generator' },
+  g5: { v: { dt: 0.05, s: 0.05, T0: 0.8, T1: 1.2, n_steps: 1e4, T_op: 1.2 }, why: 'G5 (§1.4 F): Euler-Maruyama in the Landau well, dt = 0.05, noise 0.05, T ramped 0.8 -> 1.2 over 10^4 steps from the ordered minimum; the operating point is the end of the ramp' },
+  ising_cap: { v: { L: 32, n_steps: 2e4, sweep_T: [1.8, 2.8, 0.02], per_T: 5000, discard: 1000, field_L: [16, 32, 64], p1_sweeps: 200 }, why: 'G7/G8 (§1.9): L = 32, m_t over 2 10^4 Metropolis sweeps; the sweep channel on T = 1.80..2.80 at 0.02, 5000 sweeps per point with the first 1000 discarded; the field at L = 16, 32, 64; P1 from 200 sweeps at L = 32' },
+  t975: { v: [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228], why: 'the two-sided 95 % Student t quantiles at 1..10 degrees of freedom (2.776 at 4: the five sweep repetitions)' },
+  capstone_seeds: { v: { table: 'cd-capstone-', panel: 'cd-panel-eps' }, why: 'seed salts: the table seed k of generator Gi is seedFor(table + Gi, k); the shipped bundle of G7-G9 is table seed 0; the panel series at eps_demo is seedFor(panel, 0)' }
 };
 
 /* The capstone's classification cuts (rules of the game on typed outputs, not estimator validity; §1.9). */
@@ -1367,6 +1377,662 @@ function fisherCurve(N) {
   return { kind: 'curve', x: xs, y: y, lo: y.slice(), hi: y.slice(), argmax: gridArgmax(xs, y, G[2]), N: N, method: 'exact' };
 }
 
+/* ================================================================ model G: the latent (SNM) model (family 7, generator G4) */
+
+/* Schwab, Nemenman and Mehta 2014, the conditionally independent form: per sample a latent h ~ N(0, s_h^2) is drawn, then each
+ * of the PARAMS.snm N units is 1 with probability 1/(1 + e^-h), independently. A sample is its code: bit k = unit k. */
+function snmSample(sh, n, rng) {
+  var N = PARAMS.snm.v.N, out = new Int32Array(n), i, k;
+  for (i = 0; i < n; i++) {
+    var p = 1 / (1 + Math.exp(-sh * gauss(rng))), c = 0;
+    for (k = 0; k < N; k++) c |= (rng() < p ? 1 : 0) << k;
+    out[i] = c;
+  }
+  return out;
+}
+/* G4's activity channel: A_t = the number of active units in sample t (i.i.d. in t). */
+function snmActivity(codes) {
+  var out = new Float64Array(codes.length);
+  for (var i = 0; i < codes.length; i++) { var c = codes[i], b = 0; while (c) { b += c & 1; c >>>= 1; } out[i] = b; }
+  return out;
+}
+/* Pattern frequencies, largest first, the R largest (R = Infinity: all): one numeric sort and a run count. */
+function patternFreqs(codes, R) {
+  var a = Int32Array.from(codes).sort(), runs = [], i = 0;
+  while (i < a.length) { var j = i; while (j < a.length && a[j] === a[i]) j++; runs.push(j - i); i = j; }
+  runs.sort(function (p, q) { return q - p; });
+  return runs.slice(0, R);
+}
+/* The rank-frequency slope: least squares of ln(frequency) on ln(rank) over ranks 1..m. */
+function zipfPoint(f) {
+  var xs = f.map(function (_, r) { return Math.log(r + 1); }), ys = f.map(function (c) { return Math.log(c); });
+  return olsSlope(xs, ys).slope;
+}
+/* F7: the rank-frequency slope over ranks 1..PARAMS.snm.ranks (all ranks that exist when fewer patterns are distinct), with its
+ * interval by an ordinary bootstrap of the sample list (B resamples; percentile interval, method 'bootstrap-pct'; se = the
+ * resamples' sd). Defined from three distinct patterns (a least-squares slope with a residual). */
+function zipfSlope(codes, B, rng) {
+  var n = codes.length, R = PARAMS.snm.v.ranks;
+  if (n === 0) return notEval('no samples: the rank-frequency list is empty');
+  var f = patternFreqs(codes, R);
+  if (f.length < 3) return notEval('fewer than three distinct patterns: the slope over ranks has no residual');
+  var v = zipfPoint(f), buf = new Int32Array(n), list = [];
+  for (var b = 0; b < B; b++) {
+    for (var i = 0; i < n; i++) buf[i] = codes[(rng() * n) | 0];
+    var g = patternFreqs(buf, R);
+    if (g.length >= 3) list.push(zipfPoint(g));
+  }
+  if (list.length < 2) return notEval('fewer than two resamples gave a slope: the bootstrap spread is undefined');
+  var a = list.slice().sort(function (p, q) { return p - q; }), al = (1 - PARAMS.ci_level.v) / 2, m = meanOf(list), ss = 0;
+  for (var k = 0; k < list.length; k++) ss += (list[k] - m) * (list[k] - m);
+  return { kind: 'value', v: v, lo: rank(a, al), hi: rank(a, 1 - al), se: Math.sqrt(ss / (list.length - 1)), method: 'bootstrap-pct', n: n,
+    B: B, n_undefined: B - list.length, ranks: f.length, freqs: f };
+}
+/* The "specific heat" of the empirical distribution (Mora and Bialek 2011): E = -ln p-hat(x) over the observed patterns,
+ * p_T proportional to p-hat^(1/T), c(T) = Var_T(E)/T^2 on PARAMS.snm.Tf_grid; its argmax carries the grid step (method
+ * 'grid-step'). Defined from two distinct patterns: on one pattern E is constant, c(T) = 0 at every T and its argmax is no point. */
+function specificHeat(codes) {
+  var n = codes.length;
+  if (n === 0) return notEval('no samples: the empirical distribution is empty');
+  var f = patternFreqs(codes, Infinity);
+  if (f.length < 2) return notEval('one distinct pattern: E = -ln p-hat is constant, so c(T_f) = 0 everywhere and has no peak');
+  var E = f.map(function (c) { return -Math.log(c / n); }), G = PARAMS.snm.v.Tf_grid, xs = Array.from(gridOf(G));
+  var y = xs.map(function (T) {
+    var mx = -Infinity, Z = 0, m1 = 0, v = 0, k, w = new Float64Array(E.length);
+    for (k = 0; k < E.length; k++) mx = Math.max(mx, -E[k] / T);
+    for (k = 0; k < E.length; k++) { w[k] = Math.exp(-E[k] / T - mx); Z += w[k]; m1 += w[k] * E[k]; }
+    m1 /= Z;
+    for (k = 0; k < E.length; k++) v += w[k] * (E[k] - m1) * (E[k] - m1);   /* two-pass: a sum of squares, >= 0 by construction */
+    return v / Z / (T * T);
+  });
+  return { kind: 'curve', x: xs, y: y, lo: y.slice(), hi: y.slice(), argmax: gridArgmax(xs, y, G[2]), distinct: f.length, method: 'exact' };
+}
+/* F7 on a field: non-overlapping PARAMS.window x PARAMS.window blocks of every snapshot, each binarised by the field's declared
+ * alphabet (pm1: (s + 1)/2, its own two values; height: h >= PARAMS.height_bin), read as a code (bit k = cell k of the block). */
+var BINARISE = {
+  pm1: function (s) { return (s + 1) >> 1; },
+  height: function (s) { return s >= PARAMS.height_bin.v ? 1 : 0; }
+};
+function fieldPatterns(sets, alphabet) {
+  var w = PARAMS.window.v, bin = BINARISE[alphabet], out = [];
+  sets.forEach(function (set) {
+    var L = set.L, nb = Math.floor(L / w);
+    set.snaps.forEach(function (s) {
+      for (var by = 0; by < nb; by++) for (var bx = 0; bx < nb; bx++) {
+        var c = 0, k = 0;
+        for (var y = 0; y < w; y++) for (var x = 0; x < w; x++) c |= bin(s[(by * w + y) * L + bx * w + x]) << k++;
+        out.push(c);
+      }
+    });
+  });
+  return Int32Array.from(out);
+}
+
+/* ================================================================ model I: the BTW sandpile (family 2's panel, generator G9) */
+
+/* Bak, Tang and Wiesenfeld 1987 on an L x L box with open boundaries: a grain is added at a uniformly chosen site; every site at
+ * height >= PARAMS.btw.threshold topples, all of them at once in each parallel sub-step, sending one grain to each of its four
+ * neighbours; a grain sent across the boundary leaves the box. Bulk dissipation eps (model I's one parameter): each grain a
+ * toppling sends to a neighbour inside the box is lost with probability eps, independently, so the grains delivered by a
+ * toppling are Binomial(4, 1 - eps) in law; at eps = 0 every grain is delivered and no random number is drawn (rng() < 0 is
+ * never true, so the draw is skipped without changing the law). Dhar's convention (Dhar 1990): one avalanche = one added grain,
+ * its size S = the topplings it causes (S = 0 when the grain topples nothing) and its duration D = its sub-steps. */
+function btwLattice(L) {
+  var N = L * L;
+  return { L: L, N: N, h: new Int32Array(N), cur: new Int32Array(N), nxt: new Int32Array(N), mark: new Int32Array(N), stamp: 0, D: 0 };
+}
+/* Add one grain at site i and relax it. Returns S and leaves D in lat.D; `rec` (an array, or null) receives each sub-step's
+ * topplings. The active set is exact: a site joins the next sub-step's list when a grain or its own toppling leaves it at or
+ * above the threshold (marked once per sub-step), and the list is filtered to the sites still unstable when the sub-step
+ * begins, so each site unstable at the start of a sub-step topples exactly once in it. */
+function btwAdd(lat, i, eps, rng, rec) {
+  var h = lat.h, L = lat.L, cur = lat.cur, nxt = lat.nxt, mark = lat.mark, th = PARAMS.btw.v.threshold, S = 0, D = 0, nc = 0;
+  h[i]++;
+  cur[0] = i; nc = h[i] >= th ? 1 : 0;
+  while (nc > 0) {
+    var st = ++lat.stamp, nn = 0, a, j, k, x;
+    for (a = 0; a < nc; a++) {
+      j = cur[a]; h[j] -= th; x = j % L;
+      if (x > 0 && !(eps > 0 && rng() < eps)) { k = j - 1; if (++h[k] >= th && mark[k] !== st) { mark[k] = st; nxt[nn++] = k; } }
+      if (x < L - 1 && !(eps > 0 && rng() < eps)) { k = j + 1; if (++h[k] >= th && mark[k] !== st) { mark[k] = st; nxt[nn++] = k; } }
+      if (j >= L && !(eps > 0 && rng() < eps)) { k = j - L; if (++h[k] >= th && mark[k] !== st) { mark[k] = st; nxt[nn++] = k; } }
+      if (j < lat.N - L && !(eps > 0 && rng() < eps)) { k = j + L; if (++h[k] >= th && mark[k] !== st) { mark[k] = st; nxt[nn++] = k; } }
+      if (h[j] >= th && mark[j] !== st) { mark[j] = st; nxt[nn++] = j; }
+    }
+    S += nc; D++;
+    if (rec) rec.push(nc);
+    nc = 0;
+    for (a = 0; a < nn; a++) if (h[nxt[a]] >= th) cur[nc++] = nxt[a];
+  }
+  lat.D = D;
+  return S;
+}
+/* One sandpile run at side L and dissipation eps (§1.4 I): burn-in PARAMS.btw.burn_per_site L^2 grains, then the channels in
+ * order: `grains` measured grains (events {S, D}, S = 0 included; A_t = each grain's sub-step topplings followed by one zero),
+ * `snaps` height snapshots PARAMS.snap_grains L^2 grains apart (alphabet 'height'), then PARAMS.p1_pairs + 1 frames one grain
+ * apart (the sandpile's step for P1). opt may set burn, grains, snaps and p1_pairs (the self-test's test 16 reads events only). */
+function btwRun(L, eps, rng, opt) {
+  var B = PARAMS.btw.v, o = opt || {}, lat = btwLattice(L), N = lat.N, g, k;
+  var burn = o.burn === undefined ? B.burn_per_site * N : o.burn, n = o.grains === undefined ? B.grains : o.grains;
+  var nsnap = o.snaps === undefined ? B.snaps : o.snaps, np1 = o.p1_pairs === undefined ? PARAMS.p1_pairs.v : o.p1_pairs, gap = PARAMS.snap_grains.v * N;
+  var drop = function (rec) { return btwAdd(lat, (rng() * N) | 0, eps, rng, rec); };
+  for (g = 0; g < burn; g++) drop(null);
+  var events = new Array(n), At = [];
+  for (g = 0; g < n; g++) { var S = drop(At); events[g] = { kind: 'event', S: S, D: lat.D }; At.push(0); }
+  var snaps = [], frames = [];
+  for (k = 0; k < nsnap; k++) { if (k > 0) for (g = 0; g < gap; g++) drop(null); snaps.push(Uint8Array.from(lat.h)); }
+  for (k = 0; k <= np1 && np1 > 0; k++) { if (k > 0) drop(null); frames.push(Uint8Array.from(lat.h)); }
+  return { L: L, eps: eps, burn: burn, events: events, At: Float64Array.from(At), snaps: snaps, p1frames: frames, alphabet: 'height' };
+}
+/* Test 16's estimator, in Dhar's convention: the mean number of topplings per added grain over every grain (S = 0 counted),
+ * blocked (20 blocks); beside it the fraction of S = 0 grains and the mean over S > 0, so a convention slip is visible. */
+function btwMeanSize(events) {
+  var xs = new Float64Array(events.length), z = 0, pos = 0, sp = 0;
+  for (var i = 0; i < events.length; i++) { var s = events[i].S; xs[i] = s; z += s === 0 ? 1 : 0; pos += s > 0 ? 1 : 0; sp += s; }
+  var V = blockedMean(xs);
+  return V.kind === 'value' ? Object.assign(V, { zero_frac: z / events.length, mean_pos: pos > 0 ? sp / pos : notEval('no grain toppled') }) : V;
+}
+/* Dhar 1990, exact: <s> = the mean row sum of Delta^-1, Delta = 4 I - A_open on the L x L box, i.e. the mean of x with
+ * Delta x = 1. Delta is symmetric positive definite with bandwidth L in the row-major order, so Gaussian elimination without
+ * pivoting stays inside the band: finite, O(L^4) operations (1.7 10^7 at L = 64), no iteration. */
+function dharMeanSize(L) {
+  var N = L * L;
+  if (N === 0) return notEval('an empty box has no toppling matrix');
+  var w = L, W = 2 * w + 1, A = new Float64Array(N * W), b = new Float64Array(N), x = new Float64Array(N), i, j, k;
+  for (i = 0; i < N; i++) {
+    var c = i % L; b[i] = 1; A[i * W + w] = PARAMS.btw.v.threshold;
+    if (c > 0) A[i * W + w - 1] = -1;
+    if (c < L - 1) A[i * W + w + 1] = -1;
+    if (i >= L) A[i * W] = -1;
+    if (i < N - L) A[i * W + 2 * w] = -1;
+  }
+  for (k = 0; k < N; k++) {
+    var piv = A[k * W + w], top = Math.min(k + w, N - 1);
+    for (i = k + 1; i <= top; i++) {
+      var f = A[i * W + k - i + w] / piv;
+      for (j = k; j <= top; j++) A[i * W + j - i + w] -= f * A[k * W + j - k + w];
+      b[i] -= f * b[k];
+    }
+  }
+  for (i = N - 1; i >= 0; i--) { var s = b[i], tp = Math.min(i + w, N - 1); for (j = i + 1; j <= tp; j++) s -= A[i * W + j - i + w] * x[j]; x[i] = s / A[i * W + w]; }
+  return Object.assign(exact(meanOf(x), N), { L: L });
+}
+/* s_c: the size at which the complementary CDF Fbar(s) = #(S >= s)/n of the event list first falls below PARAMS.ccdf_level,
+ * by linear interpolation in ln s between the two distinct sizes that bracket the crossing. A censored event enters at its
+ * size_ge (a lower bound, counted). Undefined when the CCDF never falls below the level (fewer than 1/level events) or when
+ * the bracket's lower size is 0 (ln 0). */
+function scPoint(sizes) {
+  var q = PARAMS.ccdf_level.v, a = Float64Array.from(sizes).sort(), n = a.length, i = 0, prevS = -1, prevF = 1;
+  while (i < n) {
+    var s = a[i], F = (n - i) / n;
+    if (F < q) return prevS > 0 ? Math.exp(Math.log(prevS) + (Math.log(s) - Math.log(prevS)) * (prevF - q) / (prevF - F)) : null;
+    prevS = s; prevF = F;
+    while (i < n && a[i] === s) i++;
+  }
+  return null;
+}
+function scOf(events, B, rng) {
+  var n = events.length, cens = 0, sizes = new Float64Array(n), i;
+  if (n === 0) return notEval('no events: the complementary CDF is empty');
+  for (i = 0; i < n; i++) { var e = events[i]; cens += e.kind === 'censored' ? 1 : 0; sizes[i] = e.kind === 'censored' ? e.size_ge : e.S; }
+  var v = scPoint(sizes);
+  if (v === null) return notEval('the CCDF does not cross ' + PARAMS.ccdf_level.v + ' between two positive sizes');
+  var buf = new Float64Array(n), list = [];
+  for (var b = 0; b < B; b++) { for (i = 0; i < n; i++) buf[i] = sizes[(rng() * n) | 0]; var r = scPoint(buf); if (r !== null) list.push(r); }
+  if (list.length < 2) return notEval('fewer than two resamples gave s_c: the bootstrap spread is undefined');
+  var a = list.slice().sort(function (p, q) { return p - q; }), al = (1 - PARAMS.ci_level.v) / 2, m = meanOf(list), ss = 0;
+  for (i = 0; i < list.length; i++) ss += (list[i] - m) * (list[i] - m);
+  return { kind: 'value', v: v, lo: rank(a, al), hi: rank(a, 1 - al), se: Math.sqrt(ss / (list.length - 1)), method: 'bootstrap-pct', n: n, B: B, n_undefined: B - list.length, censored: cens };
+}
+/* D_s = d ln s_c / d ln L by weighted least squares over the sizes, weights (s_c/se)^2 (the se of ln s_c propagated), slope se
+ * 1/sqrt(sum w (x - x_w)^2); interval D_s +- z95 se (method 'wls'). Fitted on values only. */
+function dsOf(rows) {
+  if (rows.length < 2) return notEval('fewer than two sizes: d ln s_c / d ln L is undefined');
+  var x = [], y = [], w = [], i;
+  for (i = 0; i < rows.length; i++) {
+    var o = rows[i].sc;
+    if (o.kind !== 'value') return notEval('s_c at L = ' + rows[i].L + ' is ' + o.kind + ': D_s is fitted on values only');
+    if (o.se === 0) return notEval('s_c at L = ' + rows[i].L + ' has se 0: its weight is undefined');
+    x.push(Math.log(rows[i].L)); y.push(Math.log(o.v)); w.push((o.v / o.se) * (o.v / o.se));
+  }
+  var sw = 0, sx = 0, sy = 0;
+  for (i = 0; i < x.length; i++) { sw += w[i]; sx += w[i] * x[i]; sy += w[i] * y[i]; }
+  var xw = sx / sw, yw = sy / sw, sxx = 0, sxy = 0;
+  for (i = 0; i < x.length; i++) { sxx += w[i] * (x[i] - xw) * (x[i] - xw); sxy += w[i] * (x[i] - xw) * (y[i] - yw); }
+  if (sxx === 0) return notEval('one box size repeated: the regressor is constant');
+  var k = sxy / sxx, se = 1 / Math.sqrt(sxx), z = PARAMS.z95.v;
+  return { kind: 'value', v: k, lo: k - z * se, hi: k + z * se, se: se, method: 'wls', n: rows.length, intercept: yw - k * xw };
+}
+/* F2 at four sizes (§1.9, Auditor ruling on dry run 6): the deficit delta(L) = 1 - sigma-hat(L) fitted by the declared model
+ * delta(L) = dinf + a L^-gamma, weights 1/se(sigma-hat(L))^2, on PARAMS.dinf_grid; a is linear and closed-form at each
+ * (dinf, gamma); chi^2 profiled over gamma at each dinf; dinf's interval = the profile set {dinf : min_gamma chi^2 <= chi^2_min
+ * + dchi2}, and sigma_inf = 1 - dinf with interval [1 - dinf_hi, 1 - dinf_lo] (method 'profile-dchi2', se = width/(2 z95)).
+ * `edge` when the set reaches a dinf grid end, or when the minimising gamma at any dinf in the set is a gamma grid end (the
+ * boundary exponent is not identified at these sizes, so neither is dinf). Never a retry, never a wider grid. Defined from four
+ * sizes: the model has three parameters, so fewer sizes leave no degree of freedom for chi^2. */
+function extrapolateSigma(rows) {
+  if (rows.length < 4) return notEval('fewer than four sizes: three parameters (dinf, a, gamma) leave no degree of freedom');
+  var Ls = [], dl = [], w = [], i;
+  for (i = 0; i < rows.length; i++) {
+    var o = rows[i].sigma;
+    if (o.kind !== 'value') return notEval('sigma-hat at L = ' + rows[i].L + ' is ' + o.kind + ': the fit takes values only');
+    if (o.se === 0) return notEval('sigma-hat at L = ' + rows[i].L + ' has se 0: its weight is undefined');
+    Ls.push(rows[i].L); dl.push(1 - o.v); w.push(1 / (o.se * o.se));
+  }
+  var G = PARAMS.dinf_grid.v, D = gridOf(G.dinf), Gm = gridOf(G.gamma), m = Ls.length, nG = Gm.length, nD = D.length;
+  var P = new Float64Array(nG * m), Sww = new Float64Array(nG), g, d, l;
+  for (g = 0; g < nG; g++) for (l = 0; l < m; l++) { P[g * m + l] = Math.pow(Ls[l], -Gm[g]); Sww[g] += w[l] * P[g * m + l] * P[g * m + l]; }
+  var prof = new Float64Array(nD), gh = new Int32Array(nD), ah = new Float64Array(nD);
+  for (d = 0; d < nD; d++) {
+    var best = Infinity, bg = 0, ba = 0;
+    for (g = 0; g < nG; g++) {
+      var num = 0; for (l = 0; l < m; l++) num += w[l] * (dl[l] - D[d]) * P[g * m + l];
+      var a = num / Sww[g], c2 = 0;
+      for (l = 0; l < m; l++) { var r = dl[l] - D[d] - a * P[g * m + l]; c2 += w[l] * r * r; }
+      if (c2 < best) { best = c2; bg = g; ba = a; }
+    }
+    prof[d] = best; gh[d] = bg; ah[d] = ba;
+  }
+  var dh = 0; for (d = 1; d < nD; d++) if (prof[d] < prof[dh]) dh = d;
+  var lim = prof[dh] + G.dchi2, lo = -1, hi = -1, gEdge = -1;
+  for (d = 0; d < nD; d++) if (prof[d] <= lim) { lo = lo < 0 ? d : lo; hi = d; gEdge = gEdge < 0 && (gh[d] === 0 || gh[d] === nG - 1) ? d : gEdge; }
+  var diag = { dinf: D[dh], dinf_set: [D[lo], D[hi]], gamma_hat: Gm[gh[dh]], a: ah[dh], chi2_min: prof[dh], sizes: Ls.slice() };
+  if (lo === 0 || hi === nD - 1) return Object.assign(edge('dinf', lo === 0 ? D[0] : D[nD - 1]), diag);
+  if (gEdge >= 0) return Object.assign(edge('gamma', Gm[gh[gEdge]]), diag, { at_dinf: D[gEdge] });
+  var v = 1 - D[dh], sLo = 1 - D[hi], sHi = 1 - D[lo];
+  return Object.assign({ kind: 'value', v: v, lo: sLo, hi: sHi, se: (sHi - sLo) / (2 * PARAMS.z95.v), method: 'profile-dchi2', n: m }, diag);
+}
+
+/* ================================================================ G5's time series and the hysteresis statistic (§1.4 F, §1.9) */
+
+/* G5: overdamped Langevin in the first-order Landau free energy, dm = -f'(m) dt + s dW, f'(m) = m (a - m + m^2), a = T - 1, by
+ * Euler-Maruyama at PARAMS.g5.dt, T ramped linearly from T0 to T1 over n steps, started at the ordered minimum of T0. */
+function landauLangevin(rng) {
+  var P = PARAMS.g5.v, n = P.n_steps, sq = Math.sqrt(P.dt), m = landauOrdered(P.T0 - 1), Ts = new Float64Array(n), ms = new Float64Array(n);
+  for (var k = 0; k < n; k++) {
+    var T = P.T0 + (P.T1 - P.T0) * k / (n - 1), a = T - 1;
+    Ts[k] = T; ms[k] = m;
+    m = m - m * (a - m + m * m) * P.dt + P.s * sq * gauss(rng);
+  }
+  return { kind: 'curve', x: Array.from(Ts), y: Array.from(ms), lo: [], hi: [], T_op: P.T_op };
+}
+/* A mean over independent repetitions with its t interval (method 't-reps'): v +- t_{0.975, n-1} se, se = sd/sqrt(n), t from
+ * the declared table PARAMS.t975 (dof 1..10). */
+function tValue(list) {
+  var n = list.length, t = PARAMS.t975.v[n - 1];
+  if (n < 2) return notEval('fewer than two repetitions: the spread is undefined');
+  if (t === undefined) return notEval('no declared t quantile at ' + (n - 1) + ' degrees of freedom');
+  var m = meanOf(list), ss = 0; for (var i = 0; i < n; i++) ss += (list[i] - m) * (list[i] - m);
+  var se = Math.sqrt(ss / (n - 1) / n);
+  return { kind: 'value', v: m, lo: m - t * se, hi: m + t * se, se: se, method: 't-reps', n: n, reps: list.slice() };
+}
+/* The hysteresis statistic of a sweep channel (§1.9): per repetition the signed loop area A_h = sum_T (<|m|>_up - <|m|>_down) dT
+ * and the peak distance d = |T_op - argmax_T chi(T)|, chi the up-and-down average; each over the repetitions with its t
+ * interval. A table: rows A_h and d, beside it Ah and d themselves. */
+function hysteresisOf(reps, Top) {
+  if (reps.length < 2) return notEval('fewer than two sweep repetitions: the spread of A_h and d is undefined');
+  var Ah = [], dd = [];
+  reps.forEach(function (r) {
+    var A = 0, b = 0, best = -Infinity, k, dT = r.T.length > 1 ? r.T[1] - r.T[0] : 0;
+    for (k = 0; k < r.T.length; k++) { A += (r.up.absm[k] - r.down.absm[k]) * dT; var c = (r.up.chi[k] + r.down.chi[k]) / 2; if (c > best) { best = c; b = k; } }
+    Ah.push(A); dd.push(Math.abs(Top - r.T[b]));
+  });
+  var a = tValue(Ah), d = tValue(dd);
+  return { kind: 'table', rows: [{ model: 'loop area A_h', params: a }, { model: 'peak distance d', params: d }], Ah: a, d: d, T_op: Top };
+}
+/* G5's sweep channel is the exact Landau loop over T in [1, 1.25]: A_h = 5/24 and d = |T_op - argmax chi_eq|, argmax chi_eq =
+ * 1 + a_coex = 11/9 (the cusp, landauChiEq), both exact (lo = hi). */
+function landauHysteresis(Top) {
+  var A = landauLoopArea(), d = exact(Math.abs(Top - (1 + LANDAU.a_coex)), 1);
+  return { kind: 'table', rows: [{ model: 'loop area A_h', params: A }, { model: 'peak distance d', params: d }], Ah: A, d: d, T_op: Top };
+}
+
+/* ================================================================ G7 / G8: the Ising channels (precomputed) */
+
+/* m_t per Metropolis sweep (CC.toy's sweep) of an L x L lattice at T, after the Wolff equilibration rule: n values of M/N. */
+function isingSweepSeries(L, T, n, rng) {
+  var lat = isingLattice('square', L, T, rng), M = CC.toy.models.ising, P = { T: T, h: 0 }, out = new Float64Array(n), s = lat.s, N = lat.N;
+  wolffFlips(lat, PARAMS.wolff_flips.v, rng);
+  for (var k = 0; k < n; k++) { M.sweep(s, lat.nb, N, P, rng); var m = 0; for (var i = 0; i < N; i++) m += s[i]; out[k] = m / N; }
+  return out;
+}
+/* One sweep repetition (§1.9 G7): T on PARAMS.ising_cap.sweep_T up, then down, continuing from the previous state, each point
+ * PARAMS.ising_cap.per_T Metropolis sweeps of which the first `discard` are dropped; <|m|> and chi = (N/T)(<m^2> - <|m|>^2)
+ * recorded per point. The lattice starts hot and is equilibrated at the first T by the Wolff rule. */
+function isingSweepRep(L, rng) {
+  var C = PARAMS.ising_cap.v, Ts = Array.from(gridOf(C.sweep_T)), lat = isingLattice('square', L, Ts[0], rng), M = CC.toy.models.ising, s = lat.s, N = lat.N;
+  wolffFlips(lat, PARAMS.wolff_flips.v, rng);
+  var leg = function (order) {
+    var absm = new Array(Ts.length), chi = new Array(Ts.length);
+    order.forEach(function (k) {
+      var T = Ts[k], P = { T: T, h: 0 }, a1 = 0, a2 = 0, cnt = 0;
+      for (var q = 0; q < C.per_T; q++) {
+        M.sweep(s, lat.nb, N, P, rng);
+        if (q >= C.discard) { var m = 0; for (var i = 0; i < N; i++) m += s[i]; m = Math.abs(m) / N; a1 += m; a2 += m * m; cnt++; }
+      }
+      absm[k] = a1 / cnt; chi[k] = N / T * (a2 / cnt - (a1 / cnt) * (a1 / cnt));
+    });
+    return { absm: absm, chi: chi };
+  };
+  var idx = Ts.map(function (_, k) { return k; }), up = leg(idx), down = leg(idx.slice().reverse());
+  return { T: Ts, up: up, down: down };
+}
+/* The sizes channel (as the FSS one-shot): the Binder cumulant at T on each L of PARAMS.fss_L by Wolff (PARAMS.fss_clusters),
+ * and Delta U = U(L_max) - U(L_min) with se sqrt(se_max^2 + se_min^2) (method 'blocking', the two runs independent). */
+function isingSizes(T, rng) {
+  var Cl = PARAMS.fss_clusters.v, Ls = PARAMS.fss_L.v, rows = Ls.map(function (L) { return { L: L, U: isingMomentsOf(wolffSeries('square', L, T, Cl.burn, Cl.measure, rng), L * L, T) }; });
+  var a = rows[0].U, b = rows[rows.length - 1].U, z = PARAMS.z95.v;
+  var dU = a.kind === 'value' && b.kind === 'value'
+    ? (function () { var v = b.v - a.v, se = Math.sqrt(a.se * a.se + b.se * b.se); return { kind: 'value', v: v, lo: v - z * se, hi: v + z * se, se: se, method: 'blocking', n: 2 }; })()
+    : notEval('U undefined at an end size');
+  return { kind: 'table', rows: rows.map(function (r) { return { model: 'L = ' + r.L, L: r.L, params: r.U }; }), dU: dU, T: T };
+}
+/* The field channel for G7/G8: 60 Wolff snapshots at each L of PARAMS.ising_cap.field_L (spacing snap_flips), and the P1 frames:
+ * PARAMS.ising_cap.p1_sweeps Metropolis sweeps at L = PARAMS.ising_cap.L. */
+function isingBundle(T, rng) {
+  var C = PARAMS.ising_cap.v, reps = [];
+  var At = isingSweepSeries(C.L, T, C.n_steps, rng);
+  for (var r = 0; r < PARAMS.sweep_reps.v; r++) reps.push(isingSweepRep(C.L, rng));
+  var sizes = isingSizes(T, rng);
+  var field = C.field_L.map(function (L) { return { L: L, snaps: wolffSnapshots(L, T, PARAMS.cavagna.v.snaps, rng) }; });
+  var p1frames = metropolisFrames(C.L, T, C.p1_sweeps, rng);
+  return { T_op: T, At: At, sweep: { reps: reps }, sizes: { kind: 'ising', table: sizes }, field: { sets: field, p1frames: p1frames, alphabet: 'pm1', p1_L: C.L } };
+}
+/* G9's bundle (and the extrapolation panel's dissipative series at eps): a btwRun at every L of PARAMS.btw.L; F1, F3 and F8 read
+ * the single-size channels at PARAMS.btw.single_L, F2 and F5 the four sizes, F4 kappa over the four and P1 at single_L. */
+function btwBundle(eps, rng) {
+  var B = PARAMS.btw.v, runs = B.L.map(function (L) { return btwRun(L, eps, rng); }), one = runs[B.L.indexOf(B.single_L)];
+  return { eps: eps, runs: runs, events: one.events, At: one.At,
+    At_sizes: runs.map(function (r) { return { L: r.L, At: r.At }; }),
+    sizes: { kind: 'events', sets: runs.map(function (r) { return { L: r.L, events: r.events }; }) },
+    field: { sets: runs.map(function (r) { return { L: r.L, snaps: r.snaps }; }), p1frames: one.p1frames, alphabet: 'height', p1_L: B.single_L } };
+}
+
+/* ================================================================ the capstone (§1.9): generators, witnesses, the rule, the rubric */
+
+var NULLS = ['subcritical', 'log-normal', 'latent variable', 'first-order', 'driver drift', 'far from critical'];
+var WITNESSES = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8'];
+var OUTCOMES = ['TO', 'AMB', 'AWAY', 'N/A'];
+/* What a TO on each witness rules out (§1.9's mapping); F7 and F8 never return TO. */
+var DISCRIMINATES = {
+  F1: ['subcritical', 'log-normal'], F2: ['subcritical', 'latent variable', 'far from critical'], F3: ['far from critical', 'driver drift'],
+  F4: ['latent variable', 'far from critical'], F5: ['subcritical', 'far from critical', 'first-order'], F6: ['first-order', 'far from critical'], F7: [], F8: []
+};
+var GENERATORS = {
+  G1: { truth: 'poised-or-SOC', own_null: null, live: true, knob: 'poised: held near sigma = 1 (set to 0.99)' },
+  G2: { truth: 'not', own_null: 'subcritical', live: true },
+  G3: { truth: 'not', own_null: 'log-normal', live: true },
+  G4: { truth: 'not', own_null: 'latent variable', live: true },
+  G5: { truth: 'not', own_null: 'first-order', live: true },
+  G6: { truth: 'not', own_null: 'driver drift', live: true },
+  G7: { truth: 'poised-or-SOC', own_null: null, live: false, knob: 'poised: T set to T_c' },
+  G8: { truth: 'not', own_null: 'far from critical', live: false },
+  G9: { truth: 'poised-or-SOC', own_null: null, live: false, knob: 'self-organised: no knob was set' }
+};
+/* The bundle of channels a generator emits (§1.9's table); a channel it does not emit is absent, and its witness is N/A. */
+function generate(id, rng) {
+  var C = PARAMS.capstone.v, A = PARAMS.gw_n.v;
+  var make = {
+    G1: function () { return { At: activity(C.sigma_G1, C.h, C.n_steps, C.burn, rng), events: gwSample(C.sigma_G1, A, rng) }; },
+    G2: function () { return { At: activity(C.sigma_G2, C.h, C.n_steps, C.burn, rng), events: gwSample(C.sigma_G2, A, rng) }; },
+    G3: function () { return { events: lognormalSample(A, rng) }; },
+    G4: function () { var x = snmSample(PARAMS.snm.v.s_broad, PARAMS.snm.v.n, rng); return { patterns: x, At: snmActivity(x) }; },
+    G5: function () { var c = landauLangevin(rng); return { At: Float64Array.from(c.y), sweep: { exact: 'landau' }, T_op: c.T_op }; },
+    G6: function () { return { At: Float64Array.from(modelC('ou', {}, rng).y) }; },
+    G7: function () { return isingBundle(ISING_TC, rng); },
+    G8: function () { return isingBundle(C.hot * ISING_TC, rng); },
+    G9: function () { return btwBundle(0, rng); }
+  };
+  return Object.assign({ id: id }, make[id]());
+}
+var NA = { kind: 'not-applicable' };
+/* The witnesses' inputs (the estimates the rule reads), each from its declared channel; a missing channel is not-applicable. */
+var WITNESS_INPUTS = {
+  F1: function (b) {
+    if (!b.events) return NA;
+    var f = fitAvalanches(b.events);
+    return f.kind === 'table' ? { tau: f.tau, ln: f.rows[1].params.kind === 'edge' ? f.rows[1].params : f.rows[1], geo: f.rows[2], fit: f } : { tau: f };
+  },
+  F2: function (b, rng) {
+    if (b.At_sizes) {
+      var rows = b.At_sizes.map(function (s) { return { L: s.L, sigma: mr(s.At, rng) }; });
+      return { sigma_inf: extrapolateSigma(rows), per_L: rows };
+    }
+    return b.At ? { sigma: mr(b.At, rng) } : NA;
+  },
+  F3: function (b, rng) {
+    if (!b.At) return NA;
+    var t = ewsTrends(b.At, rng);
+    return t.kind === 'table' ? { p_ar1: t.rows[0].p, p_var: t.rows[1].p, trends: t } : { p_ar1: t, p_var: t };
+  },
+  F4: function (b) {
+    if (!b.field) return NA;
+    var rows = b.field.sets.map(function (s) { return { L: s.L, r0: r0Of(s.snaps, s.L) }; });
+    return { kappa: kappaOf(rows), p1: p1Of(b.field.p1frames), r0: rows };
+  },
+  F5: function (b, rng) {
+    if (!b.sizes) return NA;
+    if (b.sizes.kind === 'ising') return { dU: b.sizes.table.dU, U: b.sizes.table };
+    var rows = b.sizes.sets.map(function (s) { return { L: s.L, sc: scOf(s.events, PARAMS.boot_events_B.v, rng) }; });
+    return { Ds: dsOf(rows), sc: rows };
+  },
+  F6: function (b) {
+    if (!b.sweep) return NA;
+    var H = b.sweep.exact === 'landau' ? landauHysteresis(b.T_op) : hysteresisOf(b.sweep.reps, b.T_op);
+    return { Ah: H.Ah, d: H.d };
+  },
+  F7: function (b, rng) {
+    var B = PARAMS.zipf_B.v.node;
+    if (b.patterns) return { slope: zipfSlope(b.patterns, B, rng) };
+    return b.field ? { slope: zipfSlope(fieldPatterns(b.field.sets, b.field.alphabet), B, rng) } : NA;
+  },
+  F8: function (b) { return b.At ? { spec: welchSpectrum(b.At), dfa: dfa(b.At) } : NA; }
+};
+function witness(F, bundle, rng) { return WITNESS_INPUTS[F](bundle, rng); }
+
+/* The classification rule (§1.9): each witness row is an ordered first-match list ending in `otherwise`, applied to the
+ * estimates' INTERVALS [lo, hi], with the cuts in CUTS. Interval predicates (a non-value kind satisfies none of them): */
+function isV(o) { return !!o && o.kind === 'value'; }
+function inside(o, c) { return isV(o) && c.lo <= o.lo && o.hi <= c.hi; }              /* [lo, hi] within the closed [c.lo, c.hi] */
+function insideOpen(o, c) { return isV(o) && c.lo < o.lo && o.hi < c.hi; }            /* within the open (c.lo, c.hi) */
+function meets(o, c) { return isV(o) && o.hi >= c.lo && o.lo <= c.hi; }               /* intersects the closed window */
+function apart(o, c) { return isV(o) && (o.hi < c.lo || o.lo > c.hi); }               /* disjoint from the closed window */
+function outsideOpen(o, c) { return isV(o) && (o.hi <= c.lo || o.lo >= c.hi); }       /* entirely outside the open (c.lo, c.hi) */
+function below(o, x) { return isV(o) && o.hi < x; }
+function above(o, x) { return isV(o) && o.lo > x; }
+function favours(row, sign) { return !!row && typeof row.R === 'number' && sign * row.R > 0 && row.p < CUTS.F1_vuong_p.hi; }
+var K = CUTS;
+/* Each row: the witness's input slots and the first-match list. F2 and F5 have two forms, chosen by the channel. */
+var RULES = {
+  F1: { slots: ['tau', 'ln', 'geo'], list: [
+    { id: '(1)', when: function (x) { return !!x.ln && x.ln.kind === 'edge'; }, then: 'AMB' },
+    { id: '(2)', when: function (x) { return inside(x.tau, K.F1_tau) && favours(x.ln, 1) && favours(x.geo, 1); }, then: 'TO' },
+    { id: '(3)', when: function (x) { return favours(x.ln, -1) || favours(x.geo, -1); }, then: 'AWAY' },
+    { id: '(4)', when: function (x) { return apart(x.tau, K.F1_tau); }, then: 'AWAY' },
+    { id: '(5)', when: 'otherwise', then: 'AMB' }] },
+  F2_single: { slots: ['sigma'], list: [
+    { id: '(1)', when: function (x) { return isV(x.sigma) && x.sigma.hi - x.sigma.lo >= K.F2_width.hi; }, then: 'AMB' },
+    { id: '(2)', when: function (x) { return meets(x.sigma, K.F2_window); }, then: 'TO' },
+    { id: '(3)', when: 'otherwise', then: 'AWAY' }] },
+  F2_four: { slots: ['sigma_inf'], list: [
+    { id: '(1)', when: function (x) { return !!x.sigma_inf && x.sigma_inf.kind === 'edge'; }, then: 'AMB' },
+    { id: '(2)', when: function (x) { return inside(x.sigma_inf, K.F2_window); }, then: 'TO' },
+    { id: '(3)', when: function (x) { return apart(x.sigma_inf, K.F2_window); }, then: 'AWAY' },
+    { id: '(4)', when: 'otherwise', then: 'AMB' }] },
+  F3: { slots: ['p_ar1', 'p_var'], list: [
+    { id: '(1)', when: function (x) { return below(x.p_ar1, K.F3_p.hi) && below(x.p_var, K.F3_p.hi); }, then: 'TO' },
+    { id: '(2)', when: function (x) { return below(x.p_ar1, K.F3_p.hi) !== below(x.p_var, K.F3_p.hi); }, then: 'AMB' },
+    { id: '(3)', when: 'otherwise', then: 'AWAY' }] },
+  F4: { slots: ['kappa', 'p1'], list: [
+    { id: '(1)', when: function (x) { return below(x.kappa, K.F4_kappa.lo); }, then: 'AWAY' },
+    { id: '(2)', when: function (x) { return isV(x.p1) && x.p1.lo <= 0; }, then: 'AWAY' },
+    { id: '(3)', when: function (x) { return inside(x.kappa, K.F4_kappa) && above(x.p1, 0); }, then: 'TO' },
+    { id: '(4)', when: 'otherwise', then: 'AMB' }] },
+  F5_ising: { slots: ['dU'], list: [
+    { id: '(1)', when: function (x) { return insideOpen(x.dU, K.F5_dU_in); }, then: 'TO' },
+    { id: '(2)', when: function (x) { return outsideOpen(x.dU, K.F5_dU_out); }, then: 'AWAY' },
+    { id: '(3)', when: 'otherwise', then: 'AMB' }] },
+  F5_event: { slots: ['Ds'], list: [
+    { id: '(1)', when: function (x) { return inside(x.Ds, K.F5_Ds); }, then: 'TO' },
+    { id: '(2)', when: function (x) { return below(x.Ds, K.F5_Ds.lo); }, then: 'AWAY' },
+    { id: '(3)', when: 'otherwise', then: 'AMB' }] },
+  F6: { slots: ['Ah', 'd'], list: [
+    { id: '(1)', when: function (x) { return above(x.Ah, K.F6_Ah.hi); }, then: 'AWAY' },
+    { id: '(2)', when: function (x) { return above(x.d, K.F6_d.hi); }, then: 'AWAY' },
+    { id: '(3)', when: function (x) { return inside(x.Ah, K.F6_Ah) && inside(x.d, K.F6_d); }, then: 'TO' },
+    { id: '(4)', when: 'otherwise', then: 'AMB' }] },
+  F7: { slots: ['slope'], list: [
+    { id: '(1)', when: function (x) { return inside(x.slope, K.F7_slope); }, then: 'AMB' },
+    { id: '(2)', when: 'otherwise', then: 'AWAY' }] },
+  F8: { slots: ['spec', 'dfa'], list: [
+    { id: '(1)', when: function (x) { return inside(x.spec, K.F8_spec) && inside(x.dfa, K.F8_dfa); }, then: 'AMB' },
+    { id: '(2)', when: 'otherwise', then: 'AWAY' }] }
+};
+/* The row a witness's inputs are read by: F2 by the extrapolated limit when its channel came at four sizes, F5 by its type. */
+function ruleOf(F, x) {
+  return F === 'F2' ? (x && 'sigma_inf' in x ? 'F2_four' : 'F2_single') : F === 'F5' ? (x && 'Ds' in x ? 'F5_event' : 'F5_ising') : F;
+}
+/* Clause (0), common to every row and written once: a missing channel (the input, or one of its slots, not-applicable) -> N/A;
+ * a slot of kind not-evaluated or edge -> AMB (the witness could not be resolved). Then the row's first match. */
+function classifyRow(row, x) {
+  var R = RULES[row], slots = R.slots.map(function (s) { return x[s]; });
+  if (x.kind === 'not-applicable' || slots.some(function (o) { return !!o && o.kind === 'not-applicable'; })) return { outcome: 'N/A', by: '(0)' };
+  if (slots.some(function (o) { return !!o && (o.kind === 'not-evaluated' || o.kind === 'edge'); })) return { outcome: 'AMB', by: '(0)' };
+  var hit = R.list.find(function (e) { return e.when === 'otherwise' || e.when(x); });
+  return hit ? { outcome: hit.then, by: hit.id } : { outcome: undefined, by: 'no entry matched' };
+}
+function classify(F, x) { var row = ruleOf(F, x); return Object.assign({ row: row }, classifyRow(row, x)); }
+
+/* Evidence over the reader's ordered witnesses W (a list of {F, outcome}): n_TO, n_AMB, n_AWAY, discriminated(W) = the union of
+ * the TO witnesses' null sets, w = n_TO - n_AWAY. */
+function evidence(W) {
+  var e = { n_TO: 0, n_AMB: 0, n_AWAY: 0, discriminated: [] };
+  var key = { TO: 'n_TO', AMB: 'n_AMB', AWAY: 'n_AWAY', 'N/A': 'n_NA' };
+  e.n_NA = 0;
+  W.forEach(function (o) {
+    e[key[o.outcome]]++;
+    if (o.outcome === 'TO') DISCRIMINATES[o.F].forEach(function (n) { if (e.discriminated.indexOf(n) < 0) e.discriminated.push(n); });
+  });
+  e.w = e.n_TO - e.n_AWAY;
+  return e;
+}
+/* The rubric (§1.9), total: the rows are mutually exclusive and together cover every (verdict, truth, condition). */
+var RUBRIC = [
+  { verdict: 'convict', truth: 'poised-or-SOC', cond: 'n_TO >= 2 and w >= 1 and nu in discriminated(W)', when: function (e, nu) { return e.n_TO >= 2 && e.w >= 1 && e.discriminated.indexOf(nu) >= 0; }, outcome: 'HIT', points: 1 },
+  { verdict: 'convict', truth: 'poised-or-SOC', cond: 'otherwise (n_TO <= 1, or w <= 0, or nu not in discriminated(W))', when: function (e, nu) { return !(e.n_TO >= 2 && e.w >= 1 && e.discriminated.indexOf(nu) >= 0); }, outcome: 'LUCKY', points: 0 },
+  { verdict: 'convict', truth: 'not', cond: 'any', when: function () { return true; }, outcome: 'FALSE CONVICTION', points: 0 },
+  { verdict: 'acquit', truth: 'not', cond: 'nu = the generator’s own null', when: function (e, nu, own) { return nu === own; }, outcome: 'HIT', points: 1 },
+  { verdict: 'acquit', truth: 'not', cond: 'nu != the generator’s own null', when: function (e, nu, own) { return nu !== own; }, outcome: 'RIGHT, WRONG REASON', points: 0.5 },
+  { verdict: 'acquit', truth: 'poised-or-SOC', cond: 'n_TO <= 1 over W', when: function (e) { return e.n_TO <= 1; }, outcome: 'DEFENSIBLE', points: 0.5 },
+  { verdict: 'acquit', truth: 'poised-or-SOC', cond: 'n_TO >= 2 over W', when: function (e) { return e.n_TO >= 2; }, outcome: 'MISS', points: 0 }
+];
+function rubricRows(verdict, truth, e, nu, own) {
+  return RUBRIC.filter(function (r) { return r.verdict === verdict && r.truth === truth && r.when(e, nu, own); });
+}
+/* Score one case: the reader's verdict, the ordered witnesses W with their table outcomes, the null choice nu. */
+function score(id, verdict, W, nu) {
+  var G = GENERATORS[id], e = evidence(W), rows = rubricRows(verdict, G.truth, e, nu, G.own_null);
+  return rows.length === 1 ? Object.assign({ evidence: e, generator: id, truth: G.truth, own_null: G.own_null, knob: G.knob }, rows[0]) : notEval('the rubric matched ' + rows.length + ' rows');
+}
+/* The generated witness table: written by scripts/cd-precompute.mjs between the markers below (20 seeds per generator, the
+ * majority outcome, its seed count and the split); derived data, never hand-set. */
+/* BEGIN GENERATED WITNESS TABLE */
+/* generated by scripts/cd-precompute.mjs: 20 seeds per generator; do not edit by hand */
+var WITNESS_TABLE = { seeds: 20, salt: "cd-capstone-", rule: "plurality over the seeds; a tie is AMB with its split", cells: {
+  G1: {
+    F1: {outcome: "TO",count: 12,of: 20,split: {TO: 12,AWAY: 8}},
+    F2: {outcome: "TO",count: 20,of: 20,split: {TO: 20}},
+    F3: {outcome: "AWAY",count: 18,of: 20,split: {TO: 1,AMB: 1,AWAY: 18}},
+    F4: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F5: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F6: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F7: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F8: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}}
+  },
+  G2: {
+    F1: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}},
+    F2: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}},
+    F3: {outcome: "AWAY",count: 19,of: 20,split: {AMB: 1,AWAY: 19}},
+    F4: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F5: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F6: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F7: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F8: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}}
+  },
+  G3: {
+    F1: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}},
+    F2: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F3: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F4: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F5: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F6: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F7: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F8: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}}
+  },
+  G4: {
+    F1: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F2: {outcome: "AMB",count: 20,of: 20,split: {AMB: 20}},
+    F3: {outcome: "AWAY",count: 18,of: 20,split: {AMB: 2,AWAY: 18}},
+    F4: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F5: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F6: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F7: {outcome: "AMB",count: 20,of: 20,split: {AMB: 20}},
+    F8: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}}
+  },
+  G5: {
+    F1: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F2: {outcome: "TO",count: 20,of: 20,split: {TO: 20}},
+    F3: {outcome: "TO",count: 20,of: 20,split: {TO: 20}},
+    F4: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F5: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F6: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}},
+    F7: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F8: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}}
+  },
+  G6: {
+    F1: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F2: {outcome: "TO",count: 20,of: 20,split: {TO: 20}},
+    F3: {outcome: "AMB",count: 20,of: 20,split: {AMB: 20}},
+    F4: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F5: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F6: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F7: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F8: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}}
+  },
+  G7: {
+    F1: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F2: {outcome: "TO",count: 20,of: 20,split: {TO: 20}},
+    F3: {outcome: "AWAY",count: 17,of: 20,split: {TO: 3,AWAY: 17}},
+    F4: {outcome: "TO",count: 19,of: 20,split: {TO: 19,AMB: 1}},
+    F5: {outcome: "TO",count: 20,of: 20,split: {TO: 20}},
+    F6: {outcome: "AMB",count: 17,of: 20,split: {TO: 1,AMB: 17,AWAY: 2}},
+    F7: {outcome: "AMB",count: 20,of: 20,split: {AMB: 20}},
+    F8: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}}
+  },
+  G8: {
+    F1: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F2: {outcome: "AWAY",count: 19,of: 20,split: {TO: 1,AWAY: 19}},
+    F3: {outcome: "AWAY",count: 18,of: 20,split: {TO: 2,AWAY: 18}},
+    F4: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}},
+    F5: {outcome: "AWAY",count: 12,of: 20,split: {AMB: 8,AWAY: 12}},
+    F6: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}},
+    F7: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}},
+    F8: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}}
+  },
+  G9: {
+    F1: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}},
+    F2: {outcome: "TO",count: 20,of: 20,split: {TO: 20}},
+    F3: {outcome: "AWAY",count: 16,of: 20,split: {TO: 3,AMB: 1,AWAY: 16}},
+    F4: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}},
+    F5: {outcome: "TO",count: 20,of: 20,split: {TO: 20}},
+    F6: {outcome: "N/A",count: 20,of: 20,split: {"N/A":20}},
+    F7: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}},
+    F8: {outcome: "AWAY",count: 20,of: 20,split: {AWAY: 20}}
+  }
+} };
+/* END GENERATED WITNESS TABLE */
+function tableCell(id, F) { return WITNESS_TABLE && WITNESS_TABLE.cells[id] ? WITNESS_TABLE.cells[id][F] : notEval('the witness table has not been generated'); }
+
 /* ================================================================ export */
 
 var CD = {
@@ -1388,7 +2054,18 @@ CD.core = {
   corrFunc: corrFunc, r0Snapshot: r0Snapshot, r0Of: r0Of, moranSnapshot: moranSnapshot, moranOf: moranOf, kappaOf: kappaOf,
   wolffSnapshots: wolffSnapshots, metropolisFrames: metropolisFrames, dNullField: dNullField, dNullFrames: dNullFrames, p1Of: p1Of, cavagnaPanel: cavagnaPanel,
   curieWeiss: curieWeiss, landauChiEq: landauChiEq, landauLoop: landauLoop, landauLoopArea: landauLoopArea,
-  kcResponse: kcResponse, kcDelta: kcDelta, kcDynamicRange: kcDynamicRange, fisherCW: fisherCW, fisherCurve: fisherCurve
+  kcResponse: kcResponse, kcDelta: kcDelta, kcDynamicRange: kcDynamicRange, fisherCW: fisherCW, fisherCurve: fisherCurve,
+  snmSample: snmSample, snmActivity: snmActivity, patternFreqs: patternFreqs, zipfSlope: zipfSlope, specificHeat: specificHeat, fieldPatterns: fieldPatterns,
+  btwLattice: btwLattice, btwAdd: btwAdd, btwRun: btwRun, btwMeanSize: btwMeanSize, dharMeanSize: dharMeanSize, scOf: scOf, dsOf: dsOf,
+  extrapolateSigma: extrapolateSigma, landauLangevin: landauLangevin, tValue: tValue, hysteresisOf: hysteresisOf, landauHysteresis: landauHysteresis,
+  isingSweepSeries: isingSweepSeries, isingSweepRep: isingSweepRep, isingSizes: isingSizes, isingBundle: isingBundle, btwBundle: btwBundle
+};
+/* The capstone (§1.9): generators, witnesses, the rule, the rubric, the generated table; read-only data for the P3b mounts. */
+CD.capstone = {
+  NULLS: NULLS, WITNESSES: WITNESSES, OUTCOMES: OUTCOMES, DISCRIMINATES: DISCRIMINATES, GENERATORS: GENERATORS, RULES: RULES, RUBRIC: RUBRIC,
+  generate: generate, witness: witness, ruleOf: ruleOf, classifyRow: classifyRow, classify: classify, evidence: evidence, rubricRows: rubricRows, score: score,
+  table: function () { return WITNESS_TABLE; }, tableCell: tableCell,
+  data: function () { return root.CD_CAPSTONE || notEval('capstone-data.js is not loaded'); }
 };
 /* ================================================================ DOM mounts (plan 1566 §1.3; families 1-4 in P3a)
  * CD.mount(el) reads el's data-cd-mount ('f1' ... 'f4') and data-level ('easy' | 'deep') and builds one interactive in it.

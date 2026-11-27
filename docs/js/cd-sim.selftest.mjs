@@ -17,6 +17,9 @@
  * Part 3 (phase 2c): tests 7 (2D Ising Binder at T_c), 8 (1D chain exact and sampled), 9 (Kinouchi-Copelli dynamic range),
  * 13(a) for the field, Ising and response estimators, 14 (Landau chi_eq and the loop), 17 (the spatial clauses across seeds,
  * from the 200-seed pilot: --pilot17 / --pilot17-merge) and 18 (the Fisher-information identity; argmax recorded).
+ * Part 4 (phase 2d): tests 10 (the latent model's Zipf slope and c(T_f)), 13(a) for the latent, sandpile, extrapolation and
+ * hysteresis estimators, 13(b) (the classification rule is a total first-match partition; the null mapping covers the six
+ * nulls; the generated table's cells), 13(c) (the rubric is total and exclusive) and 16 (BTW against Dhar's exact <s>).
  * Every bound below is the derived one of §1.8; none is tuned. A coverage test reads its k_min from the pilot's rate by
  * the one binomial rule (coverageRule), and the pilot seeds are distinct from the test seeds (two salts).
  * No dependencies. Exit 1 on any failure.
@@ -469,6 +472,134 @@ export function suite(CD, pilot) {
       }
       note('worst relative difference ' + worst.toExponential(2) + '; I(0.5) ' + C.fisherCW(0.5, 100).v.toFixed(1) + ', I(1.0) ' + C.fisherCW(1, 100).v.toFixed(1) + ', I(2.0) ' + C.fisherCW(2, 100).v.toFixed(3) + ' at N = 100');
       for (const N of [100, 1000]) { const F = C.fisherCurve(N); note('N = ' + N + ': argmax T ' + F.argmax.v.toFixed(2) + ' [' + F.argmax.lo.toFixed(2) + ', ' + F.argmax.hi.toFixed(2) + '], max I/N ' + (Math.max(...F.y) / N).toFixed(3)); }
+    }],
+    /* ---------------------------------------------------------------- part 4 (phase 2d): the latent model, the sandpile, the capstone */
+    ['10 SNM: narrow (s_h 0.3) |slope| < 0.3; broad (s_h 3) slope -1.23 +- 0.10 with bootstrap width < 0.1; broad c(T_f) peak in [0.8, 1.1]', function (ok, note) {
+      const G = P.snm.v, rng = CD.rng(seedFor('cd-test-10', 0)), B = P.zipf_B.v.node;
+      const nar = C.zipfSlope(C.snmSample(G.s_narrow, G.n, rng), B, rng), xb = C.snmSample(G.s_broad, G.n, rng), br = C.zipfSlope(xb, B, rng), h = C.specificHeat(xb);
+      note('narrow slope ' + nar.v.toFixed(3) + ' [' + nar.lo.toFixed(3) + ', ' + nar.hi.toFixed(3) + ']; broad ' + br.v.toFixed(3) + ' [' + br.lo.toFixed(3) + ', ' + br.hi.toFixed(3) + '] over ' + br.ranks + ' ranks; c(T_f) argmax ' + (h.argmax && h.argmax.v.toFixed(2)) + ', ' + h.distinct + ' distinct patterns');
+      ok(nar.kind === 'value' && Math.abs(nar.v) < 0.3, 'narrow |slope| ' + nar.v);
+      ok(br.kind === 'value' && Math.abs(br.v - -1.23) <= 0.1, 'broad slope ' + br.v);
+      ok(br.kind === 'value' && br.hi - br.lo < 0.1, 'broad bootstrap width ' + (br.hi - br.lo));
+      ok(h.kind === 'curve' && h.argmax.v >= 0.8 - 1e-12 && h.argmax.v <= 1.1 + 1e-12, 'c(T_f) argmax ' + (h.argmax && h.argmax.v));
+    }],
+    ['13a totality (P2d): the latent, sandpile, extrapolation and hysteresis estimators on inputs of length 0, 1 and 5', function (ok, note) {
+      const outs = [], rng = CD.rng(seedFor('cd-test-13d', 0)), val = (v) => ({ kind: 'value', v, lo: v - 0.01, hi: v + 0.01, se: 0.005 });
+      [0, 1, 5].forEach((n) => {
+        const codes = Int32Array.from({ length: n }, (_, i) => i + 1), ev = Array.from({ length: n }, (_, i) => ({ kind: 'event', S: i + 1, D: 1 }));
+        const reps = Array.from({ length: n }, () => ({ T: [1, 1.5, 2], up: { absm: [0.9, 0.5, 0.1], chi: [1, 3, 1] }, down: { absm: [0.9, 0.5, 0.1], chi: [1, 3, 1] } }));
+        outs.push(['zipfSlope', n, C.zipfSlope(codes, 20, rng)], ['specificHeat', n, C.specificHeat(codes)], ['btwMeanSize', n, C.btwMeanSize(ev)], ['scOf', n, C.scOf(ev, 20, rng)],
+          ['dsOf', n, C.dsOf([16, 32, 64, 128, 256].slice(0, n).map((L) => ({ L, sc: val(L * L) })))],
+          ['extrapolateSigma', n, C.extrapolateSigma([16, 32, 64, 128, 256].slice(0, n).map((L) => ({ L, sigma: val(1 - 2 / L) })))],
+          ['tValue', n, C.tValue(Array.from({ length: n }, (_, i) => i + 1))], ['hysteresisOf', n, C.hysteresisOf(reps, 1.5)]);
+      });
+      outs.push(['dharMeanSize', 0, C.dharMeanSize(0)], ['dharMeanSize', 1, C.dharMeanSize(1)], ['landauHysteresis', '-', C.landauHysteresis(1.2)]);
+      for (const [nm, n, o] of outs) {
+        ok(o && UNION.has(o.kind), nm + '(' + n + ') kind ' + (o && o.kind));
+        if (o && o.kind === 'not-evaluated') ok(typeof o.why === 'string' && o.why.length > 0, nm + ' why');
+      }
+      const k = (nm, n) => outs.find((o) => o[0] === nm && o[1] === n)[2];
+      for (const nm of ['zipfSlope', 'specificHeat', 'btwMeanSize', 'scOf', 'dsOf', 'extrapolateSigma', 'tValue', 'hysteresisOf'])
+        for (const n of [0, 1]) ok(k(nm, n).kind === 'not-evaluated', nm + '(' + n + ') ' + k(nm, n).kind);
+      const t5 = k('tValue', 5), d5 = k('dsOf', 5), z5 = k('zipfSlope', 5);
+      ok(t5.kind === 'value' && t5.v === 3 && Math.abs(t5.se - Math.sqrt(2.5 / 5)) < 1e-12, 'tValue([1..5]) mean 3, se sqrt(2.5/5), got ' + JSON.stringify([t5.v, t5.se]));
+      ok(d5.kind === 'value' && Math.abs(d5.v - 2) < 1e-12, 'D_s of s_c = L^2 at five sizes = 2, got ' + d5.v);
+      ok(z5.kind === 'value' && z5.v === 0, 'five distinct patterns once each: slope 0, got ' + z5.v);
+      ok(k('dharMeanSize', 0).kind === 'not-evaluated' && k('dharMeanSize', 1).v === 0.25, 'Dhar: empty box not-evaluated; one site <s> = 1/4');
+      const L5 = k('landauHysteresis', '-');
+      ok(Math.abs(L5.Ah.v - 5 / 24) < 1e-12 && L5.Ah.lo === L5.Ah.hi && Math.abs(L5.d.v - Math.abs(1.2 - 11 / 9)) < 1e-12, 'G5 exact: A_h 5/24, d |1.2 - 11/9|, got ' + JSON.stringify([L5.Ah.v, L5.d.v]));
+      note('outputs checked: ' + outs.length + '; extrapolateSigma(5) ' + k('extrapolateSigma', 5).kind + ', hysteresisOf(5) ' + k('hysteresisOf', 5).kind);
+    }],
+    ['13b the classification rule: every row ends in otherwise; every input at and across each cut maps to exactly one of TO, AMB, AWAY, N/A; the nulls are covered', function (ok, note) {
+      const K = CD.capstone, R = K.RULES, CUTS = CD.CUTS, E = 1e-9, OUT = new Set(K.OUTCOMES);
+      for (const [k, c] of Object.entries(CUTS)) ok(typeof c.why === 'string' && c.why.length > 0, 'CUTS.' + k + ' has no why');
+      for (const [row, r] of Object.entries(R)) {
+        const last = r.list[r.list.length - 1];
+        ok(last && last.when === 'otherwise', row + ': the last entry is not otherwise');
+        ok(r.list.filter((e) => e.when === 'otherwise').length === 1, row + ': otherwise appears ' + r.list.filter((e) => e.when === 'otherwise').length + ' times');
+      }
+      for (const F of ['F7', 'F8']) ok(R[F].list.every((e) => e.then !== 'TO'), F + ' has a TO entry');
+      /* the cuts each row reads, and the inputs at and across each edge */
+      const CUT_OF = { F1: ['F1_tau'], F2_single: ['F2_window', 'F2_width'], F2_four: ['F2_window'], F3: ['F3_p'], F4: ['F4_kappa'], F5_ising: ['F5_dU_in', 'F5_dU_out'], F5_event: ['F5_Ds'], F6: ['F6_Ah', 'F6_d'], F7: ['F7_slope'], F8: ['F8_spec', 'F8_dfa'] };
+      const kinds = [{ kind: 'censored', size_ge: 1 }, { kind: 'not-applicable' }, { kind: 'not-evaluated', why: 'test' }, { kind: 'edge', param: 'test', at: 0 }];
+      const iv = (lo, hi) => ({ kind: 'value', v: (lo + hi) / 2, lo, hi, se: (hi - lo) / 4 });
+      function domain(cutNames, slot) {
+        const pts = new Set([0, -100, 100]);
+        for (const nm of cutNames) for (const x of [CUTS[nm].lo, CUTS[nm].hi]) for (const d of [-E, 0, E]) pts.add(x + d);
+        if (cutNames.includes('F2_width')) for (const x of [CUTS.F2_window.lo, CUTS.F2_window.hi]) for (const w of [CUTS.F2_width.hi - E, CUTS.F2_width.hi, CUTS.F2_width.hi + E]) { pts.add(x + w); pts.add(x - w); }
+        const a = [...pts].sort((p, q) => p - q), out = [];
+        for (let i = 0; i < a.length; i++) for (let j = i; j < a.length; j++) out.push(iv(a[i], a[j]));
+        return out.concat(kinds);
+      }
+      const vuong = [], tally = {};
+      for (const Rv of [-5, 0, 5]) for (const p of [CUTS.F1_vuong_p.hi - E, CUTS.F1_vuong_p.hi, CUTS.F1_vuong_p.hi + E, 0.5]) vuong.push({ model: 'test', R: Rv, z: 0, p });
+      let n = 0, bad = 0, firstBad = '';
+      for (const [row, r] of Object.entries(R)) {
+        const doms = r.slots.map((s) => (row === 'F1' && s !== 'tau' ? vuong.concat(kinds) : domain(CUT_OF[row], s)));
+        const idx = doms.map(() => 0);
+        tally[row] = {};
+        for (;;) {
+          const x = {}; r.slots.forEach((s, i) => { x[s] = doms[i][idx[i]]; });
+          const o = K.classifyRow(row, x);
+          n++; tally[row][o.outcome] = (tally[row][o.outcome] || 0) + 1;
+          if (!OUT.has(o.outcome)) { bad++; if (!firstBad) firstBad = row + ' ' + JSON.stringify(x) + ' -> ' + o.outcome + ' (' + o.by + ')'; }
+          let q = 0; while (q < idx.length && ++idx[q] === doms[q].length) idx[q++] = 0;
+          if (q === idx.length) break;
+        }
+        ok(OUT.has(K.classifyRow(row, { kind: 'not-applicable' }).outcome), row + ': a missing channel');
+      }
+      ok(bad === 0, bad + ' of ' + n + ' inputs mapped to no outcome, first: ' + firstBad);
+      /* the plan's example: an F2 interval [1.01, 1.04] in both forms */
+      const ex = iv(1.01, 1.04), e1 = K.classifyRow('F2_single', { sigma: ex }), e4 = K.classifyRow('F2_four', { sigma_inf: ex });
+      ok(OUT.has(e1.outcome) && OUT.has(e4.outcome), 'F2 on [1.01, 1.04]: ' + e1.outcome + ' / ' + e4.outcome);
+      note('inputs ' + n + '; F2 on [1.01, 1.04]: single ' + e1.outcome + ' ' + e1.by + ', four ' + e4.outcome + ' ' + e4.by + '; tallies ' + JSON.stringify(tally));
+      /* the null mapping: the union of what a TO rules out is the six nulls, and every own null is one of them */
+      const U = new Set(Object.values(K.DISCRIMINATES).flat());
+      ok(U.size === K.NULLS.length && K.NULLS.every((v) => U.has(v)), 'the union of the witness -> null sets is ' + [...U].join(', '));
+      for (const [g, G] of Object.entries(K.GENERATORS)) ok(G.truth === 'poised-or-SOC' ? G.own_null === null : K.NULLS.includes(G.own_null), g + ' own null ' + G.own_null);
+      /* the generated table: every cell one of the four outcomes, F7/F8 never TO */
+      const T = K.table();
+      ok(T && T.cells, 'the witness table has not been generated');
+      if (T && T.cells) for (const g of Object.keys(K.GENERATORS)) for (const F of K.WITNESSES) {
+        const c = T.cells[g] && T.cells[g][F];
+        ok(c && OUT.has(c.outcome), g + ' ' + F + ' cell ' + JSON.stringify(c));
+        if (c && (F === 'F7' || F === 'F8')) ok(c.outcome !== 'TO', g + ' ' + F + ' reads TO');
+      }
+    }],
+    ['13c the rubric: every (verdict, truth, evidence, null choice) matches exactly one row', function (ok, note) {
+      const K = CD.capstone, W = K.WITNESSES, O = K.OUTCOMES, V = ['convict', 'acquit'];
+      for (const r of K.RUBRIC) ok(['HIT', 'LUCKY', 'FALSE CONVICTION', 'RIGHT, WRONG REASON', 'DEFENSIBLE', 'MISS'].includes(r.outcome), 'rubric outcome ' + r.outcome);
+      let n = 0, bad = 0, firstBad = '';
+      const idx = W.map(() => 0);
+      for (;;) {
+        const e = K.evidence(W.map((F, i) => ({ F, outcome: O[idx[i]] })));
+        for (const v of V) {
+          for (const nu of K.NULLS) {
+            n++; const m = K.rubricRows(v, 'poised-or-SOC', e, nu, null).length;
+            if (m !== 1) { bad++; if (!firstBad) firstBad = v + ' poised-or-SOC n_TO ' + e.n_TO + ' w ' + e.w + ' nu ' + nu + ': ' + m + ' rows'; }
+            for (const own of K.NULLS) {
+              n++; const m2 = K.rubricRows(v, 'not', e, nu, own).length;
+              if (m2 !== 1) { bad++; if (!firstBad) firstBad = v + ' not nu ' + nu + ' own ' + own + ': ' + m2 + ' rows'; }
+            }
+          }
+        }
+        let q = 0; while (q < idx.length && ++idx[q] === O.length) idx[q++] = 0;
+        if (q === idx.length) break;
+      }
+      ok(bad === 0, bad + ' of ' + n + ' cases matched other than one row, first: ' + firstBad);
+      const s = K.score('G1', 'acquit', [{ F: 'F2', outcome: 'TO' }, { F: 'F1', outcome: 'AWAY' }], 'subcritical');
+      ok(s.outcome === 'DEFENSIBLE', 'G1 acquitted on F2 TO, F1 AWAY: ' + s.outcome);
+      note('cases ' + n + '; G1 acquitted on one TO scores ' + s.outcome + ' (' + s.points + ')');
+    }],
+    ['16 BTW mean avalanche size (Dhar convention, S = 0 counted) at L = 16, 32, 64 within 3 blocked se of Dhar’s exact <s>', function (ok, note) {
+      const Bt = P.btw.v;
+      for (const L of Bt.dhar_L) {
+        const rng = CD.rng(seedFor('cd-test-16', L)), r = C.btwRun(L, 0, rng, { snaps: 0, p1_pairs: 0 }), M = C.btwMeanSize(r.events), D = C.dharMeanSize(L);
+        if (M.kind !== 'value') { ok(false, 'L = ' + L + ': ' + M.kind + ' ' + (M.why || '')); continue; }
+        note('L = ' + L + ': mean ' + M.v.toFixed(2) + ' +- ' + M.se.toFixed(2) + ' (blocked), Dhar ' + D.v.toFixed(2) + ', S = 0 fraction ' + M.zero_frac.toFixed(3) + ', mean over S > 0 ' + (M.mean_pos.v === undefined ? M.mean_pos.toFixed(1) : M.mean_pos.kind) + ', burn-in ' + r.burn + ' grains');
+        ok(M.se <= Bt.se_frac * D.v, 'L = ' + L + ': underpowered (se ' + M.se.toFixed(2) + ' > ' + Bt.se_frac + ' <s>)');
+        ok(Math.abs(M.v - D.v) <= 3 * M.se, 'L = ' + L + ': mean ' + M.v.toFixed(2) + ' vs Dhar ' + D.v.toFixed(2) + ' (3 se = ' + (3 * M.se).toFixed(2) + ')');
+      }
     }]
   ];
 }
