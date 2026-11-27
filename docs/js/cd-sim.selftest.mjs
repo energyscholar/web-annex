@@ -9,6 +9,8 @@
  *   node docs/js/cd-sim.selftest.mjs --pilot-merge <file>... writes cd-sim.pilot.json (rates, lower bounds, k_min)
  *
  * Part 1 (plan 1566 phase 2a): the known answers of §1.8 tests 1-5, 13(a), 15 and 19, and the §1.7 declared objects.
+ * Part 2 (phase 2b): tests 6 (fold first passage, held ramp), 11 (RBN one-step law; lambda-hat on the all-pairs mean),
+ * 12 (H-null DFA) and 13(a) for the time-series, RBN and 1/f estimators.
  * Every bound below is the derived one of §1.8; none is tuned. A coverage test reads its k_min from the pilot's rate by
  * the one binomial rule (coverageRule), and the pilot seeds are distinct from the test seeds (two salts).
  * No dependencies. Exit 1 on any failure.
@@ -69,6 +71,7 @@ export function suite(CD, pilot) {
   const C = CD.core, S = CD.samplers, P = CD.PARAMS, B = CD.BOUNDS, seedFor = CD.seedFor;
   const TEST_SEEDS = 20, cache = {};
   const series = (kind) => cache[kind] || (cache[kind] = Array.from({ length: TEST_SEEDS }, (_, i) => seriesB(CD, kind, seedFor('cd-test-B-' + kind, i))));
+  const rbn = (K) => cache['rbn' + K] || (cache['rbn' + K] = C.rbnEnsemble(K, CD.rng(seedFor('cd-test-11', K))));
   function covTest(ok, note, label, outs, truth, pkey) {
     const k = outs.filter((o) => covers(o, truth)).length;
     if (!pilot || !pilot.rates || !pilot.rates[pkey]) { ok(false, 'no pilot rate for ' + pkey + ' (run --pilot, then --pilot-merge)'); return; }
@@ -206,6 +209,87 @@ export function suite(CD, pilot) {
       ok(Math.abs(mean(mus) - 2) <= 3 * 0.015 / Math.sqrt(20) + 0.05, 'mu-hat ' + mean(mus));
       ok(Math.abs(mean(ss) - 1.5) <= 3 * 0.0106 / Math.sqrt(20) + 0.025, 's-hat ' + mean(ss));
       ok(sd(mus) <= 1.5 * 0.015 && sd(ss) <= 1.5 * 0.0106, 'underpowered: across-seed sd ' + sd(mus) + ', ' + sd(ss));
+    }],
+    /* ------------------------------------------------------------------------------------------------ part 2 (P2b) */
+    ['6 fold first passage (s = 0: tipped, x_le = -2, after mu crosses 0, inside the ramp); held ramp at mu = 0.5: mean x = sqrt(0.5) +- 0.02', function (ok, note) {
+      const M = P.modelC.v, f = C.modelC('fold', { s: 0 }, CD.rng(seedFor('cd-test-6', 0)));
+      note('deterministic fold: kind ' + f.kind + (f.kind === 'tipped' ? ', t* ' + f.t.toFixed(2) + ', mu(t*) ' + f.mu.toFixed(4) + ' (lag estimate -0.077), x_le ' + f.x_le : ''));
+      ok(f.kind === 'tipped', 'the deterministic fold returned ' + f.kind + ', not tipped');
+      ok(f.kind === 'tipped' && f.x_le === B.X_ABS.v && f.x_le === -2, 'x_le ' + f.x_le);
+      ok(f.kind === 'tipped' && f.t > (M.fold.mu0 - 0) / M.rate && f.mu < 0 && f.mu > M.fold.mu_end, (f.kind === 'tipped' ? 'passage at t ' + f.t + ', mu ' + f.mu : 'no passage (' + f.kind + ')') + ': not after mu crosses 0 inside the ramp');
+      ok(f.kind === 'tipped' && Array.isArray(f.y) && f.y.every((v) => v > B.X_ABS.v), 'the series before passage lies in x > X_ABS');
+      const fs = C.modelC('fold', {}, CD.rng(seedFor('cd-test-6', 1)));
+      note('stochastic fold (s = ' + M.s + '): kind ' + fs.kind + (fs.kind === 'tipped' ? ', t* ' + fs.t.toFixed(2) + ', mu(t*) ' + fs.mu.toFixed(4) : ''));
+      const muEnd = P.held_ramp.v.mu_end, h = C.modelC('fold', { mu_end: muEnd }, CD.rng(seedFor('cd-test-6', 2))), tHold = (M.fold.mu0 - muEnd) / M.rate;
+      ok(h.kind === 'curve' && h.y.length === M.n_steps, 'held ramp: kind ' + h.kind + ', ' + (h.y ? h.y.length : 0) + ' points');
+      if (h.kind === 'curve') {
+        const held = h.y.filter((_, k) => h.x[k] >= tHold), mh = mean(held);
+        note('held part: ' + held.length + ' steps from t = ' + tHold.toFixed(2) + ', mean x ' + mh.toFixed(4) + ' (sqrt 0.5 = 0.7071), sd ' + sd(held).toFixed(4) + ' (plan 0.030)');
+        ok(Math.abs(mh - Math.sqrt(0.5)) <= 0.02, 'held mean ' + mh);
+        ok(h.mu.every((m) => m >= muEnd) && h.mu[h.mu.length - 1] === muEnd, 'the held schedule');
+      }
+    }],
+    ['11a RBN one-step law: mean H_1 over 200 pairs = K/2 +- 3 sqrt(K/400), K = 1..4', function (ok, note) {
+      for (const K of [1, 2, 3, 4]) {
+        const ens = rbn(K), h1 = ens.flat().map((o) => (o.H.length > 1 ? o.H[1] : 0)), m = mean(h1), tol = 3 * Math.sqrt(K / 400), law = C.rbnOneStep(K);
+        note('K = ' + K + ': mean H_1 ' + m.toFixed(3) + ' (K/2 = ' + K / 2 + ' +- ' + tol.toFixed(3) + '), sample var ' + sd(h1) ** 2 + ' (law ' + law.variance + '), pairs ' + h1.length);
+        ok(h1.length === 200, 'K = ' + K + ': ' + h1.length + ' pairs');
+        ok(Math.abs(m - K / 2) <= tol, 'K = ' + K + ': mean H_1 ' + m);
+        ok(law.kind === 'value' && law.v === K / 2 && law.variance === K / 2 && law.method === 'exact', 'one-step law K = ' + K);
+      }
+    }],
+    ['11b RBN lambda-hat on the all-pairs mean: K = 3 > 0.2, |K = 2| < 0.15, K = 1 < 0; every pair curve or absorbed', function (ok, note) {
+      const steps = P.rbn.v.steps;
+      for (const K of [1, 2, 3, 4]) {
+        const ens = rbn(K), pairs = ens.flat();
+        const typed = pairs.every((o) => (o.kind === 'curve' && o.H.length === steps + 1 && o.H.every((h) => h >= 1)) ||
+          (o.kind === 'absorbed' && o.t >= 1 && o.t <= steps && o.H.length === o.t && o.H.every((h) => h >= 1)));
+        ok(typed, 'K = ' + K + ': a pair output is neither a curve with every H >= 1 nor an absorbed value');
+        const L = C.rbnLambda(ens), ann = C.rbnAnnealed(K);
+        note('K = ' + K + ': lambda-hat ' + L.kind + ' ' + (typeof L.v === 'number' ? L.v.toFixed(4) + ' [' + L.lo.toFixed(4) + ', ' + L.hi.toFixed(4) + '] se ' + L.se.toFixed(4) : '') +
+          (L.kind === 'absorbed' ? ' (t0 ' + L.t + ')' : '') + ', absorbed fraction at step 10 ' + L.absorbed_frac + ', absorbed pairs (any step) ' + pairs.filter((o) => o.kind === 'absorbed').length +
+          ', annealed ln(K/2) ' + ann.v.toFixed(4));
+        ok(L.kind === 'value' || L.kind === 'absorbed' || (L.kind === 'not-evaluated' && L.t0 >= 1 && L.t0 <= 2), 'K = ' + K + ': lambda-hat kind ' + L.kind);
+        if (L.kind === 'value' || L.kind === 'absorbed')
+          ok([L.v, L.lo, L.hi, L.se].every(Number.isFinite) && L.lo <= L.hi && L.se >= 0 && L.method === 'network-bootstrap' && typeof L.absorbed_frac === 'number', 'K = ' + K + ': interval ' + JSON.stringify([L.lo, L.hi, L.se, L.method]));
+        if (K === 3) ok((L.kind === 'value' || L.kind === 'absorbed') && L.v > 0.2, 'K = 3: lambda-hat ' + L.v);
+        if (K === 2) ok((L.kind === 'value' || L.kind === 'absorbed') && Math.abs(L.v) < 0.15, 'K = 2: lambda-hat ' + L.v);
+        if (K === 1) ok((L.kind === 'value' || L.kind === 'absorbed') && L.v < 0, 'K = 1: lambda-hat ' + L.v);
+      }
+    }],
+    ['12 H-null: alpha_DFA = 1.00 +- 0.15 over box sizes 10-1000 on 2^14 steps', function (ok, note) {
+      const th = C.hNullThetas(), want = [1, 5.62, 31.6, 178, 1000];
+      ok(th.length === 5 && th.every((t, i) => Math.abs(t / want[i] - 1) < 0.005), 'theta_i ' + JSON.stringify(th));
+      const x = C.hNull(P.h_null.v.n, CD.rng(seedFor('cd-test-12', 0))), a = C.dfa(x), w = C.welchSpectrum(x);
+      note('alpha_DFA ' + (a.kind === 'value' ? a.v.toFixed(4) + ' [' + a.lo.toFixed(4) + ', ' + a.hi.toFixed(4) + '] se ' + a.se.toFixed(4) + ' over ' + a.n + ' sizes ' + JSON.stringify(a.sizes) : a.kind));
+      note('spectrum slope (recorded, not asserted) ' + (w.kind === 'value' ? w.v.toFixed(4) + ' [' + w.lo.toFixed(4) + ', ' + w.hi.toFixed(4) + '] over ' + w.n + ' frequencies, segment ' + w.seg : w.kind));
+      ok(x.length === 16384, 'series length ' + x.length);
+      ok(a.kind === 'value' && Math.abs(a.v - 1) <= 0.15, 'alpha_DFA ' + a.v);
+      ok(a.kind === 'value' && a.method === 'ols-se' && a.lo < a.v && a.v < a.hi, 'alpha_DFA carries its OLS interval');
+    }],
+    ['13a totality (P2b): the time-series, RBN and 1/f estimators on inputs of length 0, 1 and 5', function (ok) {
+      const ser = [[], [1], [1, 2, 3, 4, 5]], rng = CD.rng(seedFor('cd-test-13b', 0)), outs = [];
+      ser.forEach((x, i) => {
+        const f = Float64Array.from(x);
+        for (const nm of ['variance', 'ac1', 'skewness', 'kendall', 'detrend', 'welchSpectrum', 'dfa']) outs.push([nm, i, C[nm](f)]);
+        outs.push(['ewsTrends', i, C.ewsTrends(f, rng)]);
+        for (const w of ['fold', 'pitchfork', 'ou']) outs.push(['modelC ' + w, i, C.modelC(w, { n_steps: x.length }, rng)]);
+      });
+      const ens = rbn(2);
+      [0, 1, 5].forEach((k, i) => outs.push(['rbnLambda', i, C.rbnLambda(ens.slice(0, k))]));
+      for (const [nm, i, o] of outs) {
+        ok(o && UNION.has(o.kind), nm + '(n=' + ser[i].length + ') kind ' + (o && o.kind));
+        if (o && o.kind === 'not-evaluated') ok(typeof o.why === 'string' && o.why.length > 0, nm + ' why');
+        if (o && o.kind === 'table') for (const r of o.rows) ok(UNION.has(r.tau.kind) && UNION.has(r.p.kind), nm + ' row ' + r.model);
+        const undefinedAt = i === 0 ? !nm.startsWith('modelC') : i === 1 && ['variance', 'ac1', 'skewness', 'kendall', 'welchSpectrum', 'dfa'].includes(nm);
+        if (undefinedAt) ok(o.kind === 'not-evaluated', nm + '(n=' + ser[i].length + ') should be not-evaluated, got ' + o.kind);
+      }
+      const five = Float64Array.from([1, 2, 3, 4, 5]), v = C.variance(five), r = C.ac1(five), t = C.kendall(five);
+      ok(v.kind === 'value' && v.v === 2.5, 'variance of [1..5] = 2.5, got ' + JSON.stringify(v.v));
+      ok(r.kind === 'value' && Math.abs(r.v - 0.4) < 1e-12, 'lag-1 autocorrelation of [1..5] = 0.4, got ' + JSON.stringify(r.v));
+      ok(t.kind === 'value' && t.v === 1, 'tau_K of [1..5] = 1, got ' + JSON.stringify(t.v));
+      ok(C.ac1(new Float64Array(10).fill(3)).kind === 'not-evaluated', 'AC1 of a constant series is not-evaluated');
+      [1, 2, 3, 4].forEach((K) => ok(C.rbnAnnealed(K).kind === 'value', 'annealed K = ' + K));
     }]
   ];
 }

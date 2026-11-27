@@ -16,8 +16,8 @@
  *   table          {rows:[{model, loglik, params, R, p}]}
  *   event          {S, D}                                               an avalanche that ended
  *   censored       {size_ge}                                            an avalanche cut off at the boundary
- *   tipped         {t, x_le}
- *   absorbed       {t, H:[]}
+ *   tipped         {t, x_le}                                            a fold series that reached X_ABS (the series rides along)
+ *   absorbed       {t, H:[]}  or  {t, v, lo, hi, se}                    an RBN pair that died; lambda-hat truncated at t0
  *   edge           {param, at}                                          a profile maximum on a grid edge
  *   not-evaluated  {why}
  *   not-applicable {}
@@ -92,7 +92,21 @@ var PARAMS = {
   height_bin: { v: 2, why: 'F7 on a sandpile height field: h >= 2 maps to 1' },
   surrogates: { v: 200, why: 'AR(1) surrogates per Kendall trend (Dakos et al. 2012)' },
   WITNESS_STRIDE: { v: 10, why: 'indicators evaluated every 10 steps: neighbouring windows share >= 99.8 % of their points' },
-  detrend_trunc: { v: 4, why: 'the Gaussian detrending kernel is cut at 4 bandwidths (omitted weight e^-8 of the peak)' }
+  detrend_trunc: { v: 4, why: 'the Gaussian detrending kernel is cut at 4 bandwidths (omitted weight e^-8 of the peak)' },
+  /* --- model C: time series toward a transition (family 3) */
+  modelC: {
+    v: { dt: 0.01, s: 0.05, n_steps: 2e4, rate: 0.006,
+      fold: { mu0: 1, mu_end: -0.2, x0: 1 }, pitchfork: { mu0: -1, mu_end: 0.2, x0: 0 }, ou: { s0: 0.05, s1: 0.2, x0: 0 } },
+    why: 'Euler-Maruyama at dt = 0.01 for 2 10^4 steps (200 time units); |dmu/dt| = 0.006 carries the fold from 1.0 to -0.2 and the pitchfork from -1.0 to +0.2 in exactly the run; the OU null drifts its noise 0.05 -> 0.20 at fixed mu'
+  },
+  held_ramp: { v: { mu_end: 0.5 }, why: 'the held ramp: the fold ramp at the same rate from 1.0 down to 0.5, then mu held at 0.5 for the rest of the run (the well at sqrt(0.5) is the known answer)' },
+  ews: { v: { bandwidth_frac: 0.1, window_frac: 0.5 }, why: 'Dakos et al. 2012: Gaussian-kernel detrending with bandwidth 10 % of the series, rolling window 50 % of the series' },
+  /* --- model H: RBN and the 1/f readouts (family 8) */
+  rbn: { v: { N: 256, p: 0.5, networks: 20, pairs: 10, steps: 50, fit_steps: 10, activity_steps: 16384 }, why: 'family 8: N = 256 nodes, bias 1/2; 20 quenched networks x 10 one-bit perturbations followed 50 steps; lambda-hat fitted over steps 1-10; 2^14 steps of summed activity for the spectrum and DFA' },
+  RBN_BOOT: { v: { resamples: 2000, seed: 'cd-rbn-boot' }, why: 'the lambda-hat interval: 2000 resamples of the 20 networks with replacement, from this declared seed (salt for seedFor)' },
+  welch: { v: { segments: 8, f_lo: 1 / 1024, f_hi: 1 / 8 }, why: 'Welch 1967: 8 non-overlapping Hann-windowed segments, each the largest power of two that fits 8 times; the slope is fitted over f in [1/1024, 1/8] cycles per step (about two decades at 2^14 steps)' },
+  dfa: { v: { s_min: 10, s_max: 1000, sizes: 20 }, why: 'DFA-1 (Peng et al. 1994) over 20 log-spaced box sizes 10...1000' },
+  h_null: { v: { log10_theta: [0, 3], count: 5, n: 16384 }, why: 'the H-null (van der Ziel 1950): five unit-variance AR(1) processes with theta_i log-spaced over 10^0...10^3 (1, 5.62, 31.6, 178, 1000), summed, 2^14 steps' }
 };
 
 /* The capstone's classification cuts (rules of the game on typed outputs, not estimator validity; §1.9). */
@@ -576,6 +590,360 @@ function bartlettVarR1(b, sigma, n) {
   return { kind: 'value', v: v, lo: v, hi: v, se: 0, method: 'exact', n: n };
 }
 
+/* ================================================================ shared numerics (P2b) */
+
+function exact(v, n) { return { kind: 'value', v: v, lo: v, hi: v, se: 0, method: 'exact', n: n }; }
+/* Iterative radix-2 FFT in place on (re, im), length a power of two; inverse when inv. */
+function fft(re, im, inv) {
+  var n = re.length, i, j = 0, len, k;
+  for (i = 1; i < n; i++) {
+    var bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { var tr = re[i]; re[i] = re[j]; re[j] = tr; var ti = im[i]; im[i] = im[j]; im[j] = ti; }
+  }
+  for (len = 2; len <= n; len <<= 1) {
+    var ang = 2 * Math.PI / len * (inv ? 1 : -1), wr = Math.cos(ang), wi = Math.sin(ang), half = len >> 1;
+    for (i = 0; i < n; i += len) {
+      var cr = 1, ci = 0;
+      for (k = 0; k < half; k++) {
+        var a = i + k, b = a + half, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+        var nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+  if (inv) for (i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+function pow2AtLeast(n) { var L = 1; while (L < n) L <<= 1; return L; }
+/* Ordinary least squares slope with its se, sqrt(RSS / (m - 2) / Sxx): defined from three points with a non-constant regressor. */
+function olsSlope(xs, ys) {
+  var m = xs.length, mx = meanOf(xs), my = meanOf(ys), sxx = 0, sxy = 0, i;
+  for (i = 0; i < m; i++) { sxx += (xs[i] - mx) * (xs[i] - mx); sxy += (xs[i] - mx) * (ys[i] - my); }
+  var b = sxy / sxx, a = my - b * mx, rss = 0;
+  for (i = 0; i < m; i++) { var e = ys[i] - a - b * xs[i]; rss += e * e; }
+  return { slope: b, intercept: a, se: Math.sqrt(rss / (m - 2) / sxx) };
+}
+function olsValue(xs, ys, method, extra) {
+  if (xs.length < 3) return notEval('fewer than three points: the OLS se of a slope is undefined');
+  var F = olsSlope(xs, ys), z = PARAMS.z95.v;
+  return Object.assign({ kind: 'value', v: F.slope, lo: F.slope - z * F.se, hi: F.slope + z * F.se, se: F.se, method: method, n: xs.length, intercept: F.intercept }, extra || {});
+}
+
+/* ================================================================ model C: time series toward a transition (family 3) */
+
+/* The control schedule, piecewise by definition: mu(t) = mu0 + dmu t while the ramp runs (t < t_end), mu_end after it. */
+function schedule(mu0, muEnd, rate) {
+  var dmu = muEnd < mu0 ? -rate : rate, tEnd = (muEnd - mu0) / dmu;
+  return function (t) { return t < tEnd ? mu0 + dmu * t : muEnd; };
+}
+/* modelC(which, opts, rng): which = 'fold' | 'pitchfork' | 'ou'. opts may set s, n_steps and mu_end (the held ramp).
+ * fold:      dx = (mu - x^2) dt + s dW. Its domain is x > X_ABS: the first step that reaches x <= X_ABS ends the series with
+ *            {kind:'tipped', t, x_le: X_ABS} (the series before it rides along as x, y); a run whose ramp ends first is a curve.
+ * pitchfork: dx = (mu x - x^3) dt + s dW, bounded, a curve.
+ * ou:        dx = -x dt + s(t) dW, s(t) linear s0 -> s1 over the run, a curve.
+ * A curve is {kind:'curve', x: times, y: states, mu: control values, lo:[], hi:[]}. */
+function modelC(which, opts, rng) {
+  var M = PARAMS.modelC.v, o = opts || {}, dt = M.dt, n = o.n_steps === undefined ? M.n_steps : o.n_steps, sq = Math.sqrt(dt);
+  var cfg = M[which], s = o.s === undefined ? M.s : o.s, XABS = BOUNDS.X_ABS.v;
+  var mu = which === 'ou' ? function () { return 0; } : schedule(cfg.mu0, o.mu_end === undefined ? cfg.mu_end : o.mu_end, M.rate);
+  var sAt = which === 'ou' ? function (k) { return cfg.s0 + (cfg.s1 - cfg.s0) * (n > 1 ? k / (n - 1) : 0); } : function () { return s; };
+  var drift = which === 'fold' ? function (x, m) { return m - x * x; } : which === 'pitchfork' ? function (x, m) { return m * x - x * x * x; } : function (x) { return -x; };
+  var ts = [], xs = [], ms = [], x = cfg.x0, k;
+  for (k = 0; k < n; k++) {
+    var t = k * dt, m = mu(t);
+    if (which === 'fold' && x <= XABS) return { kind: 'tipped', t: t, x_le: XABS, mu: m, x: ts, y: xs, mus: ms };
+    ts.push(t); xs.push(x); ms.push(m);
+    x = x + drift(x, m) * dt + sAt(k) * sq * gauss(rng);
+  }
+  return { kind: 'curve', x: ts, y: xs, mu: ms, lo: [], hi: [] };
+}
+
+/* Window moments of a series (two-pass: exact for a constant series). */
+function moments(x) {
+  var n = x.length, m = meanOf(x), s2 = 0, s3 = 0, c1 = 0, i;
+  for (i = 0; i < n; i++) { var d = x[i] - m; s2 += d * d; s3 += d * d * d; if (i + 1 < n) c1 += d * (x[i + 1] - m); }
+  return { n: n, m: m, s2: s2, s3: s3, c1: c1 };
+}
+/* Sample variance (n - 1 denominator). */
+function variance(x) {
+  if (x.length < 2) return notEval('a variance of fewer than two points is undefined');
+  return exact(moments(x).s2 / (x.length - 1), x.length);
+}
+/* Lag-1 autocorrelation, biased form sum (x_t - xbar)(x_{t+1} - xbar) / sum (x_t - xbar)^2. */
+function ac1(x) {
+  if (x.length < 2) return notEval('a lag-1 autocorrelation needs at least two points');
+  var M = moments(x);
+  return M.s2 > 0 ? exact(M.c1 / M.s2, x.length) : notEval('the series is constant');
+}
+/* Skewness m3 / m2^(3/2) with biased central moments. */
+function skewness(x) {
+  if (x.length < 2) return notEval('a skewness of fewer than two points is undefined');
+  var M = moments(x), n = x.length;
+  return M.s2 > 0 ? exact((M.s3 / n) / Math.pow(M.s2 / n, 1.5), n) : notEval('the series is constant');
+}
+
+/* Kendall tau_a of a sequence against (strictly increasing) time: (C - D) / P, D = the inversions counted by merge sort,
+ * T = tied pairs from the sorted runs, C = P - D - T; with no ties it is 1 - 4 inv / (m(m - 1)). */
+function kendallCore(y) {
+  var m = y.length, a = Float64Array.from(y), b = new Float64Array(m), inv = 0, w, i;
+  for (w = 1; w < m; w <<= 1) {
+    for (i = 0; i < m; i += 2 * w) {
+      var mid = Math.min(i + w, m), end = Math.min(i + 2 * w, m), p = i, q = mid, o = i;
+      while (p < mid && q < end) { if (a[q] < a[p]) { inv += mid - p; b[o++] = a[q++]; } else b[o++] = a[p++]; }
+      while (p < mid) b[o++] = a[p++];
+      while (q < end) b[o++] = a[q++];
+    }
+    var t = a; a = b; b = t;
+  }
+  var ties = 0, run = 1;
+  for (i = 1; i <= m; i++) { if (i < m && a[i] === a[i - 1]) run++; else { ties += run * (run - 1) / 2; run = 1; } }
+  var P = m * (m - 1) / 2;
+  return (P - inv - ties - inv) / P;
+}
+function kendall(y) {
+  if (y.length < 2) return notEval('a rank trend needs at least two points');
+  return exact(kendallCore(y), y.length);
+}
+
+/* Nadaraya-Watson Gaussian smoothing, bandwidth h = bandwidth_frac n steps, kernel cut at R = floor(detrend_trunc h):
+ * trend_t = sum_d K(d) x_{t+d} / sum_d K(d) over the d that stay inside the series. Both sums are one circular convolution of
+ * length L = 2^ceil(log2(n + 2R)) >= n + 8 h, so nothing wraps: (x + i 1) * K, K real and even, so its transform is real. */
+function detrend(x) {
+  var n = x.length;
+  if (n === 0) return notEval('an empty series has no trend');
+  var h = PARAMS.ews.v.bandwidth_frac * n, R = Math.floor(PARAMS.detrend_trunc.v * h), L = pow2AtLeast(n + 2 * R), i;
+  var re = new Float64Array(L), im = new Float64Array(L), kr = new Float64Array(L), ki = new Float64Array(L);
+  for (i = 0; i < n; i++) { re[i] = x[i]; im[i] = 1; }
+  for (var d = -R; d <= R; d++) kr[(d + L) % L] = Math.exp(-d * d / (2 * h * h));
+  fft(re, im, false); fft(kr, ki, false);
+  for (i = 0; i < L; i++) { re[i] *= kr[i]; im[i] *= kr[i]; }
+  fft(re, im, true);
+  var trend = new Float64Array(n), resid = new Float64Array(n);
+  for (i = 0; i < n; i++) { trend[i] = re[i] / im[i]; resid[i] = x[i] - trend[i]; }
+  return { kind: 'curve', x: Array.from({ length: n }, function (_, j) { return j; }), y: trend, resid: resid, lo: [], hi: [], bandwidth: h, trunc: R };
+}
+
+/* Rolling indicators on the declared stride by cumulative sums (O(n)): windows of w = floor(window_frac n) points starting at
+ * 0, stride, 2 stride, ... <= n - w, each stamped at its last index. The sums are taken about the series mean (a shift). A
+ * point exists only where its window's variance is positive (a constant window has no AC1 or skewness): a typed list. */
+function rolling(x) {
+  var n = x.length, w = Math.floor(PARAMS.ews.v.window_frac * n), st = PARAMS.WITNESS_STRIDE.v, out = { ar1: [], variance: [], skewness: [], t: [], w: w, stride: st };
+  if (w < 2) return out;
+  var c = meanOf(x), S1 = new Float64Array(n + 1), S2 = new Float64Array(n + 1), S3 = new Float64Array(n + 1), P = new Float64Array(n), i;
+  for (i = 0; i < n; i++) { var y = x[i] - c; S1[i + 1] = S1[i] + y; S2[i + 1] = S2[i] + y * y; S3[i + 1] = S3[i] + y * y * y; }
+  for (i = 0; i + 1 < n; i++) P[i + 1] = P[i] + (x[i] - c) * (x[i + 1] - c);
+  for (i = 0; i + w <= n; i += st) {
+    var e = i + w, s1 = S1[e] - S1[i], s2 = S2[e] - S2[i], s3 = S3[e] - S3[i], p = P[e - 1] - P[i], m = s1 / w;
+    var den = s2 - w * m * m;
+    if (!(den > 0)) continue;
+    var first = x[i] - c, last = x[e - 1] - c, num = p - m * (s1 - last) - m * (s1 - first) + (w - 1) * m * m;
+    var m2 = den / w, m3 = s3 / w - 3 * m * s2 / w + 2 * m * m * m;
+    out.t.push(e - 1); out.ar1.push(num / den); out.variance.push(den / (w - 1)); out.skewness.push(m3 / Math.pow(m2, 1.5));
+  }
+  return out;
+}
+var INDICATORS = ['ar1', 'variance', 'skewness'];
+function trendsOf(x) { var r = rolling(x); return INDICATORS.map(function (k) { return r[k].length >= 2 ? kendallCore(r[k]) : null; }); }
+/* Family 3 / F3: detrend; rolling AR(1), variance and skewness; Kendall tau_K of each against time; its one-sided p from
+ * PARAMS.surrogates AR(1) surrogates fitted to the detrended series (Dakos et al. 2012: p = the fraction of surrogates whose
+ * tau_K is at least the observed one). Surrogates are drawn stationary (y_0 ~ N(0, v), innovations v(1 - phi^2)) and are not
+ * re-detrended. A table: one row per indicator, {model, tau, p}; tau and p are union values. */
+function ewsTrends(x, rng) {
+  var D = detrend(x);
+  if (D.kind !== 'curve') return D;
+  var r = D.resid, R = rolling(r), N = PARAMS.surrogates.v, n = r.length;
+  var obs = INDICATORS.map(function (k) { return kendall(R[k]); });
+  var phi = ac1(r), v = variance(r), counts = [0, 0, 0], defined = [0, 0, 0], mean = meanOf(r);
+  var canSurrogate = phi.kind === 'value' && v.kind === 'value';
+  if (canSurrogate) {
+    var buf = new Float64Array(n), innov = Math.sqrt(v.v * (1 - phi.v * phi.v)), sd0 = Math.sqrt(v.v);
+    for (var j = 0; j < N; j++) {
+      var y = sd0 * gauss(rng);
+      for (var t = 0; t < n; t++) { buf[t] = mean + y; y = phi.v * y + innov * gauss(rng); }
+      var ts = trendsOf(buf);
+      for (var q = 0; q < 3; q++) if (ts[q] !== null && obs[q].kind === 'value') { defined[q]++; if (ts[q] >= obs[q].v) counts[q]++; }
+    }
+  }
+  var rows = INDICATORS.map(function (k, q) {
+    var p = !canSurrogate ? (phi.kind !== 'value' ? phi : v)
+      : obs[q].kind !== 'value' ? obs[q]
+      : defined[q] === 0 ? notEval('no surrogate gave a defined trend')
+      : { kind: 'value', v: counts[q] / defined[q], lo: counts[q] / defined[q], hi: counts[q] / defined[q], se: Math.sqrt(counts[q] * (defined[q] - counts[q]) / defined[q]) / defined[q], method: 'ar1-surrogate-p', n: defined[q] };
+    return { model: k, tau: obs[q], p: p, curve: { kind: 'curve', x: R.t, y: R[k], lo: [], hi: [] } };
+  });
+  return { kind: 'table', rows: rows, w: R.w, stride: R.stride, ar1_fit: phi, var_fit: v, bandwidth: D.bandwidth };
+}
+
+/* ================================================================ model H: random Boolean network (family 8) */
+
+/* A quenched RBN: every one of the N K input slots drawn uniformly from the N nodes (so out-degree ~ Binomial(NK, 1/N)), every
+ * truth-table entry 1 with probability p. */
+function rbnNetwork(K, rng) {
+  var R = PARAMS.rbn.v, N = R.N, T = 1 << K, inputs = new Int32Array(N * K), table = new Uint8Array(N * T), i;
+  for (i = 0; i < N * K; i++) inputs[i] = Math.floor(rng() * N);
+  for (i = 0; i < N * T; i++) table[i] = rng() < R.p ? 1 : 0;
+  return { K: K, N: N, inputs: inputs, table: table };
+}
+function rbnStep(net, s, out) {
+  var K = net.K, T = 1 << K;
+  for (var i = 0; i < net.N; i++) {
+    var idx = 0;
+    for (var k = 0; k < K; k++) idx = (idx << 1) | s[net.inputs[i * K + k]];
+    out[i] = net.table[i * T + idx];
+  }
+  return out;
+}
+function randomState(N, rng) { var s = new Uint8Array(N); for (var i = 0; i < N; i++) s[i] = rng() < 0.5 ? 1 : 0; return s; }
+/* One perturbed pair: a random state and its copy with one bit flipped, updated together. Two equal states stay equal, so a
+ * Hamming distance that reaches 0 at step t_abs is the declared value {kind:'absorbed', t: t_abs, H: [H_0 ... H_{t_abs - 1}]};
+ * otherwise {kind:'curve', H: [H_0 ... H_steps]}. Every H listed is >= 1. */
+function rbnPair(net, rng) {
+  var N = net.N, steps = PARAMS.rbn.v.steps, a = randomState(N, rng), b = Uint8Array.from(a), a2 = new Uint8Array(N), b2 = new Uint8Array(N);
+  b[Math.floor(rng() * N)] ^= 1;
+  var H = [1];
+  for (var t = 1; t <= steps; t++) {
+    rbnStep(net, a, a2); rbnStep(net, b, b2);
+    var tmp = a; a = a2; a2 = tmp; tmp = b; b = b2; b2 = tmp;
+    var h = 0; for (var i = 0; i < N; i++) h += a[i] ^ b[i];
+    if (h === 0) return { kind: 'absorbed', t: t, H: H };
+    H.push(h);
+  }
+  return { kind: 'curve', x: H.map(function (_, j) { return j; }), y: H, H: H, lo: [], hi: [] };
+}
+/* The ensemble: networks x pairs (an array of networks, each an array of pair outputs). */
+function rbnEnsemble(K, rng) {
+  var R = PARAMS.rbn.v, out = [];
+  for (var g = 0; g < R.networks; g++) { var net = rbnNetwork(K, rng), pairs = []; for (var j = 0; j < R.pairs; j++) pairs.push(rbnPair(net, rng)); out.push(pairs); }
+  return out;
+}
+/* A pair's true distance at step t: its listed H_t, or 0 from t_abs on. */
+function pairH(o, t) { return t < o.H.length ? o.H[t] : 0; }
+/* The pooled all-pairs estimator on a multiset of networks (per-network sums at t = 0..fit_steps): mean_t = total H_t / pairs;
+ * t0 = the first t <= fit_steps with mean_t = 0 exactly (integer sums); the slope of ln mean_t by OLS over t = 1 .. t0 - 1 (or
+ * 1 .. fit_steps). Fewer than two points is undefined (null). */
+function pooledSlope(sums, counts, pick) {
+  var T = PARAMS.rbn.v.fit_steps, xs = [], ys = [], tot = 0, i, t, t0 = 0;
+  for (i = 0; i < pick.length; i++) tot += counts[pick[i]];
+  for (t = 1; t <= T; t++) {
+    var s = 0; for (i = 0; i < pick.length; i++) s += sums[pick[i]][t];
+    if (s === 0) { t0 = t; break; }
+    xs.push(t); ys.push(Math.log(s / tot));
+  }
+  if (xs.length < 2) return { t0: t0, slope: null };
+  var mx = meanOf(xs), my = meanOf(ys), sxx = 0, sxy = 0;
+  for (i = 0; i < xs.length; i++) { sxx += (xs[i] - mx) * (xs[i] - mx); sxy += (xs[i] - mx) * (ys[i] - my); }
+  return { t0: t0, slope: sxy / sxx };
+}
+/* lambda-hat with its interval by a bootstrap over networks of the same pooled estimator (PARAMS.RBN_BOOT, declared seed):
+ * se = sd of the resampled slopes, lo/hi their 2.5/97.5 % ranks. Truncated at t0 it is {kind:'absorbed', t: t0, v, lo, hi, se};
+ * always reported with the absorbed fraction at step fit_steps. */
+function rbnLambda(ens) {
+  if (ens.length === 0) return notEval('no networks: the all-pairs mean is undefined');
+  var T = PARAMS.rbn.v.fit_steps, sums = [], counts = [], absorbed = 0, pairs = 0, g, t;
+  for (g = 0; g < ens.length; g++) {
+    var row = new Float64Array(T + 1);
+    ens[g].forEach(function (o) { for (var u = 0; u <= T; u++) row[u] += pairH(o, u); if (o.kind === 'absorbed' && o.t <= T) absorbed++; });
+    sums.push(row); counts.push(ens[g].length); pairs += ens[g].length;
+  }
+  var all = ens.map(function (_, j) { return j; }), full = pooledSlope(sums, counts, all), frac = absorbed / pairs;
+  if (full.slope === null) return Object.assign(notEval('fewer than two points before the all-pairs mean reaches 0'), { t0: full.t0, absorbed_frac: frac });
+  var B = PARAMS.RBN_BOOT.v, rng = CC.core.mulberry32(CC.core.seedFor(B.seed, ens.length)), list = [], pick = new Array(ens.length);
+  for (var r = 0; r < B.resamples; r++) {
+    for (g = 0; g < ens.length; g++) pick[g] = Math.floor(rng() * ens.length);
+    var e = pooledSlope(sums, counts, pick);
+    if (e.slope !== null) list.push(e.slope);
+  }
+  if (list.length === 0) return Object.assign(notEval('no resample of the networks gave a defined slope'), { t0: full.t0, absorbed_frac: frac });
+  list.sort(function (p, q) { return p - q; });
+  var m = meanOf(list), ss = 0; for (t = 0; t < list.length; t++) ss += (list[t] - m) * (list[t] - m);
+  var se = list.length > 1 ? Math.sqrt(ss / (list.length - 1)) : 0, al = (1 - PARAMS.ci_level.v) / 2;
+  var out = { v: full.slope, lo: rank(list, al), hi: rank(list, 1 - al), se: se, method: 'network-bootstrap', n: pairs, networks: ens.length,
+    B: B.resamples, n_undefined: B.resamples - list.length, absorbed_frac: frac };
+  return full.t0 ? Object.assign({ kind: 'absorbed', t: full.t0 }, out) : Object.assign({ kind: 'value' }, out);
+}
+/* The annealed Lyapunov exponent ln(2 K p (1 - p)) (Derrida and Pomeau 1986; Luque and Sole 2000); zero at K = 2, p = 1/2. */
+function rbnAnnealed(K) { var p = PARAMS.rbn.v.p; return exact(Math.log(2 * K * p * (1 - p)), 1); }
+/* The one-step law: E[H_1] = K/2 and Var(H_1) = K/2 (d ~ Binomial(NK, 1/N), H_1 | d ~ Binomial(d, 1/2)). */
+function rbnOneStep(K) { return Object.assign(exact(K / 2, 1), { variance: K / 2 }); }
+/* Summed activity sum_i s_i(t) of one network from a random state, n steps. */
+function rbnActivity(net, n, rng) {
+  var s = randomState(net.N, rng), s2 = new Uint8Array(net.N), out = new Float64Array(n);
+  for (var t = 0; t < n; t++) { rbnStep(net, s, s2); var tmp = s; s = s2; s2 = tmp; var a = 0; for (var i = 0; i < net.N; i++) a += s[i]; out[t] = a; }
+  return out;
+}
+
+/* ================================================================ 1/f readouts: Welch spectrum, DFA, the H-null */
+
+/* Welch (1967): `segments` non-overlapping segments of the largest power-of-two length that fits, each mean-removed and Hann-
+ * windowed; the averaged periodogram at f_k = k / seg. The slope of log10 P against log10 f by OLS over the declared band, on
+ * the frequencies whose averaged power is positive (a typed list: nothing is logged at zero). */
+function welchSpectrum(x) {
+  var W = PARAMS.welch.v, seg = 1;
+  while (seg * 2 * W.segments <= x.length) seg *= 2;
+  if (seg * W.segments > x.length || seg < 2) return notEval('the series is shorter than ' + (2 * W.segments) + ' points: no Welch segment');
+  var win = new Float64Array(seg), U = 0, j, k, P = new Float64Array(seg / 2 + 1);
+  for (j = 0; j < seg; j++) { win[j] = 0.5 * (1 - Math.cos(2 * Math.PI * j / seg)); U += win[j] * win[j]; }
+  for (var g = 0; g < W.segments; g++) {
+    var re = new Float64Array(seg), im = new Float64Array(seg), m = 0;
+    for (j = 0; j < seg; j++) m += x[g * seg + j];
+    m /= seg;
+    for (j = 0; j < seg; j++) re[j] = (x[g * seg + j] - m) * win[j];
+    fft(re, im, false);
+    for (k = 0; k <= seg / 2; k++) P[k] += (re[k] * re[k] + im[k] * im[k]) / (U * W.segments);
+  }
+  var lf = [], lp = [], f = [], zero = 0;
+  for (k = 1; k <= seg / 2; k++) {
+    var fk = k / seg;
+    if (fk < W.f_lo || fk > W.f_hi) continue;
+    if (P[k] > 0) { lf.push(Math.log10(fk)); lp.push(Math.log10(P[k])); f.push(fk); } else zero++;
+  }
+  return olsValue(lf, lp, 'ols-se', { seg: seg, band: [W.f_lo, W.f_hi], n_zero: zero, spectrum: { kind: 'curve', x: f, y: lp.map(function (v) { return Math.pow(10, v); }), lo: [], hi: [] } });
+}
+/* DFA-1 (Peng et al. 1994): profile Y_k = sum_{j <= k}(x_j - xbar); for each box size s, floor(n/s) forward boxes, a least-
+ * squares line in each, F(s) = sqrt(mean squared residual). alpha_DFA = the OLS slope of log10 F on log10 s over the declared
+ * sizes that fit the series (s <= n) and have F > 0 (a typed list), with its OLS se. */
+function dfaSizes() {
+  var D = PARAMS.dfa.v, a = Math.log10(D.s_min), b = Math.log10(D.s_max), out = [];
+  for (var i = 0; i < D.sizes; i++) { var s = Math.round(Math.pow(10, a + (b - a) * i / (D.sizes - 1))); if (out.indexOf(s) < 0) out.push(s); }
+  return out;
+}
+function dfa(x) {
+  var n = x.length;
+  if (n === 0) return notEval('an empty series has no profile');
+  var m = meanOf(x), Y = new Float64Array(n), c = 0, i;
+  for (i = 0; i < n; i++) { c += x[i] - m; Y[i] = c; }
+  var ls = [], lF = [], sizes = [];
+  dfaSizes().forEach(function (s) {
+    var nb = Math.floor(n / s);
+    if (nb < 1) return;
+    var jm = (s - 1) / 2, sjj = s * (s * s - 1) / 12, rss = 0;
+    for (var b = 0; b < nb; b++) {
+      var o = b * s, my = 0, j;
+      for (j = 0; j < s; j++) my += Y[o + j];
+      my /= s;
+      var syy = 0, sjy = 0;
+      for (j = 0; j < s; j++) { var d = Y[o + j] - my; syy += d * d; sjy += (j - jm) * d; }
+      rss += syy - sjy * sjy / sjj;
+    }
+    var F2 = rss / (nb * s);
+    if (F2 > 0) { ls.push(Math.log10(s)); lF.push(0.5 * Math.log10(F2)); sizes.push(s); }
+  });
+  return olsValue(ls, lF, 'ols-se', { sizes: sizes });
+}
+/* The H-null (van der Ziel 1950): theta_i log-spaced (deterministic), phi_i = e^{-1/theta_i}, each a unit-variance stationary
+ * AR(1) (y_0 ~ N(0, 1), innovations 1 - phi^2), summed. */
+function hNullThetas() { var H = PARAMS.h_null.v, a = H.log10_theta[0], b = H.log10_theta[1], out = []; for (var i = 0; i < H.count; i++) out.push(Math.pow(10, a + (b - a) * i / (H.count - 1))); return out; }
+function hNull(n, rng) {
+  var th = hNullThetas(), phi = th.map(function (t) { return Math.exp(-1 / t); }), y = phi.map(function () { return gauss(rng); }), out = new Float64Array(n);
+  for (var t = 0; t < n; t++) {
+    var s = 0;
+    for (var i = 0; i < phi.length; i++) { s += y[i]; y[i] = phi[i] * y[i] + Math.sqrt(1 - phi[i] * phi[i]) * gauss(rng); }
+    out[t] = s;
+  }
+  return out;
+}
+
 /* ================================================================ export */
 
 var CD = {
@@ -588,7 +956,10 @@ CD.core = {
   gwOffspring: gwOffspring, gwAvalanche: gwAvalanche, gwSample: gwSample, censoredLabel: censoredLabel,
   lognormalSample: lognormalSample, logHist: logHist,
   fitPowerLaw: fitPowerLaw, fitLognormal: fitLognormal, fitGeometric: fitGeometric, fitAvalanches: fitAvalanches,
-  activity: activity, subsample: subsample, naive: naive, mr: mr, blockLength: blockLength, bartlettVarR1: bartlettVarR1
+  activity: activity, subsample: subsample, naive: naive, mr: mr, blockLength: blockLength, bartlettVarR1: bartlettVarR1,
+  modelC: modelC, variance: variance, ac1: ac1, skewness: skewness, kendall: kendall, detrend: detrend, rolling: rolling, ewsTrends: ewsTrends,
+  rbnNetwork: rbnNetwork, rbnPair: rbnPair, rbnEnsemble: rbnEnsemble, rbnLambda: rbnLambda, rbnAnnealed: rbnAnnealed, rbnOneStep: rbnOneStep,
+  rbnActivity: rbnActivity, welchSpectrum: welchSpectrum, dfa: dfa, hNull: hNull, hNullThetas: hNullThetas
 };
 return CD;
 });
