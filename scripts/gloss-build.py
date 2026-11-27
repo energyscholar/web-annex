@@ -174,7 +174,9 @@ def check(rel, raw, built, gl, path):
         for k in dict.fromkeys(html.unescape(t) for t in re.findall(r'data-term="([^"]*)"', built)):
             if k in gl["terms"] and B2.search(rb.levels(k, gl["terms"][k])):
                 fails.append(f"FAIL gloss math-in-easy {rel} {k}")
-    txt = text_of(raw)
+    # a cite line quotes a source's title verbatim and the matcher never scans it (gloss_first skips p.cite), so a
+    # possessive in a title is not a spelling to re-phrase (plan 1566 P5b: Schwab et al. 2014, Aitchison et al. 2016)
+    txt = text_of(re.sub(r'<p class="cite">.*?</p>', " ", raw, flags=re.S))
     for f in APOSTROPHE_FORMS:
         if f in txt:
             fails.append(f"FAIL gloss apostrophe {rel} {f}")

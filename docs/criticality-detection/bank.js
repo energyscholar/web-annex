@@ -1,5 +1,5 @@
 /* bank.js: the question bank of the expert criticality-detection page (plan 1566; P5a wrote families 1-4,
- * P5b extends it). Three items per family, each with a tier and a cite that is a footnote id on the page. */
+ * P5b families 5-8 and the meta-rule). Three items per section, each with a tier and a cite that is a footnote id on the page. */
 window.CC_BANKS = window.CC_BANKS || {};
 window.CC_BANKS.cd = {
  "page": "cd",
@@ -9,7 +9,12 @@ window.CC_BANKS.cd = {
   "f1",
   "f2",
   "f3",
-  "f4"
+  "f4",
+  "f5",
+  "f6",
+  "f7",
+  "f8",
+  "meta"
  ],
  "items": [
   {
@@ -203,6 +208,246 @@ window.CC_BANKS.cd = {
    "answer": 0,
    "explain": "0.22 × 128 ≈ 28. The measured share drifts slightly down with L (0.231, 0.220, 0.212), which is why κ reads a little below 1.",
    "cite": "src-31"
+  },
+  {
+   "id": "cd-f5-01",
+   "section": "f5",
+   "tier": "name",
+   "type": "mc",
+   "prompt": "What is the quantity U_L = 1 − ⟨m⁴⟩/(3⟨m²⟩²) called?",
+   "options": [
+    "the Binder cumulant",
+    "the susceptibility",
+    "the order parameter",
+    "the dynamic range"
+   ],
+   "answer": 0,
+   "explain": "The Binder cumulant: it has no dimension, so its curves for different box sizes cross at T_c.",
+   "cite": "src-40"
+  },
+  {
+   "id": "cd-f5-02",
+   "section": "f5",
+   "tier": "concept",
+   "type": "mc",
+   "prompt": "For the Ising chain in one dimension, U_32 lies below U_16 at every T > 0, and the curves meet only as T → 0. What does that say?",
+   "options": [
+    "There is no transition at any T > 0: a crossover is not a transition",
+    "The chain is critical where the curves come closest",
+    "The boxes are too small to show the crossing",
+    "The chain has a first-order transition"
+   ],
+   "answer": 0,
+   "explain": "The correlation length of the chain is finite at every T > 0, so the cumulant falls with L everywhere and the curves never cross.",
+   "cite": "src-40"
+  },
+  {
+   "id": "cd-f5-03",
+   "section": "f5",
+   "tier": "equation",
+   "type": "mc",
+   "prompt": "At T_c the moment ratio is Q = ⟨m²⟩²/⟨m⁴⟩ = 0.856. What is U* = 1 − 1/(3Q)?",
+   "options": [
+    "about 0.61",
+    "about 0.39",
+    "about 0.86",
+    "about 0.67"
+   ],
+   "answer": 0,
+   "explain": "1/(3 × 0.856) ≈ 0.389, so U* ≈ 0.611, the universal crossing value of the square-lattice model on a periodic box.",
+   "cite": "src-41"
+  },
+  {
+   "id": "cd-f6-01",
+   "section": "f6",
+   "tier": "name",
+   "type": "mc",
+   "prompt": "A system swept up and then down in T follows different branches over a range of T. What is that memory called?",
+   "options": [
+    "hysteresis",
+    "flickering",
+    "subsampling",
+    "universality"
+   ],
+   "answer": 0,
+   "explain": "Hysteresis: over the range of bistability the system stays on the branch it came from. It marks a first-order transition.",
+   "cite": "src-45"
+  },
+  {
+   "id": "cd-f6-02",
+   "section": "f6",
+   "tier": "concept",
+   "type": "mc",
+   "prompt": "The first-order Landau model has a finite cusp in χ_eq at T = 11/9, and the mean-field χ grows without limit at T = 1. Both give a response peak. What tells them apart?",
+   "options": [
+    "The loop: swept up and down, the first-order model shows hysteresis and bistability, and the mean-field model does not",
+    "The height of the peak",
+    "The position of the peak",
+    "Whether χ is drawn on a log axis"
+   ],
+   "answer": 0,
+   "explain": "A first-order transition does give a response peak; the loop (A_h = 5/24 against 0) is the discriminator.",
+   "cite": "src-45"
+  },
+  {
+   "id": "cd-f6-03",
+   "section": "f6",
+   "tier": "equation",
+   "type": "mc",
+   "prompt": "In the Kinouchi–Copelli model Δ = 10 log₁₀(r₀.₉/r₀.₁). If the response reaches 90 % of its range at a stimulus rate 400 times the rate at which it reaches 10 %, what is Δ?",
+   "options": [
+    "about 26 dB",
+    "about 40 dB",
+    "about 2.6 dB",
+    "about 400 dB"
+   ],
+   "answer": 0,
+   "explain": "10 × log₁₀(400) = 10 × 2.60 ≈ 26 dB, close to the mean-field maximum of 26.36 dB at σ = 1.",
+   "cite": "src-46"
+  },
+  {
+   "id": "cd-f7-01",
+   "section": "f7",
+   "tier": "name",
+   "type": "mc",
+   "prompt": "An unobserved variable on which every observed unit depends is called what?",
+   "options": [
+    "a latent variable",
+    "an order parameter",
+    "a fixed point",
+    "a null model"
+   ],
+   "answer": 0,
+   "explain": "A latent variable: averaged over a broad spread of it, the mixture gives a Zipf law and a specific-heat peak with nothing tuned.",
+   "cite": "src-51"
+  },
+  {
+   "id": "cd-f7-02",
+   "section": "f7",
+   "tier": "concept",
+   "type": "mc",
+   "prompt": "Sixteen units show a Zipf law over ranks 1 to 100 and a peak of c(T_f) near T_f = 1. If the units come from the latent model, what does that show?",
+   "options": [
+    "Nothing about a critical point: a broad latent variable gives both, with no interaction and nothing tuned",
+    "The units are poised at a critical point",
+    "The units are coupled in pairs",
+    "The recording is subsampled"
+   ],
+   "answer": 0,
+   "explain": "The latent model has no transition at all, yet produces both signatures: it is the null of family 7.",
+   "cite": "src-51"
+  },
+  {
+   "id": "cd-f7-03",
+   "section": "f7",
+   "tier": "equation",
+   "type": "mc",
+   "prompt": "On a rank–frequency plot with slope −1, the most frequent pattern occurs 1200 times. About how often does the pattern of rank 4 occur?",
+   "options": [
+    "about 300",
+    "about 600",
+    "about 75",
+    "about 1196"
+   ],
+   "answer": 0,
+   "explain": "Frequency falls as rank^(−1): 1200/4 = 300.",
+   "cite": "src-48"
+  },
+  {
+   "id": "cd-f8-01",
+   "section": "f8",
+   "tier": "name",
+   "type": "mc",
+   "prompt": "The exponent that measures how fast two nearly identical starts move apart is called what?",
+   "options": [
+    "the Lyapunov exponent",
+    "a critical exponent",
+    "the branching ratio",
+    "the DFA exponent"
+   ],
+   "answer": 0,
+   "explain": "The largest Lyapunov exponent λ: negative when starts converge, positive when they separate, 0 at the edge of chaos.",
+   "cite": "src-58"
+  },
+  {
+   "id": "cd-f8-02",
+   "section": "f8",
+   "tier": "concept",
+   "type": "mc",
+   "prompt": "A recording has a power spectrum with slope near −1 and a DFA exponent near 1. What does that establish?",
+   "options": [
+    "Little: superposed relaxations with spread timescales give the same, with nothing critical",
+    "The system sits at the edge of chaos",
+    "The largest Lyapunov exponent is 0",
+    "The system is self-organised critical"
+   ],
+   "answer": 0,
+   "explain": "1/f is neither necessary nor sufficient: five AR(1) processes with spread timescales give it, and a random Boolean network at its edge does not.",
+   "cite": "src-61"
+  },
+  {
+   "id": "cd-f8-03",
+   "section": "f8",
+   "tier": "equation",
+   "type": "mc",
+   "prompt": "In a random Boolean network with bias p = 1/2 the annealed exponent is λ = ln(2Kp(1 − p)) = ln(K/2). What is λ at K = 4?",
+   "options": [
+    "about 0.69",
+    "0",
+    "about −0.69",
+    "about 1.39"
+   ],
+   "answer": 0,
+   "explain": "ln(4/2) = ln 2 ≈ 0.69: chaotic. λ = 0 at K = 2, the edge.",
+   "cite": "src-55"
+  },
+  {
+   "id": "cd-meta-01",
+   "section": "meta",
+   "tier": "name",
+   "type": "mc",
+   "prompt": "A system carried to its critical point by its own rules, with no knob set, is called what?",
+   "options": [
+    "self-organised critical",
+    "poised by a knob",
+    "first-order",
+    "subsampled"
+   ],
+   "answer": 0,
+   "explain": "Self-organised critical, as the sandpile is. A poised system is tuned or held near its critical point by a knob.",
+   "cite": "src-64"
+  },
+  {
+   "id": "cd-meta-02",
+   "section": "meta",
+   "tier": "concept",
+   "type": "mc",
+   "prompt": "A recording shows a well-fitted power law and a rising lag-one autocorrelation, and nothing else was tested. What is the verdict under the meta-rule?",
+   "options": [
+    "Acquit for now: no null that could produce both without criticality has been named and ruled out",
+    "Convict: two families agree",
+    "Convict: a well-fitted power law is enough",
+    "Acquit: the autocorrelation should fall at a critical point"
+   ],
+   "answer": 0,
+   "explain": "Agreement is not enough: a subcritical process or a fold can give each reading, and until a witness that tells the null apart is called there is no conviction.",
+   "cite": "src-65"
+  },
+  {
+   "id": "cd-meta-03",
+   "section": "meta",
+   "tier": "equation",
+   "type": "mc",
+   "prompt": "Three witnesses each give a false alarm with probability 0.1 on data from one null. If they are independent under that null and all three must agree, what is the false-alarm probability?",
+   "options": [
+    "0.001",
+    "0.1",
+    "0.3",
+    "0.03"
+   ],
+   "answer": 0,
+   "explain": "0.1³ = 0.001, but only if they are independent: two readouts of one mechanism share a cause, and then the product overstates the evidence.",
+   "cite": "src-65"
   }
  ]
 };

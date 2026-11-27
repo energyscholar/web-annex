@@ -168,16 +168,16 @@
   "path": "criticality-detection/expert/index.html",
   "series": "criticality-detection",
   "title": "Detecting Criticality: Eight Families and One Rule",
-  "sha256": "c255294ead18713b72214eceaadf6838c01042ff8c7de347c0bcc01fed3a0aed",
-  "bytes": 78449,
-  "lines": 215,
+  "sha256": "34905ba8b3fa35ad0dc60651ef53eb005dbc5034c4f5809aa4e31015dcee7f71",
+  "bytes": 158679,
+  "lines": 403,
   "modified": "2026-11-27",
   "has_meta_description": true,
-  "tooltips": 49,
+  "tooltips": 97,
   "footnotes": 0,
   "physics_guard": false,
   "anchors_cited": 0,
-  "dois": 38
+  "dois": 68
  },
  {
   "path": "criticality-detection/index.html",
