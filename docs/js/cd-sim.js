@@ -86,7 +86,7 @@ var PARAMS = {
   fss_clusters: { v: { burn: 200, measure: 2000 }, why: 'Wolff clusters per (T, L) in the FSS one-shot' },
   kc_F_steps: { v: 2000, why: 'points sampled on F in [F0, 1/n) for the Kinouchi-Copelli response curve' },
   /* --- models D, E, F (phase 2c) */
-  fss_L: { v: [8, 16, 32], why: 'the FSS one-shot’s three box sizes (§1.4 E: cost about 1.7 10^7 site visits against the 1500 ms budget)' },
+  fss_L: { v: [8, 16, 32], why: 'the FSS sweep’s three box sizes (§1.4 E: cost about 1.7 10^7 site visits); each size task ≤ 1500 ms, sweep total ≤ 2000 ms (Ruling A9)' },
   cavagna: { v: { L: [16, 32, 64], snaps: 60 }, why: 'the Cavagna panel: r0 at L = 16, 32, 64 from 60 snapshots per L in 20 blocks (§1.4 D)' },
   dnull: { v: { width_frac: 0.25 }, why: 'the D-null field: a circular Gaussian kernel of width L/4, so the smooth part scales with the box (the trap: r0 ~ L without criticality)' },
   kc: { v: { n: 5, K: 10, dt: 1, sigma_grid: [0, 2, 0.01] }, why: 'Kinouchi and Copelli 2006: n = 5 states, K = 10 neighbours, dt = 1 ms; their Fig. 2D spans sigma 0..2, on the 0.01 grid' },
@@ -111,6 +111,7 @@ var PARAMS = {
   /* --- model H: RBN and the 1/f readouts (family 8) */
   rbn: { v: { N: 256, p: 0.5, networks: 20, pairs: 10, steps: 50, fit_steps: 10, activity_steps: 16384 }, why: 'family 8: N = 256 nodes, bias 1/2; 20 quenched networks x 10 one-bit perturbations followed 50 steps; lambda-hat fitted over steps 1-10; 2^14 steps of summed activity for the spectrum and DFA' },
   RBN_BOOT: { v: { resamples: 2000, seed: 'cd-rbn-boot' }, why: 'the lambda-hat interval: 2000 resamples of the 20 networks with replacement, from this declared seed (salt for seedFor)' },
+  derrida: { v: { h0: [0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5], nets: 20, pairs: 10 }, why: 'the Derrida map (Derrida and Pomeau 1986): normalised start distances h0 and the networks × pairs per point (the declared rbn 20 × 10); networks are the resampling unit (Ruling A9)' },
   welch: { v: { segments: 8, f_lo: 1 / 1024, f_hi: 1 / 8 }, why: 'Welch 1967: 8 non-overlapping Hann-windowed segments, each the largest power of two that fits 8 times; the slope is fitted over f in [1/1024, 1/8] cycles per step (about two decades at 2^14 steps)' },
   dfa: { v: { s_min: 10, s_max: 1000, sizes: 20 }, why: 'DFA-1 (Peng et al. 1994) over 20 log-spaced box sizes 10...1000' },
   h_null: { v: { log10_theta: [0, 3], count: 5, n: 16384 }, why: 'the H-null (van der Ziel 1950): five unit-variance AR(1) processes with theta_i log-spaced over 10^0...10^3 (1, 5.62, 31.6, 178, 1000), summed, 2^14 steps' },
@@ -122,7 +123,7 @@ var PARAMS = {
   capstone: { v: { sigma_G1: 0.99, sigma_G2: 0.9, h: 1, n_steps: 1e5, burn: 2000, hot: 1.3, seeds: 20 }, why: 'G1 held at sigma = 0.99 and G2 at 0.90, h = 1, n_steps = 10^5; the burn-in is 20 relaxation times at sigma = 0.99 (t_relax = 99.5); G8 at 1.3 T_c; the generated table runs 20 seeds per generator' },
   g5: { v: { dt: 0.05, s: 0.05, T0: 0.8, T1: 1.2, n_steps: 1e4, T_op: 1.2 }, why: 'G5 (§1.4 F): Euler-Maruyama in the Landau well, dt = 0.05, noise 0.05, T ramped 0.8 -> 1.2 over 10^4 steps from the ordered minimum; the operating point is the end of the ramp' },
   ising_cap: { v: { L: 32, n_steps: 2e4, sweep_T: [1.8, 2.8, 0.02], per_T: 5000, discard: 1000, field_L: [16, 32, 64], p1_sweeps: 200 }, why: 'G7/G8 (§1.9): L = 32, m_t over 2 10^4 Metropolis sweeps; the sweep channel on T = 1.80..2.80 at 0.02, 5000 sweeps per point with the first 1000 discarded; the field at L = 16, 32, 64; P1 from 200 sweeps at L = 32' },
-  t975: { v: [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228], why: 'the two-sided 95 % Student t quantiles at 1..10 degrees of freedom (2.776 at 4: the five sweep repetitions)' },
+  t975: { v: [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093], why: 'the two-sided 95 % Student t quantiles at 1..19 degrees of freedom (2.776 at 4: the five sweep repetitions; 2.093 at 19: the Derrida curve’s 20 networks, Ruling A9)' },
   capstone_seeds: { v: { table: 'cd-capstone-', panel: 'cd-panel-eps' }, why: 'seed salts: the table seed k of generator Gi is seedFor(table + Gi, k); the shipped bundle of G7-G9 is table seed 0; the panel series at eps_demo is seedFor(panel, 0)' }
 };
 
@@ -877,6 +878,37 @@ function rbnStep(net, s, out) {
   return out;
 }
 function randomState(N, rng) { var s = new Uint8Array(N); for (var i = 0; i < N; i++) s[i] = rng() < 0.5 ? 1 : 0; return s; }
+/* The Derrida map (Derrida and Pomeau 1986; Ruling A9): one synchronous step of nets fresh networks (rbnNetwork: the same law
+ * as the ensembles, not the same instances), each over the h0 grid and pairs perturbed pairs, in that loop order. A pair is a
+ * random state and its copy with d = round(h0 N) distinct bits flipped (a partial Fisher-Yates shuffle over an index array,
+ * drawn after the state); h1 = H_1/N. x is the realised d/N. The interval: se = sd of the per-network means / sqrt(nets), with
+ * t at nets - 1 degrees of freedom from PARAMS.t975 (not-evaluated where none is declared). The slope K/2 at the origin is
+ * the one-bit law, tested by selftest 11a; this curve is drawn beside the exact annealed map 1/2 [1 - (1 - h)^K]. */
+function derridaCurve(K, h0, nets, pairs, rng) {
+  var N = PARAMS.rbn.v.N, G = h0.length, d = h0.map(function (h) { return Math.round(h * N); }), idx = new Int32Array(N);
+  var a2 = new Uint8Array(N), b2 = new Uint8Array(N), sumH1 = d.map(function () { return 0; }), per = d.map(function () { return []; }), n, g, q, i;
+  for (n = 0; n < nets; n++) {
+    var net = rbnNetwork(K, rng);
+    for (g = 0; g < G; g++) {
+      var s = 0;
+      for (q = 0; q < pairs; q++) {
+        var a = randomState(N, rng), b = Uint8Array.from(a);
+        for (i = 0; i < N; i++) idx[i] = i;
+        for (i = 0; i < d[g]; i++) { var j = i + Math.floor(rng() * (N - i)), t = idx[i]; idx[i] = idx[j]; idx[j] = t; b[idx[i]] ^= 1; }
+        rbnStep(net, a, a2); rbnStep(net, b, b2);
+        var h = 0; for (i = 0; i < N; i++) h += a2[i] ^ b2[i];
+        s += h;
+      }
+      sumH1[g] += s; per[g].push(s / pairs / N);
+    }
+  }
+  var tq = PARAMS.t975.v[nets - 2], NE = { kind: 'not-evaluated', why: 'no declared t quantile at nets − 1 df' };
+  var y = sumH1.map(function (S) { return S / (nets * pairs * N); });
+  var se = per.map(function (m, k) { var ss = 0; m.forEach(function (v) { ss += (v - y[k]) * (v - y[k]); }); return Math.sqrt(ss / (nets - 1) / nets); });
+  return { kind: 'curve', x: d.map(function (v) { return v / N; }), y: y,
+    lo: tq === undefined ? NE : y.map(function (v, k) { return v - tq * se[k]; }), hi: tq === undefined ? NE : y.map(function (v, k) { return v + tq * se[k]; }),
+    se: se, d: d, sumH1: sumH1, K: K, nets: nets, pairs: pairs, method: 'network-t' };
+}
 /* One perturbed pair: a random state and its copy with one bit flipped, updated together. Two equal states stay equal, so a
  * Hamming distance that reaches 0 at step t_abs is the declared value {kind:'absorbed', t: t_abs, H: [H_0 ... H_{t_abs - 1}]};
  * otherwise {kind:'curve', H: [H_0 ... H_steps]}. Every H listed is >= 1. */
@@ -991,14 +1023,18 @@ function dfaSizes() {
   for (var i = 0; i < D.sizes; i++) { var s = Math.round(Math.pow(10, a + (b - a) * i / (D.sizes - 1))); if (out.indexOf(s) < 0) out.push(s); }
   return out;
 }
-function dfa(x) {
+/* the boxes of size s in a series of n: floor(n/s) forward boxes */
+function dfaBoxes(n, s) { return Math.floor(n / s); }
+/* The shared DFA loop: the points (log10 s, log10 F(s)) over the declared sizes, or not-evaluated (an empty series). dfa and
+ * dfaPoints are both built on it (Ruling A9: dfa's return is untouched). */
+function dfaLoop(x, boxes) {
   var n = x.length;
   if (n === 0) return notEval('an empty series has no profile');
   var m = meanOf(x), Y = new Float64Array(n), c = 0, i;
   for (i = 0; i < n; i++) { c += x[i] - m; Y[i] = c; }
   var ls = [], lF = [], sizes = [];
   dfaSizes().forEach(function (s) {
-    var nb = Math.floor(n / s);
+    var nb = boxes(n, s);
     if (nb < 1) return;
     var jm = (s - 1) / 2, sjj = s * (s * s - 1) / 12, rss = 0;
     for (var b = 0; b < nb; b++) {
@@ -1012,7 +1048,18 @@ function dfa(x) {
     var F2 = rss / (nb * s);
     if (F2 > 0) { ls.push(Math.log10(s)); lF.push(0.5 * Math.log10(F2)); sizes.push(s); }
   });
-  return olsValue(ls, lF, 'ols-se', { sizes: sizes });
+  return { kind: 'points', ls: ls, lF: lF, sizes: sizes };
+}
+function dfa(x) {
+  var D = dfaLoop(x, dfaBoxes);
+  if (D.kind !== 'points') return D;
+  return olsValue(D.ls, D.lF, 'ols-se', { sizes: D.sizes });
+}
+/* DFA's points as a curve: x = log10 s, y = log10 F(s), over the sizes dfa fits (the F8 panel draws them) */
+function dfaPoints(x) {
+  var D = dfaLoop(x, dfaBoxes);
+  if (D.kind !== 'points') return D;
+  return { kind: 'curve', x: D.ls, y: D.lF, sizes: D.sizes };
 }
 /* The H-null (van der Ziel 1950): theta_i log-spaced (deterministic), phi_i = e^{-1/theta_i}, each a unit-variance stationary
  * AR(1) (y_0 ~ N(0, 1), innovations 1 - phi^2), summed. */
@@ -1134,14 +1181,16 @@ function isingChainExact(L, T) {
 }
 
 /* The FSS one-shot (family 5): per L in PARAMS.fss_L and T on PARAMS.fss_T_grid, a Wolff run of fss_clusters (burn, measure).
- * A table, one row per L, each with the curves U(T), chi(T) and <m^2>(T) (blocked 95 % intervals). */
+ * A table, one row per L, each with the curves U(T), chi(T), <m^2>(T) and <|m|>(T) (blocked 95 % intervals). One size: fssSize. */
+function fssSize(L, Ts, Cl, rng) {
+  var Ms = Ts.map(function (T) { return isingMomentsOf(wolffSeries('square', L, T, Cl.burn, Cl.measure, rng), L * L, T); });
+  var curve = function (f) { var o = Ms.map(f); return { kind: 'curve', x: Ts.slice(), y: o.map(function (q) { return q.v; }), lo: o.map(function (q) { return q.lo; }), hi: o.map(function (q) { return q.hi; }) }; };
+  return { model: 'L = ' + L, L: L, U: curve(function (M) { return M; }), chi: curve(function (M) { return M.chi; }), m2: curve(function (M) { return M.m2; }), absm: curve(function (M) { return M.absm; }) };
+}
+/* the sizes in order, each through fssSize with the same rng object (Ruling A9: the mount runs one size per task, the same way) */
 function fssSweep(rng) {
   var Ts = Array.from(gridOf(PARAMS.fss_T_grid.v)), Cl = PARAMS.fss_clusters.v;
-  return { kind: 'table', rows: PARAMS.fss_L.v.map(function (L) {
-    var Ms = Ts.map(function (T) { return isingMomentsOf(wolffSeries('square', L, T, Cl.burn, Cl.measure, rng), L * L, T); });
-    var curve = function (f) { var o = Ms.map(f); return { kind: 'curve', x: Ts.slice(), y: o.map(function (q) { return q.v; }), lo: o.map(function (q) { return q.lo; }), hi: o.map(function (q) { return q.hi; }) }; };
-    return { model: 'L = ' + L, L: L, U: curve(function (M) { return M; }), chi: curve(function (M) { return M.chi; }), m2: curve(function (M) { return M.m2; }) };
-  }) };
+  return { kind: 'table', rows: PARAMS.fss_L.v.map(function (L) { return fssSize(L, Ts, Cl, rng); }) };
 }
 
 /* ================================================================ model D: spatial field (family 4) */
@@ -2048,9 +2097,9 @@ CD.core = {
   activity: activity, subsample: subsample, naive: naive, mr: mr, blockLength: blockLength, bartlettVarR1: bartlettVarR1,
   modelC: modelC, variance: variance, ac1: ac1, skewness: skewness, kendall: kendall, detrend: detrend, rolling: rolling, ewsTrends: ewsTrends,
   rbnNetwork: rbnNetwork, rbnPair: rbnPair, rbnEnsemble: rbnEnsemble, rbnLambda: rbnLambda, rbnAnnealed: rbnAnnealed, rbnOneStep: rbnOneStep,
-  rbnActivity: rbnActivity, welchSpectrum: welchSpectrum, dfa: dfa, hNull: hNull, hNullThetas: hNullThetas,
+  rbnActivity: rbnActivity, welchSpectrum: welchSpectrum, dfa: dfa, dfaPoints: dfaPoints, derridaCurve: derridaCurve, hNull: hNull, hNullThetas: hNullThetas,
   ISING_TC: ISING_TC, isingLattice: isingLattice, wolffStep: wolffStep, wolffFlips: wolffFlips, wolffSeries: wolffSeries, isingMomentsOf: isingMomentsOf,
-  isingChainExact: isingChainExact, fssSweep: fssSweep, blockedMean: blockedMean,
+  isingChainExact: isingChainExact, fssSweep: fssSweep, fssSize: fssSize, blockedMean: blockedMean,
   corrFunc: corrFunc, r0Snapshot: r0Snapshot, r0Of: r0Of, moranSnapshot: moranSnapshot, moranOf: moranOf, kappaOf: kappaOf,
   wolffSnapshots: wolffSnapshots, metropolisFrames: metropolisFrames, dNullField: dNullField, dNullFrames: dNullFrames, p1Of: p1Of, cavagnaPanel: cavagnaPanel,
   curieWeiss: curieWeiss, landauChiEq: landauChiEq, landauLoop: landauLoop, landauLoopArea: landauLoopArea,
@@ -2067,8 +2116,8 @@ CD.capstone = {
   table: function () { return WITNESS_TABLE; }, tableCell: tableCell,
   data: function () { return root.CD_CAPSTONE || notEval('capstone-data.js is not loaded'); }
 };
-/* ================================================================ DOM mounts (plan 1566 §1.3; families 1-4 in P3a)
- * CD.mount(el) reads el's data-cd-mount ('f1' ... 'f4') and data-level ('easy' | 'deep') and builds one interactive in it.
+/* ================================================================ DOM mounts (plan 1566 §1.3; families 1-4 in P3a, 5-8 and M in P3b)
+ * CD.mount(el) reads el's data-cd-mount ('f1' ... 'f8', 'M') and data-level ('easy' | 'deep') and builds one interactive in it.
  * The contract every mount keeps (§1.3): seeded by CC.core.mulberry32 through seedFor, so Reset returns to the seed; paused by
  * default (MOUNT_DEFAULTS.autoplay); a Play/Pause button; sliders with a visible label, a value readout and aria-valuetext;
  * charts as SVG or canvas with role="img" and an aria-label; an aria-live line that states the readout with its interval;
@@ -2082,7 +2131,16 @@ var UI = {
   f1: { sigma: [0.6, 1.2, 0.01, 1], first: 500, sub_sigma: 0.9, per_frame: 100 },
   f2: { p_steps: 19, p_step: 0.05, window: 200, per_frame: 10 },
   f3: { s: [0.02, 0.3, 0.01, 0.05], per_frame: 40, draw_stride: 20 },
-  f4: { T: [1.5, 3.5, 0.01, 2.27], L: [16, 32, 64], L0: 32, ring: 21, per_frame: 1, px: 256 }
+  f4: { T: [1.5, 3.5, 0.01, 2.27], L: [16, 32, 64], L0: 32, ring: 21, per_frame: 1, px: 256 },
+  /* family 5: the reference marks are literature values drawn on the chart, not estimator inputs: U* = 0.6107, the 2D Ising
+   * square-lattice Binder crossing (Kamieniarz and Blöte 1993), and the exact exponents beta/nu = 1/8, 1/nu = 1 */
+  f5: { T: [1.5, 3.5, 0.01, 2.27], k0: 2, chain_L: [16, 32, 64], chain_T: [0.25, 4, 0.05], px: 256, per_frame: 1,
+    bnu: [0, 0.5, 0.005, 0.25], inu: [0.2, 2, 0.01, 0.6], ref: { U_star: 0.6107, beta_nu: 1 / 8, inv_nu: 1 } },
+  f6: { sigma: [0, 2, 0.01, 1], T: [0.5, 2], T_loop: [0.8, 1.5, 0.005], chi_y: [0.01, 1e6], per_frame: 1 },
+  f7: { s: [PARAMS.snm.v.s_narrow, PARAMS.snm.v.s_broad, 0.01, PARAMS.snm.v.s_narrow], first: 2000, chunk: 500, per_frame: 2, zipf_ref: -1 },
+  f8: { K: [1, 4, 1, 2], K_fine: 0.05, px: 256, per_frame: 1, H_y: [0.1, PARAMS.rbn.v.N] },
+  cap: { easy: ['G7', 'G9'], deep: ['G7', 'G8', 'G9'], F0: 'F2', window: 400, per_frame: 2,
+    names: { F1: 'event statistics', F2: 'branching dial', F3: 'slowing down', F4: 'spatial correlations', F5: 'finite-size scaling', F6: 'response peaks', F7: 'fingerprints', F8: 'dynamical readouts' } }
 };
 var SVGNS = 'http://www.w3.org/2000/svg';
 function doc() { return root.document; }
@@ -2200,6 +2258,9 @@ function kit(el, id, spec) {
   var extra = mk('div', { 'class': 'cd-extra' });
   [head, figs, ctl, progress, live, stats, extra].forEach(function (c) { el.appendChild(c); });
   var K = { el: el, id: id, deep: deep, figs: figs, ctl: ctl, extra: extra, controls: [] };
+  /* read-only hooks for the probe (Ruling A9): a mount's debug record, and its count of spec.step calls (0 until Play) */
+  K.debug = (root.__cdDebug = root.__cdDebug || {})[id] = {};
+  var steps = root.__cdSteps = root.__cdSteps || {}; steps[id] = 0;
   var playB = mk('button', { type: 'button', 'class': 'cd-btn', 'data-cd-play': '', 'aria-pressed': 'false', text: 'Play' });
   var resetB = mk('button', { type: 'button', 'class': 'cd-btn', 'data-cd-reset': '', text: 'Reset' });
   ctl.appendChild(playB); ctl.appendChild(resetB);
@@ -2210,7 +2271,7 @@ function kit(el, id, spec) {
     raf = 0;
     if (!running) return;
     var t0 = now(), more = true, n = 0;
-    do { more = spec.step(); n++; } while (more && n < spec.perFrame && now() - t0 < UI.chunk_ms);
+    do { more = spec.step(); n++; steps[id]++; } while (more && n < spec.perFrame && now() - t0 < UI.chunk_ms);
     spec.render(++frames % UI.refresh_frames === 0);
     perfLog(id, now() - t0);
     if (!more) { K.pause(); return; }
@@ -2237,18 +2298,19 @@ function kit(el, id, spec) {
     progress.textContent = msg;
   };
   /* A one-shot: progress line and disabled controls first, the work after the browser has painted them. Requests made while
-   * one runs wait in a queue of one (the latest request wins). */
-  K.oneShot = function (name, label, work) {
-    if (busy) { queue = queue.filter(function (q) { return q[0] !== name; }); queue.push([name, label, work]); return; }
+   * one runs wait in a queue of one (the latest request wins). With opts.quiet the kit renders after the work but does not
+   * announce (family 5's first two size tasks: the readout changes once, when the sweep lands). */
+  K.oneShot = function (name, label, work, opts) {
+    if (busy) { queue = queue.filter(function (q) { return q[0] !== name; }); queue.push([name, label, work, opts]); return; }
     K.pause();
     setBusy(true, label + ' …');
     root.setTimeout(function () {
       var t0 = now();
       work();
       perfLog(id + '/' + name, now() - t0);
-      spec.render(true); K.say();
+      spec.render(true); if (!(opts && opts.quiet)) K.say();
       setBusy(false, '');
-      if (queue.length) { var q = queue.shift(); K.oneShot(q[0], q[1], q[2]); }
+      if (queue.length) { var q = queue.shift(); K.oneShot(q[0], q[1], q[2], q[3]); }
       else if (K.wantPlay) { K.wantPlay = false; K.play(); }
     }, UI.settle_ms);
   };
@@ -2579,13 +2641,505 @@ function mountF4(el, K) {
   });
 }
 
+/* ---------------------------------------------------------------- family 5: finite-size scaling (model E) */
+/* Where U_2L - U_L changes sign on a temperature grid, read from the curves' central values: every bracket [T_i, T_i+1]
+ * over which the difference changes sign or touches zero. A pair with no bracket kept one sign on the whole grid. */
+function signBrackets(a, b) {
+  var out = [], d = a.y.map(function (y, i) { return b.y[i] - y; });
+  for (var i = 0; i + 1 < d.length; i++) if (d[i] * d[i + 1] <= 0) out.push([a.x[i], a.x[i + 1]]);
+  return { brackets: out, sign: d[0] < 0 ? 'negative' : 'positive' };
+}
+function mountF5(el, K) {
+  var U = UI.f5, Ls = PARAMS.fss_L.v, S = { T: U.T[3], k: U.k0, nul: 'off', q: 'U', bnu: U.bnu[3], inu: U.inu[3], lat: null, rng: null, fss: null, chain: null };
+  var cv = mk('canvas', { 'class': 'cd-field', role: 'img', width: U.px, height: U.px, 'aria-label': 'The live lattice: each square one spin, two colours for up and down' });
+  var svg = svgBox('Finite-size scaling: the chosen quantity against temperature T, one curve per box size, with 95 % intervals and the live T marked');
+  var svgC = K.deep ? svgBox('Data collapse: the mean absolute magnetisation times L to the power beta over nu, against T minus T_c times L to the power 1 over nu, one curve per box size') : null;
+  K.figs.appendChild(cv); K.figs.appendChild(svg); if (svgC) K.figs.appendChild(svgC);
+  var ctx = cv.getContext('2d'), off = doc().createElement('canvas'), octx = null, img = null;
+  var chainMode = function () { return S.nul === 'chain'; };
+  var sizes = function () { return chainMode() ? U.chain_L : Ls; };
+  var Q = {
+    U: { lab: 'U_L, Binder cumulant', tip: 'U_L = 1 − ⟨m⁴⟩/(3⟨m²⟩²): the Binder cumulant of the magnetisation m at box size L; curves for different L cross at a transition' },
+    chi: { lab: 'χ, susceptibility', tip: 'χ = (N/T)(⟨m²⟩ − ⟨|m|⟩²): how strongly the magnetisation fluctuates; its peak sharpens as L grows' },
+    absm: { lab: '⟨|m|⟩, magnetisation', tip: '⟨|m|⟩: the mean absolute magnetisation per spin m = M/N; order sets in below T_c' }
+  };
+  var chainCurves = function () {
+    var Ts = Array.from(gridOf(U.chain_T));
+    return { rows: U.chain_L.map(function (L) {
+      var y = Ts.map(function (T) { return isingChainExact(L, T).v; });
+      return { L: L, U: { kind: 'curve', x: Ts, y: y, lo: y.slice(), hi: y.slice() } };
+    }) };
+  };
+  var spec = K.spec;
+  spec.reset = function () {
+    var L = sizes()[S.k];
+    S.rng = CD.rng(CD.seedFor('cd-f5-' + S.nul + '-' + L + '-' + fx(S.T, 2), 0));
+    S.lat = isingLattice(chainMode() ? 'chain' : 'square', L, S.T, S.rng);
+    wolffFlips(S.lat, PARAMS.wolff_flips.v, S.rng);
+    off.width = L; off.height = chainMode() ? 1 : L; octx = off.getContext('2d'); img = octx.createImageData(off.width, off.height);
+    if (chainMode() && !S.chain) S.chain = chainCurves();
+  };
+  /* the square lattice moves by the toy Metropolis sweep (as family 4); the chain by one Wolff sweep-equivalent (the toy sweep
+   * is written for four neighbours) */
+  spec.step = function () {
+    if (chainMode()) wolffFlips(S.lat, 1, S.rng);
+    else CC.toy.models.ising.sweep(S.lat.s, S.lat.nb, S.lat.N, { T: S.T, h: 0 }, S.rng);
+    return true;
+  };
+  spec.perFrame = U.per_frame;
+  var lineOf = function (i) { return 'cd-l' + i; };
+  var drawCurves = function () {
+    var rows = chainMode() ? S.chain.rows : S.fss.rows, q = chainMode() ? 'U' : S.q, grid = chainMode() ? U.chain_T : PARAMS.fss_T_grid.v;
+    var lo = Infinity, hi = -Infinity;
+    rows.forEach(function (r) { r[q].lo.forEach(function (v) { lo = Math.min(lo, v); }); r[q].hi.forEach(function (v) { hi = Math.max(hi, v); }); });
+    if (q === 'U') { lo = Math.min(lo, 0); hi = Math.max(hi, U.ref.U_star); }
+    var C = chart(svg, { x: [grid[0], grid[1]], y: [Math.min(lo, 0), hi + (hi - lo) * 0.08],
+      xlab: 'T, temperature', xtip: 'T: temperature in units of the coupling (J = k_B = 1)', ylab: Q[q].lab, ytip: Q[q].tip });
+    rows.forEach(function (r, i) {
+      var c = r[q];
+      if (!chainMode()) c.x.forEach(function (x, j) { C.bar(x, [c.lo[j], c.hi[j]], 'cd-ebar'); });
+      C.line(c.x, c.y, lineOf(i));
+      C.text(c.x[c.x.length - 1], c.y[c.y.length - 1], 'L = ' + r.L, 'cd-note cd-small', 'end');
+    });
+    if (K.deep && q === 'U') { C.line([grid[0], grid[1]], [U.ref.U_star, U.ref.U_star], 'cd-mark'); C.text(grid[0], U.ref.U_star, ' U* ≈ ' + fx(U.ref.U_star, 3), 'cd-note cd-small'); }
+    if (C.inX(S.T)) C.line([S.T, S.T], [Math.min(lo, 0), hi], 'cd-zero');
+    if (chainMode()) C.text(grid[1], hi, 'exact, T = ' + fx(grid[0], 2) + ' to ' + fx(grid[1], 2) + ' ', 'cd-note cd-small', 'end');
+  };
+  var drawCollapse = function () {
+    if (chainMode()) { while (svgC.firstChild) svgC.removeChild(svgC.firstChild); svgC.setAttribute('aria-label', 'Data collapse: not drawn for the chain, which has no transition at any T above zero'); return; }
+    svgC.setAttribute('aria-label', 'Data collapse: the mean absolute magnetisation times L to the power beta over nu, against T minus T_c times L to the power 1 over nu, one curve per box size');
+    var pts = S.fss.rows.map(function (r) {
+      return { L: r.L, x: r.absm.x.map(function (T) { return (T - ISING_TC) * Math.pow(r.L, S.inu); }), y: r.absm.y.map(function (m) { return m * Math.pow(r.L, S.bnu); }) };
+    });
+    var xs = [].concat.apply([], pts.map(function (p) { return p.x; })), ys = [].concat.apply([], pts.map(function (p) { return p.y; }));
+    var C = chart(svgC, { x: [Math.min.apply(null, xs), Math.max.apply(null, xs)], y: [0, Math.max.apply(null, ys) * 1.05],
+      xlab: '(T − T_c) L^(1/ν)', xtip: 'the distance from the exact Onsager T_c = 2.269, stretched by L^(1/ν); ν is the correlation-length exponent (exact 2D Ising: 1/ν = 1)',
+      ylab: '⟨|m|⟩ L^(β/ν)', ytip: 'the mean absolute magnetisation, rescaled by L^(β/ν); β is the order-parameter exponent (exact 2D Ising: β/ν = 1/8)' });
+    pts.forEach(function (p, i) { C.line(p.x, p.y, lineOf(i)); p.x.forEach(function (x, j) { C.dot(x, p.y[j], 'cd-d' + i); }); });
+  };
+  spec.render = function (full) {
+    var s = S.lat.s, d = img.data, m = 0;
+    for (var i = 0; i < s.length; i++) {
+      var u = (s[i] + 1) / 2; m += s[i];
+      d[4 * i] = 59 + (245 - 59) * u; d[4 * i + 1] = 130 + (158 - 130) * u; d[4 * i + 2] = 246 + (11 - 246) * u; d[4 * i + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, cv.width, cv.height);
+    K.stats('live ' + (chainMode() ? 'chain of ' + S.lat.N + ' spins' : S.lat.L + ' × ' + S.lat.L + ' lattice') + ' at T = ' + fx(S.T, 2) + ': m = ' + fx(m / s.length, 3));
+    if (full) { drawCurves(); if (svgC) drawCollapse(); }
+  };
+  var crossWords = function (rows, grid) {
+    return rows.slice(1).map(function (r, i) {
+      var a = rows[i], B = signBrackets(a.U, r.U), name = 'U_' + r.L + ' − U_' + a.L;
+      if (!B.brackets.length) return name + ' keeps one sign (' + B.sign + ') on the whole grid T = ' + fx(grid[0], 2) + ' to ' + fx(grid[1], 2);
+      return name + ' changes sign in ' + B.brackets.map(function (b) { return 'the grid bracket T = ' + fx(b[0], 2) + ' to ' + fx(b[1], 2); }).join(' and in ');
+    }).join('; ') + '.';
+  };
+  spec.readout = function () {
+    var L = sizes()[S.k], out = (chainMode() ? 'Null: the 1D Ising chain at L = ' + U.chain_L.join(', ') + ', exact. ' : '2D Ising, T_c = ' + fx(ISING_TC, 3) + ' (Onsager), Wolff runs at L = ' + Ls.join(', ') + '. ');
+    out += 'Live ' + (chainMode() ? 'chain of ' + L : L + ' × ' + L) + ' at T = ' + fx(S.T, 2) + '. ';
+    if (chainMode()) return out + crossWords(S.chain.rows, U.chain_T) + ' The curves meet only as T → 0.';
+    var rows = S.fss.rows, j = 0;
+    rows[0].U.x.forEach(function (T, i) { if (Math.abs(T - ISING_TC) < Math.abs(rows[0].U.x[j] - ISING_TC)) j = i; });
+    out += crossWords(rows, PARAMS.fss_T_grid.v);
+    out += ' At the grid point nearest T_c (T = ' + fx(rows[0].U.x[j], 2) + '): ' + rows.map(function (r) {
+      return 'U_' + r.L + ' = ' + say({ kind: 'value', v: r.U.y[j], lo: r.U.lo[j], hi: r.U.hi[j] }, 3);
+    }).join('; ') + '.';
+    if (K.deep) out += ' U* ≈ ' + fx(U.ref.U_star, 4) + ' marked (Kamieniarz and Blöte 1993); collapse drawn at β/ν = ' + fx(S.bnu, 3) + ' (exact 1/8) and 1/ν = ' + fx(S.inu, 2) + ' (exact 1).';
+    return out;
+  };
+  K.slider('T', 'Temperature T', 'T', U.T, function (v) { S.T = v; K.redo(); });
+  var sizeSel = K.select('L', 'Box:', [0, 1, 2].map(function (k) { return [String(k), '']; }), function (v) { S.k = Number(v); K.redo(); }, { 'data-cd-size': '' });
+  var sizeText = function () { Array.prototype.forEach.call(sizeSel.options, function (o, k) { var L = sizes()[k]; o.textContent = chainMode() ? 'chain of ' + L : L + ' × ' + L; }); };
+  sizeText(); sizeSel.value = String(U.k0);
+  var qSel = K.select('q', 'Show:', [['absm', '⟨|m|⟩'], ['chi', 'χ'], ['U', 'U_L']], function (v) { S.q = v; spec.render(true); K.say(); });
+  qSel.value = S.q;
+  if (K.deep) {
+    K.slider('bnu', 'β/ν', 'β/ν', U.bnu, function (v) { S.bnu = v; drawCollapse(); K.say(); });
+    K.slider('inu', '1/ν', '1/ν', U.inu, function (v) { S.inu = v; drawCollapse(); K.say(); });
+  }
+  K.nullSelect([['chain', '1D Ising chain (no transition at T > 0)']], function (v) { S.nul = v; sizeText(); K.lock(qSel, v !== 'off'); K.redo(); });
+  /* the sweep, one size per task (Ruling A9): the rng is a local of K.init, created once and passed to the three tasks; it is
+   * never stored on S, and spec.reset and the live strip never read it, so the table is bit-identical to fssSweep's at this
+   * seed. L = 8 and 16 land quietly (drawn, not announced); the readout changes once, when L = 32 lands. The total is the sum of
+   * the three sizes' own work (Ruling A10), judged against 2000 ms; the wall-clock span, which on a page of many mounts also
+   * holds the other mounts' one-shots, is information only (__cdInfo), deliberately unbounded. */
+  K.init = function () {
+    var rng = CD.rng(CD.seedFor('cd-f5-fss', 0)), Ts = Array.from(gridOf(PARAMS.fss_T_grid.v)), Cl = PARAMS.fss_clusters.v, t0 = 0, acc = 0, nT = Ts.length;
+    S.fss = { kind: 'table', rows: [] };
+    spec.reset();
+    Ls.forEach(function (L, i) {
+      var done = Ls.slice(0, i), todo = Ls.slice(i);
+      var label = (done.length ? 'L = ' + done.join(' and ') + ' measured; computing L = ' + L : 'Computing L = ' + L) + ' (' + todo.join(' and ') + ' to come): U_L, χ and ⟨|m|⟩ on ' + nT + ' temperatures (Wolff)';
+      K.oneShot('fss/L' + L, label, function () {
+        var tS = now();
+        if (i === 0) t0 = tS;
+        S.fss.rows.push(fssSize(L, Ts, Cl, rng));
+        acc += now() - tS;
+        if (i === Ls.length - 1) {
+          K.debug.fss = S.fss;
+          perfLog('f5/fss/total', acc);
+          (root.__cdInfo = root.__cdInfo || {})['f5/fss/span'] = now() - t0;
+        }
+      }, { quiet: i < Ls.length - 1 });
+    });
+  };
+}
+
+/* ---------------------------------------------------------------- family 6: response peaks (model F) */
+function mountF6(el, K) {
+  var U = UI.f6, S = { sigma: U.sigma[3], nul: 'off', i: 0, cw: null, loop: null, kc: null, kcd: null, fis: null };
+  var svgX = svgBox('Susceptibility χ against temperature T on a log axis: the mean-field model and the first-order model, the selected one bright');
+  var svgM = svgBox('Order parameter m against temperature T, swept up and then down, with the current point of the sweep marked');
+  var svgD = svgBox('Dynamic range Δ in decibels against the branching ratio σ (Kinouchi and Copelli), with the slider’s σ marked');
+  var svgF = K.deep ? svgBox('Fisher information with respect to T of the finite Curie–Weiss model, N = ' + PARAMS.fisher.v.N + ': C_V over T squared, a rounded jump whose height per spin does not grow with N') : null;
+  [svgX, svgM, svgD, svgF].forEach(function (s) { if (s) K.figs.appendChild(s); });
+  var first = function () { return S.nul === 'landau'; };
+  var spec = K.spec;
+  spec.reset = function () {
+    S.cw = curieWeiss();
+    var Ts = Array.from(gridOf(U.T_loop)), L = Ts.map(landauLoop), X = Ts.map(landauChiEq);
+    S.loop = { T: Ts, up: L.map(function (o) { return o.m_up; }), down: L.map(function (o) { return o.m_down; }), chi: X.map(function (o) { return o.v; }) };
+    S.kc = kcDynamicRange(); S.kcd = kcDelta(S.sigma);
+    if (K.deep) S.fis = fisherCurve(PARAMS.fisher.v.N);
+    S.i = 0;
+  };
+  /* the sweep path: up the T axis, then back down; the mean-field model has one branch, so its two legs are one curve */
+  var path = function () {
+    if (first()) { var n = S.loop.T.length; return { n: 2 * n, at: function (i) { return i < n ? { T: S.loop.T[i], m: S.loop.up[i], dir: 'up' } : { T: S.loop.T[2 * n - 1 - i], m: S.loop.down[2 * n - 1 - i], dir: 'down' }; } }; }
+    var c = S.cw, k = c.x.length;
+    return { n: 2 * k, at: function (i) { return i < k ? { T: c.x[i], m: c.m[i], dir: 'up' } : { T: c.x[2 * k - 1 - i], m: c.m[2 * k - 1 - i], dir: 'down' }; } };
+  };
+  spec.step = function () { S.i = (S.i + 1) % path().n; return true; };
+  spec.perFrame = U.per_frame;
+  var drawX = function () {
+    var C = chart(svgX, { x: U.T, y: U.chi_y, ylog: true,
+      xlab: 'T, temperature', xtip: 'T: temperature in units of the coupling; the mean-field transition is at T = 1',
+      ylab: 'χ, susceptibility', ytip: 'χ: the response of the order parameter to a small field; on a log axis, ticked in decades' });
+    C.line(S.cw.x, S.cw.y, first() ? 'cd-lineA' : 'cd-lineB');
+    C.line(S.loop.T, S.loop.chi, first() ? 'cd-lineB' : 'cd-lineA');
+    var Tc = 1 + LANDAU.a_coex;
+    C.text(Tc, landauChiEq(Tc).v * 3, 'first-order cusp', 'cd-note cd-small', 'middle');
+  };
+  var drawM = function () {
+    var C = chart(svgM, { x: U.T, y: [0, Math.max(1, Math.max.apply(null, S.loop.up)) * 1.05],   /* the Landau ordered root exceeds 1 below T = 1 */
+      xlab: 'T, temperature', xtip: 'T: temperature, swept up and then back down',
+      ylab: 'm, order parameter', ytip: 'm: the magnetisation per spin at the local minimum the sweep is following' });
+    if (first()) { C.line(S.loop.T, S.loop.up, 'cd-l0'); C.line(S.loop.T, S.loop.down, 'cd-l2'); }
+    else C.line(S.cw.x, S.cw.m, 'cd-lineB');
+    var p = path().at(S.i);
+    if (C.inX(p.T)) C.dot(p.T, p.m, 'cd-pt');
+    K.stats('sweep ' + p.dir + ': T = ' + fx(p.T, 3) + ', m = ' + fx(p.m, 3));
+  };
+  var drawD = function () {
+    var k = S.kc, lo = Math.min.apply(null, k.y), hi = Math.max.apply(null, k.y);
+    var C = chart(svgD, { x: [k.x[0], k.x[k.x.length - 1]], y: [Math.floor(lo), Math.ceil(hi)],
+      xlab: 'σ, branching ratio', xtip: 'σ: the mean number of units one active unit excites (Kinouchi and Copelli 2006)',
+      ylab: 'Δ, dynamic range (dB)', ytip: 'Δ = 10 log₁₀(r₀.₉/r₀.₁): the span of stimulus rates the response can tell apart, in decibels' });
+    C.line(k.x, k.y, 'cd-lineB');
+    C.dot(S.sigma, S.kcd.v, 'cd-pt');
+  };
+  var drawF = function () {
+    var f = S.fis, C = chart(svgF, { x: [f.x[0], f.x[f.x.length - 1]], y: [0, Math.max.apply(null, f.y) * 1.08],
+      xlab: 'T, temperature', xtip: 'T: temperature of the finite Curie–Weiss model',
+      ylab: 'I(T), Fisher information', ytip: 'I(T): the Fisher information of the magnetisation distribution with respect to T; for this model it equals C_V/T²' });
+    C.line(f.x, f.y, 'cd-lineB');
+  };
+  spec.render = function (full) { drawM(); if (full) { drawX(); drawD(); if (svgF) drawF(); } };
+  spec.readout = function () {
+    var out;
+    if (first()) {
+      var Tc = 1 + LANDAU.a_coex, Ts = 1 + LANDAU.a_spin;
+      out = 'Null: the first-order Landau model. χ_eq stays finite: its cusp is ' + fx(landauChiEq(Tc).v, 2) + ' at T = ' + fx(Tc, 3) + ' (11/9, exact), where m jumps from ' + fx(landauOrdered(LANDAU.a_coex), 3) + ' to 0. The up and down sweeps part between T = 1.000 and ' + fx(Ts, 3) + ' (the spinodals): loop area A_h = ' + say(landauLoopArea(), 4) + ' = 5/24. A peak alone does not tell the two apart; the loop does.';
+    } else {
+      out = 'Mean field (Curie–Weiss): χ = 1/(T − 1) above T_c = 1 and grows without bound as T → 1; m(T) is one curve swept up or down, so the loop area A_h = 0 (exact: one branch).';
+    }
+    out += ' Kinouchi–Copelli at σ = ' + fx(S.sigma, 2) + ': Δ = ' + fx(S.kcd.v, 2) + ' dB (exact); Δ is largest at σ = ' + fx(S.kc.argmax.v, 2) + ' ± ' + fx(S.kc.argmax.hi - S.kc.argmax.v, 2) + ' (the grid step).';
+    if (K.deep) out += ' Fisher information (N = ' + PARAMS.fisher.v.N + '): largest at T = ' + fx(S.fis.argmax.v, 2) + ' ± ' + fx(S.fis.argmax.hi - S.fis.argmax.v, 2) + ' (the grid step), height ' + fx(Math.max.apply(null, S.fis.y), 1) + '; it is C_V/T², a rounded jump whose height per spin does not grow with N.';
+    return out;
+  };
+  K.slider('sigma', 'Branching ratio σ', 'σ', U.sigma, function (v) { S.sigma = v; S.kcd = kcDelta(v); spec.render(true); K.say(); });
+  K.nullSelect([['landau', 'first-order transition (Landau)']], function (v) { S.nul = v; S.i = 0; spec.render(true); K.say(); });
+}
+
+/* ---------------------------------------------------------------- family 7: max-ent fingerprints (model G) */
+function mountF7(el, K) {
+  var U = UI.f7, P = PARAMS.snm.v, S = { s: U.s[3], nul: 'off', codes: null, n: 0, rng: null, runs: [], fit: null, ch: null };
+  var svgR = svgBox('Rank–frequency of the sampled patterns on log-log axes: how often each pattern occurs against its rank, with a slope −1 reference');
+  var svgH = K.deep ? svgBox('The empirical distribution’s specific heat c against the fictitious temperature T_f (Mora and Bialek)') : null;
+  K.figs.appendChild(svgR); if (svgH) K.figs.appendChild(svgH);
+  var sh = function () { return S.nul === 'still' ? 0 : S.s; };
+  var grow = function () { S.codes.set(snmSample(sh(), U.chunk, S.rng), S.n); S.n += U.chunk; };
+  var count = function () { S.runs = patternFreqs(S.codes.subarray(0, S.n), Infinity); };
+  var spec = K.spec;
+  spec.reset = function () {
+    S.rng = CD.rng(CD.seedFor('cd-f7-' + S.nul + '-' + fx(sh(), 2), 0)); S.codes = new Int32Array(P.n); S.n = 0; S.fit = null; S.ch = null;
+    while (S.n < U.first) grow();
+    count();
+  };
+  spec.step = function () { if (S.n >= P.n) return false; grow(); return S.n < P.n; };
+  spec.perFrame = U.per_frame;
+  spec.render = function (full) {
+    if (full) {
+      count();
+      var f = S.runs.slice(0, P.ranks), ranks = f.map(function (_, r) { return r + 1; });
+      var C = chart(svgR, { x: [1, Math.pow(10, Math.ceil(Math.log10(P.ranks)))], y: [1, Math.pow(10, Math.ceil(Math.log10(P.n)))], xlog: true, ylog: true,
+        xlab: 'rank of the pattern', xtip: 'rank: 1 for the most frequent of the 2^16 possible on/off patterns, 2 for the next, and so on',
+        ylab: 'count', ytip: 'count: how many of the samples drawn so far show that pattern; every point is at least 1' });
+      ranks.forEach(function (r, i) { C.dot(r, f[i], 'cd-pt'); });
+      C.line([1, P.ranks], [f[0], f[0] * Math.pow(P.ranks, U.zipf_ref)], 'cd-mark');
+      if (svgH && S.ch && S.ch.kind === 'curve') {
+        var H = chart(svgH, { x: [S.ch.x[0], S.ch.x[S.ch.x.length - 1]], y: [0, Math.max.apply(null, S.ch.y) * 1.08],
+          xlab: 'T_f, fictitious temperature', xtip: 'T_f: the empirical distribution raised to the power 1/T_f; T_f = 1 is the data as sampled',
+          ylab: 'c(T_f), specific heat', ytip: 'c(T_f) = Var(E)/T_f² with E = −ln p̂: a peak near T_f = 1 is the claimed signature (Mora and Bialek 2011)' });
+        H.line(S.ch.x, S.ch.y, 'cd-lineB');
+      }
+    }
+    K.stats(thousands(S.n) + ' of ' + thousands(P.n) + ' samples drawn');
+  };
+  spec.readout = function () {
+    var who = S.nul === 'still' ? 'Null: the hidden dial held still (latent spread 0): ' + P.N + ' independent fair units.' : 'Latent model (Schwab, Nemenman and Mehta): ' + P.N + ' units sharing one hidden dial of spread s_h = ' + fx(S.s, 2) + '; no interaction, no transition.';
+    var out = who + ' ' + thousands(S.n) + ' of ' + thousands(P.n) + ' samples, ' + thousands(S.runs.length) + ' distinct patterns; the most frequent holds ' + sayPct(share(S.runs[0], S.n), 2) + '.';
+    if (S.fit) out += ' Zipf slope over ranks 1–' + (S.fit.ranks || P.ranks) + ': ' + say(S.fit, 3) + (S.fit.kind === 'value' ? ' (bootstrap, ' + S.fit.B + ' resamples)' : '') + '.';
+    if (K.deep && S.ch) out += S.ch.kind === 'curve' ? ' c(T_f) is largest at T_f = ' + fx(S.ch.argmax.v, 2) + ' ± ' + fx(S.ch.argmax.hi - S.ch.argmax.v, 2) + ' (the grid step).' : ' c(T_f): ' + say(S.ch, 3) + '.';
+    return out;
+  };
+  var sl = K.slider('s', 'Latent spread s_h', 's_h', U.s, function (v) { S.s = v; K.redo(); });
+  K.nullSelect([['still', 'latent spread 0: the hidden dial held still']], function (v) { S.nul = v; K.lock(sl, v !== 'off'); K.redo(); });
+  K.button('fit', 'Fit the Zipf slope', function () {
+    K.oneShot('fit', 'Drawing all ' + thousands(P.n) + ' samples and bootstrapping the slope (' + PARAMS.zipf_B.v.mount + ' resamples)', function () {
+      while (S.n < P.n) grow();
+      count();
+      var c = S.codes, r = CD.rng(CD.seedFor('cd-f7-fit-' + S.nul + '-' + fx(sh(), 2), 0));
+      S.fit = zipfSlope(c, PARAMS.zipf_B.v.mount, r);
+      if (K.deep) S.ch = specificHeat(c);
+    });
+  });
+}
+
+/* ---------------------------------------------------------------- family 8: dynamical readouts (model H) */
+/* lambda-hat in words: its union is a value, or 'absorbed' (the all-pairs mean reached 0 at t0, so the fit stops there), or
+ * not-evaluated. */
+function sayLambda(o) {
+  switch (o.kind) {
+    case 'absorbed': return fx(o.v, 3) + ', 95 % interval ' + fx(o.lo, 3) + ' to ' + fx(o.hi, 3) + ' (fitted before the all-pairs mean reached 0 at t = ' + o.t + ')';
+    default: return say(o, 3);
+  }
+}
+function mountF8(el, K) {
+  var U = UI.f8, R = PARAMS.rbn.v, side = Math.sqrt(R.N), S = { K: U.K[3], nul: 'off', ens: {}, lam: {}, net: null, a: null, b: null, a2: null, b2: null, H: [], last: '', rng: null, sp: null };
+  var cv = mk('canvas', { 'class': 'cd-field', role: 'img', width: U.px, height: U.px, 'aria-label': 'The network state: one square per node, bright when on; squares where the perturbed copy differs are marked in amber' });
+  var svgH = svgBox('Hamming distance H between perturbed pairs against step t, log axis: the all-pairs mean, the live pair, the line (K/2)^t and the one-step mark K/2');
+  var svgL = svgBox('Lambda-hat against in-degree K with 95 % intervals, beside the annealed line ln(K/2)');
+  var svgS = svgBox('Welch power spectrum of the summed activity on log-log axes, with its fitted slope; the null swaps in superposed relaxations');
+  var svgD = svgBox('The Derrida map: the distance one step later, h1, against the start distance h0 between two copies, with 95 % intervals over networks, the exact annealed curve and the diagonal h1 = h0');
+  var svgF = svgBox('Detrended fluctuation analysis: log10 F(s) against log10 of the box size s for the measured series, with its fitted slope alpha');
+  [cv, svgH, svgL, svgD, svgS, svgF].forEach(function (s) { K.figs.appendChild(s); });
+  var DR = PARAMS.derrida.v, S_der = {};
+  /* the exact annealed one-step map (Derrida and Pomeau 1986) */
+  var annealedMap = function (h, k) { return 0.5 * (1 - Math.pow(1 - h, k)); };
+  var ctx = cv.getContext('2d'), off = doc().createElement('canvas'); off.width = side; off.height = side;
+  var octx = off.getContext('2d'), img = octx.createImageData(side, side);
+  var Ks = []; for (var q = U.K[0]; q <= U.K[1]; q += U.K[2]) Ks.push(q);
+  var newPair = function () {
+    S.a = randomState(R.N, S.rng); S.b = Uint8Array.from(S.a); S.b[Math.floor(S.rng() * R.N)] ^= 1; S.H = [1];
+  };
+  var spec = K.spec;
+  spec.reset = function () {
+    S.rng = CD.rng(CD.seedFor('cd-f8-live-' + S.K, 0)); S.net = rbnNetwork(S.K, S.rng);
+    S.a2 = new Uint8Array(R.N); S.b2 = new Uint8Array(R.N); S.last = ''; newPair();
+  };
+  spec.step = function () {
+    rbnStep(S.net, S.a, S.a2); rbnStep(S.net, S.b, S.b2);
+    var t = S.a; S.a = S.a2; S.a2 = t; t = S.b; S.b = S.b2; S.b2 = t;
+    var h = 0; for (var i = 0; i < R.N; i++) h += S.a[i] ^ S.b[i];
+    if (h === 0) { S.last = 'last pair absorbed at t = ' + S.H.length; newPair(); }
+    else if (S.H.length > R.steps) { S.last = 'last pair still apart at t = ' + R.steps + ' (H = ' + h + ')'; newPair(); }
+    else S.H.push(h);
+    return true;
+  };
+  spec.perFrame = U.per_frame;
+  var meanCurve = function (ens) {
+    var xs = [], ys = [], n = 0, g;
+    for (g = 0; g < ens.length; g++) n += ens[g].length;
+    for (var t = 0; t <= R.fit_steps; t++) {
+      var s = 0; for (g = 0; g < ens.length; g++) ens[g].forEach(function (o) { s += t < o.H.length ? o.H[t] : 0; });
+      if (s === 0) break;   /* t0: the all-pairs mean is 0 from here on (as rbnLambda's fit) */
+      xs.push(t); ys.push(s / n);
+    }
+    return { x: xs, y: ys };
+  };
+  var drawH = function () {
+    var C = chart(svgH, { x: [0, R.steps], y: U.H_y, ylog: true,
+      xlab: 't, step', xtip: 't: synchronous update steps since one bit was flipped',
+      ylab: 'H, Hamming distance', ytip: 'H: the number of nodes on which the two copies differ; log axis, ticked in decades' });
+    var m = meanCurve(S.ens[S.K]), ts = []; for (var t = 0; t <= R.fit_steps; t++) ts.push(t);
+    C.line(ts, ts.map(function (u) { return Math.pow(S.K / 2, u); }), 'cd-mark');
+    C.line(m.x, m.y, 'cd-lineB'); m.x.forEach(function (x, i) { C.dot(x, m.y[i], 'cd-pt'); });
+    C.line(S.H.map(function (_, i) { return i; }), S.H, 'cd-lineA');
+    C.dot(1, rbnOneStep(S.K).v, 'cd-d0');
+  };
+  var drawL = function () {
+    var vals = Ks.map(function (k) { return S.lam[k]; }), fine = Array.from(gridOf([U.K[0], U.K[1], U.K_fine]));
+    var ann = fine.map(function (k) { return rbnAnnealed(k).v; }), lo = Math.min.apply(null, ann), hi = Math.max.apply(null, ann);
+    vals.forEach(function (v) { if (v.kind === 'value' || v.kind === 'absorbed') { lo = Math.min(lo, v.lo); hi = Math.max(hi, v.hi); } });
+    var C = chart(svgL, { x: [U.K[0] - 0.5, U.K[1] + 0.5], y: [lo - 0.1, hi + 0.1],
+      xlab: 'K, inputs per node', xtip: 'K: the in-degree; every node reads K randomly chosen nodes through a random Boolean function',
+      ylab: 'λ̂, growth rate per step', ytip: 'λ̂: the slope of ln(mean Hamming distance) over steps 1 to ' + R.fit_steps + '; λ = 0 is the edge between order and chaos' });
+    C.line([U.K[0] - 0.5, U.K[1] + 0.5], [0, 0], 'cd-zero');
+    C.line(fine, ann, 'cd-mark');
+    Ks.forEach(function (k, i) { var v = vals[i]; if (v.kind === 'value' || v.kind === 'absorbed') { C.bar(k, [v.lo, v.hi], 'cd-ebar'); C.dot(k, v.v, k === S.K ? 'cd-pt' : 'cd-d0'); } });
+  };
+  var drawS = function () {
+    if (!S.sp || S.sp.w.kind !== 'value') { while (svgS.firstChild) svgS.removeChild(svgS.firstChild); return; }
+    var sp = S.sp.w.spectrum, W = PARAMS.welch.v, ylo = Math.floor(Math.log10(Math.min.apply(null, sp.y))), yhi = Math.ceil(Math.log10(Math.max.apply(null, sp.y)));
+    var C = chart(svgS, { x: [Math.pow(10, Math.floor(Math.log10(W.f_lo))), Math.pow(10, Math.ceil(Math.log10(W.f_hi)))], y: [Math.pow(10, ylo), Math.pow(10, yhi)], xlog: true, ylog: true,
+      xlab: 'f, cycles per step', xtip: 'f: frequency in cycles per update step, over the fitted band',
+      ylab: 'P(f), power', ytip: 'P(f): the Welch-averaged power of the summed activity at frequency f; 1/f would be a slope of −1' });
+    sp.x.forEach(function (x, i) { C.dot(x, sp.y[i], 'cd-d1'); });
+    C.line([W.f_lo, W.f_hi], [Math.pow(10, S.sp.w.intercept) * Math.pow(W.f_lo, S.sp.w.v), Math.pow(10, S.sp.w.intercept) * Math.pow(W.f_hi, S.sp.w.v)], 'cd-fit');
+  };
+  /* the panel draws the measured points beside the exact curve; the slope K/2 at the origin rests on selftest 11a (the one-bit
+   * law), so no ratio h1/h0 at the smallest point is printed as a slope */
+  var drawD = function () {
+    var D = S_der[S.K];
+    if (!D) { while (svgD.firstChild) svgD.removeChild(svgD.firstChild); return; }
+    var C = chart(svgD, { x: [0, 0.5], y: [0, 0.5],
+      xlab: 'h₀, start distance', xtip: 'h₀ = d/N: the share of the N nodes on which the two copies differ before the step (d bits flipped)',
+      ylab: 'h₁, distance after one step', ytip: 'h₁: the share of nodes on which the two copies differ after one synchronous update, averaged over networks and pairs' });
+    var fine = []; for (var h = 0; h <= 0.5 + 1e-9; h += 0.01) fine.push(h);
+    C.line([0, 0.5], [0, 0.5], 'cd-zero');
+    C.line(fine, fine.map(function (v) { return annealedMap(v, S.K); }), 'cd-mark');
+    D.x.forEach(function (x, i) { if (D.lo.kind === undefined) C.bar(x, [D.lo[i], D.hi[i]], 'cd-ebar'); C.dot(x, D.y[i], 'cd-pt'); });
+  };
+  var drawF = function () {
+    if (!S.sp || S.sp.p.kind !== 'curve') { while (svgF.firstChild) svgF.removeChild(svgF.firstChild); return; }
+    var p = S.sp.p, lo = Math.min.apply(null, p.y), hi = Math.max.apply(null, p.y);
+    var C = chart(svgF, { x: [Math.floor(p.x[0]), Math.ceil(p.x[p.x.length - 1])], y: [Math.floor(lo), Math.ceil(hi)],
+      xlab: 'log₁₀ s, box size', xtip: 's: the box length in steps; the series is cut into boxes of s steps after its running sum is taken',
+      ylab: 'log₁₀ F(s)', ytip: 'F(s): the root-mean-square deviation of the running sum from a straight line in each box; its slope α_DFA is 0.5 for noise without memory and 1 for 1/f' });
+    p.x.forEach(function (x, i) { C.dot(x, p.y[i], 'cd-d1'); });
+    if (S.sp.d.kind === 'value') C.line([p.x[0], p.x[p.x.length - 1]], [S.sp.d.intercept + S.sp.d.v * p.x[0], S.sp.d.intercept + S.sp.d.v * p.x[p.x.length - 1]], 'cd-fit');
+  };
+  spec.render = function (full) {
+    var d = img.data;
+    for (var i = 0; i < R.N; i++) {
+      var on = S.a[i], diff = S.a[i] ^ S.b[i];
+      d[4 * i] = diff ? 245 : 30 + 160 * on; d[4 * i + 1] = diff ? 158 : 41 + 150 * on; d[4 * i + 2] = diff ? 11 : 59 + 187 * on; d[4 * i + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, cv.width, cv.height);
+    drawH();
+    K.stats('live pair: t = ' + (S.H.length - 1) + ', H = ' + S.H[S.H.length - 1] + (S.last ? ' · ' + S.last : ''));
+    if (full) { drawL(); drawD(); drawS(); drawF(); }
+  };
+  spec.readout = function () {
+    var l = S.lam[S.K], out = 'Random Boolean network, N = ' + R.N + ', K = ' + S.K + ' (' + R.networks + ' networks × ' + R.pairs + ' perturbed pairs, ' + R.steps + ' steps). ';
+    out += 'λ̂ = ' + sayLambda(l) + (l.absorbed_frac !== undefined ? '; ' + pct(l.absorbed_frac, 1) + ' of pairs absorbed by step ' + R.fit_steps : '') + '. ';
+    out += 'One-step law E[H₁] = K/2 = ' + fx(rbnOneStep(S.K).v, 2) + '; annealed λ = ln(K/2) = ' + fx(rbnAnnealed(S.K).v, 3) + ' (exact), 0 at K = 2: for a map such as this network the spectral radius → 1, so its logarithm λ → 0.';
+    if (S.sp) {
+      out += (S.nul === 'hnull' ? ' Null: superposed relaxations (' + PARAMS.h_null.v.count + ' AR(1) processes, timescales 10^' + PARAMS.h_null.v.log10_theta[0] + ' to 10^' + PARAMS.h_null.v.log10_theta[1] + ' steps), a sum with no critical point'
+        : ' Summed activity of one K = ' + S.sp.K + ' network, shown as measured') + ': spectrum slope ' + say(S.sp.w, 2) + '; α_DFA ' + say(S.sp.d, 2) + '.';
+    }
+    var D = S_der[S.K];
+    if (D) {
+      var g = D.x.length - 1;
+      out += ' Derrida map at K = ' + S.K + ' (' + D.nets + ' networks × ' + D.pairs + ' pairs per point): at h₀ = ' + fx(D.x[g], 3) + ', h₁ = ' +
+        say({ kind: 'value', v: D.y[g], lo: D.lo[g], hi: D.hi[g] }, 3) + ' against the exact annealed ½[1 − (1 − h₀)^K] = ' + fx(annealedMap(D.x[g], S.K), 3) + '; the exact map’s slope as h₀ → 0 is K/2 = ' + fx(S.K / 2, 1) + '.';
+    }
+    if (K.deep && l.B) out += ' λ̂ interval: ' + l.B + ' bootstrap resamples of whole networks.';
+    return out;
+  };
+  var spectrum = function () {
+    K.oneShot('spectrum', S.nul === 'hnull' ? 'Superposed relaxations: Welch spectrum and DFA' : 'Summed activity of one network: Welch spectrum and DFA', function () {
+      var r = CD.rng(CD.seedFor('cd-f8-sp-' + S.nul + '-' + S.K, 0));
+      var x = S.nul === 'hnull' ? hNull(PARAMS.h_null.v.n, r) : rbnActivity(rbnNetwork(S.K, r), R.activity_steps, r);
+      S.sp = { w: welchSpectrum(x), d: dfa(x), p: dfaPoints(x), K: S.K };
+    });
+  };
+  K.slider('K', 'Inputs per node K', 'K', U.K, function (v) { S.K = v; K.redo(); spectrum(); });
+  K.nullSelect([['hnull', 'superposed relaxations (H-null)']], function (v) { S.nul = v; spectrum(); });
+  K.button('spectrum', 'Measure spectrum and DFA', spectrum);
+  K.init = function () {
+    K.oneShot('ensembles', 'Following ' + R.networks + ' × ' + R.pairs + ' perturbed pairs at K = ' + Ks.join(', '), function () {
+      Ks.forEach(function (k) { S.ens[k] = rbnEnsemble(k, CD.rng(CD.seedFor('cd-f8-ens-' + k, 0))); S.lam[k] = rbnLambda(S.ens[k]); });
+      spec.reset();
+    });
+    K.oneShot('derrida', 'The Derrida map: one step from ' + DR.h0.length + ' start distances, ' + DR.nets + ' networks × ' + DR.pairs + ' pairs, at K = ' + Ks.join(', '), function () {
+      Ks.forEach(function (k) { S_der[k] = derridaCurve(k, DR.h0, DR.nets, DR.pairs, CD.rng(CD.seedFor('cd-f8-derrida-' + k, 0))); });
+    });
+    spectrum();
+  };
+}
+
+/* ---------------------------------------------------------------- the capstone, read-only (§1.9: the shipped G7-G9 records) */
+/* A witness's typed output in words. Its slots are a total table over the keys the shipped records carry (SLOT); a slot value
+ * is a typed value, a per-L list of them, a likelihood-ratio record {R, z, p}, or a count. */
+var SLOT = { tau: 'τ', ln: 'against the log-normal', geo: 'against the geometric', xmin: 'x_min', n_tail: 'tail events', sigma: 'σ̂', sigma_inf: 'σ∞',
+  per_L: 'σ̂(L)', p_ar1: 'AR(1) trend surrogate p', p_var: 'variance trend surrogate p', tau_ar1: 'AR(1) trend τ_K', tau_var: 'variance trend τ_K',
+  kappa: 'κ', p1: 'P₁', r0: 'r₀(L)', dU: 'ΔU', U: 'U(L)', Ds: 'D_s', sc: 's_c(L)', Ah: 'A_h', d: 'd', slope: 'Zipf slope', spec: 'spectrum slope', dfa: 'α_DFA' };
+function sayTyped(v) {
+  if (Array.isArray(v)) return v.map(function (o) { var k = Object.keys(o).filter(function (q) { return q !== 'L'; })[0]; return 'L = ' + o.L + ': ' + sayTyped(o[k]); }).join('; ');
+  if (typeof v === 'number') return Number.isInteger(v) ? thousands(v) : fx(v, 3);
+  if (v.kind === undefined) return 'R = ' + fx(v.R, 1) + ', Vuong p = ' + v.p.toPrecision(2);
+  if (v.kind === 'value' && v.method === 'ar1-surrogate-p') return fx(v.v, 3) + ' ± ' + fx(PARAMS.z95.v * v.se, 3);
+  return say(v, 3);
+}
+function sayWitness(x) { return x.kind ? say(x, 3) : Object.keys(x).map(function (k) { return SLOT[k] + ' ' + sayTyped(x[k]); }).join(', '); }
+function mountM(el, K) {
+  var U = UI.cap, cases = K.deep ? U.deep : U.easy, S = { g: cases[0], F: U.F0, nul: 'off', book: [], cur: U.window, data: null };
+  var svg = svgBox('The case’s shipped activity channel against time step: a moving window over the excerpt');
+  K.figs.appendChild(svg);
+  var rec = function () { return S.data.generators[S.g]; };
+  var call = function (F) {
+    var w = rec().witnesses[F], c = CD.capstone.classify(F, w.x);
+    S.book = S.book.filter(function (b) { return b.F !== F; }).concat([{ F: F, c: c, x: w.x, cell: rec().table[F] }]);
+  };
+  var spec = K.spec;
+  spec.reset = function () { S.data = CD.capstone.data(); S.book = []; S.cur = U.window; if (S.data.generators) call(S.F); };
+  spec.step = function () { var n = S.data.generators ? rec().display.At_excerpt.length : 0; S.cur = S.cur + 1 < n ? S.cur + 1 : U.window; return n > 0; };
+  spec.perFrame = U.per_frame;
+  spec.render = function () {
+    if (!S.data.generators) { while (svg.firstChild) svg.removeChild(svg.firstChild); return; }
+    var A = rec().display.At_excerpt, lo = S.cur - U.window, xs = [], ys = [], mn = Infinity, mx = -Infinity;
+    for (var i = 0; i < A.length; i++) { mn = Math.min(mn, A[i]); mx = Math.max(mx, A[i]); }
+    for (var t = lo; t < S.cur; t++) { xs.push(t); ys.push(A[t]); }
+    var C = chart(svg, { x: [lo, S.cur], y: [mn, mx + (mx - mn) * 0.05 + 1e-9],
+      xlab: 't, step', xtip: 't: the step of the shipped record (the first ' + thousands(A.length) + ' steps)',
+      ylab: 'A_t, activity', ytip: 'A_t: the case’s activity channel, the series the time-series witnesses read' });
+    C.line(xs, ys, 'cd-lineB');
+    K.stats('Case ' + S.g + ' · steps ' + lo + ' to ' + S.cur + ' of the excerpt');
+  };
+  spec.readout = function () {
+    if (!S.data.generators) return 'Capstone data: ' + say(S.data, 3) + '.';
+    var out = 'Case ' + S.g + ' (read-only: the shipped record, table seed ' + rec().seed.k + '). Witnesses called: ' + S.book.map(function (b) {
+      return b.F + ' → ' + b.c.outcome + ' by rule ' + b.c.by + ' of ' + b.c.row + ' (' + sayWitness(b.x) + ')' + (K.deep ? '; across ' + b.cell.of + ' seeds: ' + b.cell.outcome + ' ' + b.cell.count + ' of ' + b.cell.of : '');
+    }).join('. ') + '.';
+    if (S.nul !== 'off') {
+      var who = CD.capstone.WITNESSES.filter(function (F) { return CD.capstone.DISCRIMINATES[F].indexOf(S.nul) >= 0; });
+      var asked = S.book.filter(function (b) { return who.indexOf(b.F) >= 0; });
+      out += ' Who else could have done it: ' + S.nul + '. Witnesses that can tell it apart: ' + who.join(', ') + '; called among them: ' + (asked.length ? asked.map(function (b) { return b.F + ' (' + b.c.outcome + ')'; }).join(', ') : 'none yet') + '.';
+    }
+    return out;
+  };
+  K.select('case', 'Case:', cases.map(function (g) { return [g, 'Case ' + g]; }), function (v) { S.g = v; K.redo(); }, { 'data-cd-case': '' });
+  var wSel = K.select('witness', 'Witness:', CD.capstone.WITNESSES.map(function (F) { return [F, F + ' · ' + U.names[F]]; }), function (v) { S.F = v; });
+  wSel.value = U.F0;
+  K.select('null', 'Null model (who else could have done it?):', [['off', 'none named']].concat(CD.capstone.NULLS.map(function (n) { return [n, n]; })), function (v) { S.nul = v; K.say(); }, { 'data-cd-null': '' });
+  K.button('call', 'Call this witness', function () { K.oneShot('call', 'Reading witness ' + S.F + ' from the shipped record', function () { if (S.data.generators) call(S.F); }); });
+}
+
 var MOUNTS = {
   f1: { title: 'Family 1 · event statistics: avalanches from a branching process', build: mountF1 },
   f2: { title: 'Family 2 · the branching dial, seen through a partial recording', build: mountF2 },
   f3: { title: 'Family 3 · slowing down before a transition', build: mountF3 },
-  f4: { title: 'Family 4 · spatial correlations in a field', build: mountF4 }
+  f4: { title: 'Family 4 · spatial correlations in a field', build: mountF4 },
+  f5: { title: 'Family 5 · finite-size scaling: grow the box and see whether the picture holds', build: mountF5 },
+  f6: { title: 'Family 6 · response peaks: a touchy system, or a cliff?', build: mountF6 },
+  f7: { title: 'Family 7 · fingerprints: pattern counts from a hidden dial', build: mountF7 },
+  f8: { title: 'Family 8 · the butterfly test: a random Boolean network', build: mountF8 },
+  M: { title: 'Capstone · convict or acquit (read-only: the shipped cases)', build: mountM }
 };
-/* Build the mount named by el's data-cd-mount. A one-shot setup (family 2's estimate, family 3's indicators) runs once,
+/* Build the mount named by el's data-cd-mount. A one-shot setup (family 2's estimate, family 3's indicators, family 5's FSS
+ * sweep, family 8's ensembles and spectrum) runs once,
  * behind its progress line; everything else is drawn at once. Paused until Play unless MOUNT_DEFAULTS.autoplay. */
 function mount(el) {
   var id = el.getAttribute('data-cd-mount'), M = MOUNTS[id];

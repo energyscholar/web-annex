@@ -58,3 +58,12 @@ a { color: var(--accent); }
 .cd-lineA { fill: none; stroke: var(--muted); stroke-width: 1; }
 .cd-lineB { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 .cd-zero { fill: none; stroke: var(--line); stroke-dasharray: 3 3; }
+
+/* ------------------------------------------------ P3b: one line and dot style per box size, reference marks */
+.cd-l0 { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.cd-l1 { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.cd-l2 { fill: none; stroke: var(--track); stroke-width: 1.5; }
+.cd-d0 { fill: var(--muted); }
+.cd-d1 { fill: var(--accent); }
+.cd-d2 { fill: var(--track); }
+.cd-mark { fill: none; stroke: var(--track); stroke-width: 1; stroke-dasharray: 5 3; }

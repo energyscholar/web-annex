@@ -7,7 +7,8 @@
  *   node docs/js/cd-sim.selftest.mjs --pilot <from> <to>  coverage pilot: model-B series for pilot seeds from..to-1,
  *                                                         one JSON line per series on stdout (run off the reader's machine)
  *   node docs/js/cd-sim.selftest.mjs --pilot-merge <file>... writes cd-sim.pilot.json (rates, lower bounds, k_min)
- *   node docs/js/cd-sim.selftest.mjs --identity <ref.js>    the fit-core identity test (ruling A5): this engine vs a reference copy
+ *   node docs/js/cd-sim.selftest.mjs --identity <ref.js>    the fit-core identity test (ruling A5) and the FSS identity (ruling A9):
+ *                                                         this engine vs a reference copy
  *   node docs/js/cd-sim.selftest.mjs --pilot17 <from> <to>     test-17 pilot: one JSON line per pilot seed (off the reader's machine)
  *   node docs/js/cd-sim.selftest.mjs --pilot17-merge <file>...  adds the test-17 rates (s17_a..s17_f) and record to cd-sim.pilot.json
  *
@@ -20,10 +21,14 @@
  * Part 4 (phase 2d): tests 10 (the latent model's Zipf slope and c(T_f)), 13(a) for the latent, sandpile, extrapolation and
  * hysteresis estimators, 13(b) (the classification rule is a total first-match partition; the null mapping covers the six
  * nulls; the generated table's cells), 13(c) (the rubric is total and exclusive) and 16 (BTW against Dhar's exact <s>).
+ * Part 5 (phase 3b, Ruling A9): tests 7b (fssSize in order = fssSweep), 11c (the Derrida map against the exact one-step law,
+ * binomial) and 12b (dfaPoints reproduces dfa by OLS); the --identity mode gains the FSS identity block.
  * Every bound below is the derived one of §1.8; none is tuned. A coverage test reads its k_min from the pilot's rate by
  * the one binomial rule (coverageRule), and the pilot seeds are distinct from the test seeds (two salts).
  * No dependencies. Exit 1 on any failure.
  */
+
+import { createHash } from 'node:crypto';
 
 /* ---------------------------------------------------------------- the binomial coverage rule (§0, §1.8 (4)) */
 function lnGamma(x) {
@@ -309,6 +314,32 @@ export function suite(CD, pilot) {
       ok(a.kind === 'value' && Math.abs(a.v - 1) <= 0.15, 'alpha_DFA ' + a.v);
       ok(a.kind === 'value' && a.method === 'ols-se' && a.lo < a.v && a.v < a.hi, 'alpha_DFA carries its OLS interval');
     }],
+    ['11c Derrida one-step map (Ruling A9): S = sum H_1 over 200 networks x 1 pair within 3.5 binomial sd of 200 N q, q = (1 - (1 - d/N)^K)/2, in all 28 cells (K = 1..4, 7 h0); x = d/N exactly', function (ok, note) {
+      const N = P.rbn.v.N, h0 = P.derrida.v.h0, nets = 200;
+      for (const K of [1, 2, 3, 4]) {
+        const D = C.derridaCurve(K, h0, nets, 1, CD.rng(seedFor('cd-test-derrida', K))), cells = [];
+        ok(D.kind === 'curve' && D.d.length === h0.length && D.sumH1.length === h0.length, 'K = ' + K + ': shape');
+        h0.forEach((h, g) => {
+          const d = Math.round(h * N), q = 0.5 * (1 - Math.pow(1 - d / N, K)), n = nets * N, S = D.sumH1[g], tol = 3.5 * Math.sqrt(n * q * (1 - q));
+          ok(D.d[g] === d && D.x[g] === d / N, 'K = ' + K + ', h0 ' + h + ': d ' + D.d[g] + ', x ' + D.x[g]);
+          ok(Number.isInteger(S) && Math.abs(S - n * q) <= tol, 'K = ' + K + ', d = ' + d + ': S ' + S + ' vs ' + (n * q).toFixed(1) + ' +- ' + tol.toFixed(1));
+          cells.push('d ' + d + ': ' + ((S - n * q) / Math.sqrt(n * q * (1 - q))).toFixed(2) + ' sd');
+        });
+        note('K = ' + K + ': ' + cells.join(', '));
+      }
+    }],
+    ['12b dfaPoints (Ruling A9): OLS over its points reproduces dfa(x)’s alpha, intercept and se exactly (H-null, seed cd-test-12)', function (ok, note) {
+      const x = C.hNull(P.h_null.v.n, CD.rng(seedFor('cd-test-12', 0))), a = C.dfa(x), p = C.dfaPoints(x);
+      ok(p.kind === 'curve' && a.kind === 'value' && p.x.length === a.n && JSON.stringify(p.sizes) === JSON.stringify(a.sizes), 'shape: ' + p.kind + ' ' + (p.x || []).length + ' points vs n ' + a.n);
+      const m = p.x.length, mean = (v) => { let t = 0; for (let i = 0; i < v.length; i++) t += v[i]; return t / v.length; }, mx = mean(p.x), my = mean(p.y);
+      let sxx = 0, sxy = 0, rss = 0;
+      for (let i = 0; i < m; i++) { sxx += (p.x[i] - mx) * (p.x[i] - mx); sxy += (p.x[i] - mx) * (p.y[i] - my); }
+      const b = sxy / sxx, c = my - b * mx;
+      for (let i = 0; i < m; i++) { const e = p.y[i] - c - b * p.x[i]; rss += e * e; }
+      const se = Math.sqrt(rss / (m - 2) / sxx);
+      note('alpha ' + b + ' vs ' + a.v + ', se ' + se + ' vs ' + a.se);
+      ok(Object.is(b, a.v) && Object.is(c, a.intercept) && Object.is(se, a.se), 'OLS over the points differs from dfa');
+    }],
     ['13a totality (P2b): the time-series, RBN and 1/f estimators on inputs of length 0, 1 and 5', function (ok) {
       const ser = [[], [1], [1, 2, 3, 4, 5]], rng = CD.rng(seedFor('cd-test-13b', 0)), outs = [];
       ser.forEach((x, i) => {
@@ -360,6 +391,13 @@ export function suite(CD, pilot) {
         ok(M.se <= 0.002, 'L = ' + L + ': underpowered, se(U) ' + M.se + ' > 0.002');
         ok(Math.abs(M.v - Ustar) < allow + 3 * M.se, 'L = ' + L + ': U ' + M.v + ' vs U* ' + Ustar);
       }
+    }],
+    ['7b FSS (Ruling A9): fssSize over PARAMS.fss_L in order with one rng deep-equals fssSweep at the same seed (cd-test-fss 0); each row carries absm', function (ok, note) {
+      const sweep = C.fssSweep(CD.rng(seedFor('cd-test-fss', 0))), r = CD.rng(seedFor('cd-test-fss', 0));
+      const grid = sweep.rows[0].U.x, parts = { kind: 'table', rows: P.fss_L.v.map((L) => C.fssSize(L, grid.slice(), P.fss_clusters.v, r)) };
+      ok(JSON.stringify(parts) === JSON.stringify(sweep), 'per-size sequence differs from fssSweep');
+      ok(sweep.rows.every((w) => w.absm && w.absm.kind === 'curve' && w.absm.y.length === grid.length && w.absm.y.every((v, j) => w.absm.lo[j] <= v && v <= w.absm.hi[j])), 'absm curve with its interval');
+      note('rows ' + sweep.rows.map((w) => w.L).join(', ') + '; keys ' + Object.keys(sweep.rows[0]).join(','));
     }],
     ['8 1D Ising chain: (a) isingChainExact = the §1.4 E table to four digits, strictly decreasing in L on T = 0.3..50; (b) Wolff at L = 16, T = 1, 2 (2e6 clusters) within 3 se, se(U) <= 0.005', function (ok, note) {
       const TABLE = { 0.5: [0.6591, 0.6376, 0.5647], 1: [0.4183, 0.2289, 0.1147], 2: [0.1622, 0.0811, 0.0406], 4: [0.0904, 0.0452, 0.0226], 50: [0.0450, 0.0225, 0.0113] };
@@ -655,6 +693,23 @@ export function identityCompare(CD, REF, log) {
   return tot;
 }
 
+/* The FSS identity (Ruling A9, the second --identity block): the reference engine's fssSweep against this engine's, restricted
+ * to the reference's keys (model, L, U, chi, m2), at the mount seed and two test seeds. The digest is the sha256 of the three
+ * joined JSON strings. */
+export function fssIdentity(CD, REF, log) {
+  const seeds = [['cd-f5-fss', 0], ['cd-test-fss', 0], ['cd-test-fss', 1]], strs = [];
+  let same = 0;
+  for (const [salt, k] of seeds) {
+    const old = REF.core.fssSweep(REF.rng(REF.seedFor(salt, k))), neu = CD.core.fssSweep(CD.rng(CD.seedFor(salt, k)));
+    const keys = Object.keys(old.rows[0]), cut = { kind: neu.kind, rows: neu.rows.map((r) => Object.fromEntries(keys.map((q) => [q, r[q]]))) };
+    const a = JSON.stringify(old), b = JSON.stringify(cut);
+    if (a === b) same++;
+    strs.push(b);
+    if (log) log(salt + ' ' + k + ': ' + (a === b ? 'identical' : 'DIFFERS') + ' on keys ' + keys.join(','));
+  }
+  return { n: seeds.length, same, digest: createHash('sha256').update(strs.join('')).digest('hex') };
+}
+
 export function run(CD, pilot) {
   const fail = [];
   let pass = 0;
@@ -683,7 +738,10 @@ if (isMain) {
     for (const b of t.bad.slice(0, 12)) console.log('  DIFF ' + b);
     for (const b of t.nearAt) console.log('  NEAR ' + b);
     console.log(t.bad.length ? 'FAIL identity' : t.near ? 'PASS identity (not bit-identical: ' + t.near + ' leaves within ' + IDENTITY_REL + ')' : 'PASS identity (bit-identical)');
-    process.exit(t.bad.length ? 1 : 0);
+    const f = fssIdentity(CD, REF, (m) => console.log('  ' + m));
+    console.log('FSS identity (Ruling A9): ' + f.same + '/' + f.n + ' seeds identical on the old keys; sha256 ' + f.digest);
+    console.log(f.same === f.n ? 'PASS FSS identity' : 'FAIL FSS identity');
+    process.exit(t.bad.length || f.same !== f.n ? 1 : 0);
   }
   if (argv.includes('--pilot')) {
     const i = argv.indexOf('--pilot'), from = +argv[i + 1], to = +argv[i + 2];
