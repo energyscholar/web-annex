@@ -124,7 +124,7 @@ var PARAMS = {
   g5: { v: { dt: 0.05, s: 0.05, T0: 0.8, T1: 1.2, n_steps: 1e4, T_op: 1.2 }, why: 'G5 (§1.4 F): Euler-Maruyama in the Landau well, dt = 0.05, noise 0.05, T ramped 0.8 -> 1.2 over 10^4 steps from the ordered minimum; the operating point is the end of the ramp' },
   ising_cap: { v: { L: 32, n_steps: 2e4, sweep_T: [1.8, 2.8, 0.02], per_T: 5000, discard: 1000, field_L: [16, 32, 64], p1_sweeps: 200 }, why: 'G7/G8 (§1.9): L = 32, m_t over 2 10^4 Metropolis sweeps; the sweep channel on T = 1.80..2.80 at 0.02, 5000 sweeps per point with the first 1000 discarded; the field at L = 16, 32, 64; P1 from 200 sweeps at L = 32' },
   t975: { v: [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093], why: 'the two-sided 95 % Student t quantiles at 1..19 degrees of freedom (2.776 at 4: the five sweep repetitions; 2.093 at 19: the Derrida curve’s 20 networks, Ruling A9)' },
-  capstone_seeds: { v: { table: 'cd-capstone-', panel: 'cd-panel-eps' }, why: 'seed salts: the table seed k of generator Gi is seedFor(table + Gi, k); the shipped bundle of G7-G9 is table seed 0; the panel series at eps_demo is seedFor(panel, 0)' }
+  capstone_seeds: { v: { table: 'cd-capstone-', panel: 'cd-panel-eps' }, why: 'seed salts: the table seed k of generator Gi is seedFor(table + Gi, k); the shipped bundle of every generator G1-G9 is table seed 0; the panel series at eps_demo is seedFor(panel, 0)' }
 };
 
 /* The capstone's classification cuts (rules of the game on typed outputs, not estimator validity; §1.9). */
@@ -1810,12 +1810,12 @@ var DISCRIMINATES = {
   F4: ['latent variable', 'far from critical'], F5: ['subcritical', 'far from critical', 'first-order'], F6: ['first-order', 'far from critical'], F7: [], F8: []
 };
 var GENERATORS = {
-  G1: { truth: 'poised-or-SOC', own_null: null, live: true, knob: 'poised: held near sigma = 1 (set to 0.99)' },
-  G2: { truth: 'not', own_null: 'subcritical', live: true },
-  G3: { truth: 'not', own_null: 'log-normal', live: true },
-  G4: { truth: 'not', own_null: 'latent variable', live: true },
-  G5: { truth: 'not', own_null: 'first-order', live: true },
-  G6: { truth: 'not', own_null: 'driver drift', live: true },
+  G1: { truth: 'poised-or-SOC', own_null: null, live: false, knob: 'poised: held near sigma = 1 (set to 0.99)' },
+  G2: { truth: 'not', own_null: 'subcritical', live: false },
+  G3: { truth: 'not', own_null: 'log-normal', live: false },
+  G4: { truth: 'not', own_null: 'latent variable', live: false },
+  G5: { truth: 'not', own_null: 'first-order', live: false },
+  G6: { truth: 'not', own_null: 'driver drift', live: false },
   G7: { truth: 'poised-or-SOC', own_null: null, live: false, knob: 'poised: T set to T_c' },
   G8: { truth: 'not', own_null: 'far from critical', live: false },
   G9: { truth: 'poised-or-SOC', own_null: null, live: false, knob: 'self-organised: no knob was set' }
@@ -3072,7 +3072,7 @@ function mountF8(el, K) {
   };
 }
 
-/* ---------------------------------------------------------------- the capstone, read-only (§1.9: the shipped G7-G9 records) */
+/* ---------------------------------------------------------------- the capstone, read-only (§1.9: the shipped G1-G9 records) */
 /* A witness's typed output in words. Its slots are a total table over the keys the shipped records carry (SLOT); a slot value
  * is a typed value, a per-L list of them, a likelihood-ratio record {R, z, p}, or a count. */
 var SLOT = { tau: 'τ', ln: 'against the log-normal', geo: 'against the geometric', xmin: 'x_min', n_tail: 'tail events', sigma: 'σ̂', sigma_inf: 'σ∞',
