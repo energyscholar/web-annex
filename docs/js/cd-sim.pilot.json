@@ -1,0 +1,76 @@
+{
+ "what": "coverage pilot of plan 1566 §1.8 (4)-(5): 200 subsampled and 200 i.i.d. model-B series, pilot seeds disjoint from the test seeds",
+ "truth": {
+  "sigma": 0.98,
+  "naive": 0.7225007372456503,
+  "b": 0.7372456502506636
+ },
+ "rates": {
+  "sub_sigma": {
+   "x": 152,
+   "n": 200,
+   "p_hat": 0.76,
+   "p_lo": 0.706,
+   "k_min": 9,
+   "false_fail": 0.004279345592367635
+  },
+  "sub_naive": {
+   "x": 184,
+   "n": 200,
+   "p_hat": 0.92,
+   "p_lo": 0.882,
+   "k_min": 14,
+   "false_fail": 0.006094898187777081
+  },
+  "sub_b": {
+   "x": 184,
+   "n": 200,
+   "p_hat": 0.92,
+   "p_lo": 0.882,
+   "k_min": 14,
+   "false_fail": 0.006094898187777081
+  },
+  "iid_naive": {
+   "x": 200,
+   "n": 200,
+   "p_hat": 1,
+   "p_lo": 0.986,
+   "k_min": 18,
+   "false_fail": 0.0026170142977209395
+  },
+  "iid_sigma_width_ge_0.25": {
+   "x": 200,
+   "n": 200,
+   "p_hat": 1,
+   "p_lo": 0.986,
+   "k_min": 18,
+   "false_fail": 0.0026170142977209395
+  }
+ },
+ "block_length": {
+  "sub": {
+   "median": 683.5,
+   "min": 490,
+   "max": 1703,
+   "cases": {
+    "m-lag": 200
+   }
+  },
+  "iid": {
+   "median": 1,
+   "min": 1,
+   "max": 1,
+   "cases": {
+    "none detected": 200
+   }
+  }
+ },
+ "spread": {
+  "sub_sigma_sd": 0.0010245111593232608,
+  "sub_naive_sd": 0.00921879506785661,
+  "sub_sigma_median_se": 0.0010204269138493088,
+  "sub_naive_median_se": 0.008435898984824147,
+  "iid_sigma_width_min": 1.199,
+  "iid_naive_mean": -0.00031649028809679826
+ }
+}
