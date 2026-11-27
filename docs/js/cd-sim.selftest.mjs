@@ -251,7 +251,7 @@ export function suite(CD, pilot) {
           ', annealed ln(K/2) ' + ann.v.toFixed(4));
         ok(L.kind === 'value' || L.kind === 'absorbed' || (L.kind === 'not-evaluated' && L.t0 >= 1 && L.t0 <= 2), 'K = ' + K + ': lambda-hat kind ' + L.kind);
         if (L.kind === 'value' || L.kind === 'absorbed')
-          ok([L.v, L.lo, L.hi, L.se].every(Number.isFinite) && L.lo <= L.hi && L.se >= 0 && L.method === 'network-bootstrap' && typeof L.absorbed_frac === 'number', 'K = ' + K + ': interval ' + JSON.stringify([L.lo, L.hi, L.se, L.method]));
+          ok([L.v, L.lo, L.hi, L.se].every(Number.isFinite) && L.lo <= L.hi && L.se >= 0 && L.method === 'bootstrap-pct' && typeof L.absorbed_frac === 'number', 'K = ' + K + ': interval ' + JSON.stringify([L.lo, L.hi, L.se, L.method]));
         if (K === 3) ok((L.kind === 'value' || L.kind === 'absorbed') && L.v > 0.2, 'K = 3: lambda-hat ' + L.v);
         if (K === 2) ok((L.kind === 'value' || L.kind === 'absorbed') && Math.abs(L.v) < 0.15, 'K = 2: lambda-hat ' + L.v);
         if (K === 1) ok((L.kind === 'value' || L.kind === 'absorbed') && L.v < 0, 'K = 1: lambda-hat ' + L.v);
@@ -290,6 +290,20 @@ export function suite(CD, pilot) {
       ok(t.kind === 'value' && t.v === 1, 'tau_K of [1..5] = 1, got ' + JSON.stringify(t.v));
       ok(C.ac1(new Float64Array(10).fill(3)).kind === 'not-evaluated', 'AC1 of a constant series is not-evaluated');
       [1, 2, 3, 4].forEach((K) => ok(C.rbnAnnealed(K).kind === 'value', 'annealed K = ' + K));
+    }],
+    /* ------------------------------------------------------------------------------------------------ P2b amendment (ruling A3) */
+    ['A3 surrogate p = (k+1)/(N+1) (North, Curtis and Sham 2002): p > 0 on every row; 1/(N+1) where no surrogate reaches a strong trend', function (ok, note) {
+      /* The OU null with its noise rising 0.05 -> 0.20 has a variance trend no stationary AR(1) surrogate reaches (k = 0). */
+      const x = C.modelC('ou', {}, CD.rng(seedFor('cd-test-A3', 0))), T = C.ewsTrends(x.y, CD.rng(seedFor('cd-test-A3', 1)));
+      ok(T.kind === 'table', 'ewsTrends kind ' + T.kind);
+      for (const r of T.kind === 'table' ? T.rows : []) {
+        const p = r.p, N = p.n, k = p.kind === 'value' ? p.v * (N + 1) - 1 : NaN;
+        note(r.model + ': tau_K ' + (r.tau.kind === 'value' ? r.tau.v.toFixed(4) : r.tau.kind) + ', p ' + (p.kind === 'value' ? p.v.toFixed(5) + ' (k = ' + Math.round(k) + ' of N = ' + N + ')' : p.kind));
+        ok(p.kind === 'value' && p.v > 0, r.model + ': p = ' + JSON.stringify(p.v) + ' is not > 0');
+        ok(p.kind === 'value' && Math.abs(k - Math.round(k)) < 1e-9 && Math.round(k) >= 0 && Math.round(k) <= N, r.model + ': p (N + 1) - 1 = ' + k + ' is not a count in 0..N');
+      }
+      const v = T.kind === 'table' ? T.rows.find((r) => r.model === 'variance') : null;
+      ok(v && v.p.kind === 'value' && Math.abs(v.p.v - 1 / (v.p.n + 1)) < 1e-12, 'variance row: p ' + (v && v.p.v) + ', want 1/(N+1) (k = 0 on a strong trend)');
     }]
   ];
 }

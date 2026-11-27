@@ -745,9 +745,16 @@ function rolling(x) {
 }
 var INDICATORS = ['ar1', 'variance', 'skewness'];
 function trendsOf(x) { var r = rolling(x); return INDICATORS.map(function (k) { return r[k].length >= 2 ? kendallCore(r[k]) : null; }); }
+/* The surrogate p of N surrogates of which k reach the observed trend: p = (k + 1)/(N + 1) (plan 1566 ruling A3; North, Curtis
+ * and Sham 2002). The observed series counts as one draw of the null, so a finite surrogate set places p in [1/(N+1), 1]: 0 is
+ * outside the output's domain by construction. se is the binomial Monte-Carlo se of that fraction. */
+function surrogateP(k, N) {
+  var p = (k + 1) / (N + 1);
+  return { kind: 'value', v: p, lo: p, hi: p, se: Math.sqrt(p * (1 - p) / (N + 1)), method: 'ar1-surrogate-p', n: N, k: k };
+}
 /* Family 3 / F3: detrend; rolling AR(1), variance and skewness; Kendall tau_K of each against time; its one-sided p from
- * PARAMS.surrogates AR(1) surrogates fitted to the detrended series (Dakos et al. 2012: p = the fraction of surrogates whose
- * tau_K is at least the observed one). Surrogates are drawn stationary (y_0 ~ N(0, v), innovations v(1 - phi^2)) and are not
+ * PARAMS.surrogates AR(1) surrogates fitted to the detrended series (Dakos et al. 2012), p = (k + 1)/(N + 1) with k the surrogates
+ * whose tau_K is at least the observed one (ruling A3). Surrogates are drawn stationary (y_0 ~ N(0, v), innovations v(1 - phi^2)) and are not
  * re-detrended. A table: one row per indicator, {model, tau, p}; tau and p are union values. */
 function ewsTrends(x, rng) {
   var D = detrend(x);
@@ -769,7 +776,7 @@ function ewsTrends(x, rng) {
     var p = !canSurrogate ? (phi.kind !== 'value' ? phi : v)
       : obs[q].kind !== 'value' ? obs[q]
       : defined[q] === 0 ? notEval('no surrogate gave a defined trend')
-      : { kind: 'value', v: counts[q] / defined[q], lo: counts[q] / defined[q], hi: counts[q] / defined[q], se: Math.sqrt(counts[q] * (defined[q] - counts[q]) / defined[q]) / defined[q], method: 'ar1-surrogate-p', n: defined[q] };
+      : surrogateP(counts[q], defined[q]);
     return { model: k, tau: obs[q], p: p, curve: { kind: 'curve', x: R.t, y: R[k], lo: [], hi: [] } };
   });
   return { kind: 'table', rows: rows, w: R.w, stride: R.stride, ar1_fit: phi, var_fit: v, bandwidth: D.bandwidth };
@@ -836,7 +843,8 @@ function pooledSlope(sums, counts, pick) {
   return { t0: t0, slope: sxy / sxx };
 }
 /* lambda-hat with its interval by a bootstrap over networks of the same pooled estimator (PARAMS.RBN_BOOT, declared seed):
- * se = sd of the resampled slopes, lo/hi their 2.5/97.5 % ranks. Truncated at t0 it is {kind:'absorbed', t: t0, v, lo, hi, se};
+ * se = sd of the resampled slopes, lo/hi their 2.5/97.5 % ranks (method 'bootstrap-pct', ruling A4: whole networks are
+ * resampled, so there are no block joins to bias the percentile centre). Truncated at t0 it is {kind:'absorbed', t: t0, v, lo, hi, se};
  * always reported with the absorbed fraction at step fit_steps. */
 function rbnLambda(ens) {
   if (ens.length === 0) return notEval('no networks: the all-pairs mean is undefined');
@@ -858,7 +866,7 @@ function rbnLambda(ens) {
   list.sort(function (p, q) { return p - q; });
   var m = meanOf(list), ss = 0; for (t = 0; t < list.length; t++) ss += (list[t] - m) * (list[t] - m);
   var se = list.length > 1 ? Math.sqrt(ss / (list.length - 1)) : 0, al = (1 - PARAMS.ci_level.v) / 2;
-  var out = { v: full.slope, lo: rank(list, al), hi: rank(list, 1 - al), se: se, method: 'network-bootstrap', n: pairs, networks: ens.length,
+  var out = { v: full.slope, lo: rank(list, al), hi: rank(list, 1 - al), se: se, method: 'bootstrap-pct', n: pairs, networks: ens.length,
     B: B.resamples, n_undefined: B.resamples - list.length, absorbed_frac: frac };
   return full.t0 ? Object.assign({ kind: 'absorbed', t: full.t0 }, out) : Object.assign({ kind: 'value' }, out);
 }
