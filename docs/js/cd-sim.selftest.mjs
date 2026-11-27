@@ -7,7 +7,8 @@
  *   node docs/js/cd-sim.selftest.mjs --pilot <from> <to>  coverage pilot: model-B series for pilot seeds from..to-1,
  *                                                         one JSON line per series on stdout (run off the reader's machine)
  *   node docs/js/cd-sim.selftest.mjs --pilot-merge <file>... writes cd-sim.pilot.json (rates, lower bounds, k_min)
- *   node docs/js/cd-sim.selftest.mjs --pilot17 <from> <to>      test-17 pilot: one JSON line per pilot seed (off the reader's machine)
+ *   node docs/js/cd-sim.selftest.mjs --identity <ref.js>    the fit-core identity test (ruling A5): this engine vs a reference copy
+ *   node docs/js/cd-sim.selftest.mjs --pilot17 <from> <to>     test-17 pilot: one JSON line per pilot seed (off the reader's machine)
  *   node docs/js/cd-sim.selftest.mjs --pilot17-merge <file>...  adds the test-17 rates (s17_a..s17_f) and record to cd-sim.pilot.json
  *
  * Part 1 (plan 1566 phase 2a): the known answers of §1.8 tests 1-5, 13(a), 15 and 19, and the §1.7 declared objects.
@@ -472,6 +473,57 @@ export function suite(CD, pilot) {
   ];
 }
 
+/* ---------------------------------------------------------------- the fit-core identity test (ruling A5)
+ * The event-fit core (x_min scan, log-normal grid) was rewritten for speed with no change of result. This compares a
+ * reference engine (the core before the rewrite) with the engine under test on the P2 test seeds (tests 2, 3, 13(a), 19)
+ * and the eight F1 timing seeds, leaf by leaf over every output. Target: bit-identical. A number may differ by at most
+ * IDENTITY_REL relative (summation order); every such leaf is counted and the largest is printed. Any other difference
+ * (a kind, a grid value, a shape) fails. */
+export const IDENTITY_REL = 1e-12;
+export function identityInputs(CD) {
+  const C = CD.core, P = CD.PARAMS, seedFor = CD.seedFor, out = [];
+  out.push(['test 2 (GW sigma 1)', C.gwSample(1, P.gw_n.v, CD.rng(seedFor('cd-test-2', 0)))]);
+  const rng3 = CD.rng(seedFor('cd-test-3', 0)), xs = Array.from({ length: 1e4 }, () => zetaSample(1.5, rng3));
+  out.push(['test 3 (zeta 1.5)', xs.map((s) => ({ kind: 'event', S: s, D: { kind: 'not-applicable' } }))]);
+  out.push(['test 3 (zeta 1.5, censored at 1e4)', xs.map((s) => (s >= 1e4 ? { kind: 'censored', size_ge: 1e4 } : { kind: 'event', S: s, D: { kind: 'not-applicable' } }))]);
+  [[], [1], [1, 2, 3, 4, 5]].forEach((s) => out.push(['test 13a (n = ' + s.length + ')', s.map((x) => ({ kind: 'event', S: x, D: 1 }))]));
+  for (let i = 0; i < 20; i++) out.push(['test 19 seed ' + i, C.lognormalSample(1e4, CD.rng(seedFor('cd-test-19', i)))]);
+  for (let k = 1; k <= 8; k++) out.push(['F1 timing seed ' + k + ' (sigma 1)', C.gwSample(1, P.gw_n.v, CD.rng(seedFor('f1', k)))]);
+  return out;
+}
+export function identityCompare(CD, REF, log) {
+  const inA = identityInputs(CD), inB = identityInputs(REF), calls = [
+    ['fitAvalanches', (C, ev) => C.fitAvalanches(ev)], ['fitPowerLaw x_min 1', (C, ev) => C.fitPowerLaw(ev, { xmin: 1 })],
+    ['fitLognormal x_min 1', (C, ev) => C.fitLognormal(ev, 1)], ['fitGeometric x_min 1', (C, ev) => C.fitGeometric(ev, 1)]];
+  const tot = { leaves: 0, identical: 0, near: 0, nearAt: [], bad: [], max: { rel: 0, at: '' } };
+  function walk(a, b, at) {
+    if (typeof a === 'number' && typeof b === 'number') {
+      tot.leaves++;
+      if (Object.is(a, b)) { tot.identical++; return; }
+      const rel = Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b));
+      if (rel <= IDENTITY_REL) { tot.near++; tot.nearAt.push(at + ' (rel ' + rel.toExponential(2) + ')'); if (rel > tot.max.rel) tot.max = { rel, at }; return; }
+      tot.bad.push(at + ': ' + a + ' vs ' + b + ' (rel ' + rel.toExponential(2) + ')'); return;
+    }
+    if (a && b && typeof a === 'object' && typeof b === 'object') {
+      const ka = Object.keys(a), kb = Object.keys(b);
+      if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) { tot.bad.push(at + ': keys ' + ka.join(',') + ' vs ' + kb.join(',')); return; }
+      for (const k of ka) walk(a[k], b[k], at + '.' + k);
+      return;
+    }
+    tot.leaves++;
+    if (Object.is(a, b)) tot.identical++; else tot.bad.push(at + ': ' + JSON.stringify(a) + ' vs ' + JSON.stringify(b));
+  }
+  inA.forEach(([label, ev], i) => {
+    walk(ev, inB[i][1], label + ' (input)');
+    for (const [nm, f] of calls) {
+      const t0 = Date.now(), a = f(CD.core, ev), t1 = Date.now(), b = f(REF.core, inB[i][1]), t2 = Date.now();
+      walk(a, b, label + ' ' + nm);
+      if (log) log(label + ' ' + nm + ': ' + (a && a.kind) + (a && a.kind === 'table' && a.tau ? ' tau ' + a.tau.v + ' x_min ' + a.xmin : '') + '  (' + (t1 - t0) + ' ms vs ref ' + (t2 - t1) + ' ms)');
+    }
+  });
+  return tot;
+}
+
 export function run(CD, pilot) {
   const fail = [];
   let pass = 0;
@@ -493,6 +545,15 @@ if (isMain) {
   const eng = arg('--engine') ? path.resolve(arg('--engine')) : new URL('./cd-sim.js', import.meta.url).pathname;
   const pilotPath = new URL('./cd-sim.pilot.json', import.meta.url).pathname;
   const CD = createRequire(import.meta.url)(eng);
+  if (argv.includes('--identity')) {
+    const REF = createRequire(import.meta.url)(path.resolve(arg('--identity'))), t = identityCompare(CD, REF, (m) => console.log('  ' + m));
+    console.log('identity (' + eng + ' vs ' + path.resolve(arg('--identity')) + '): ' + t.leaves + ' leaves, ' + t.identical + ' bit-identical, ' + t.near + ' within ' + IDENTITY_REL + ' relative, ' + t.bad.length + ' different');
+    console.log('max relative difference ' + t.max.rel.toExponential(3) + (t.max.at ? ' at ' + t.max.at : ''));
+    for (const b of t.bad.slice(0, 12)) console.log('  DIFF ' + b);
+    for (const b of t.nearAt) console.log('  NEAR ' + b);
+    console.log(t.bad.length ? 'FAIL identity' : t.near ? 'PASS identity (not bit-identical: ' + t.near + ' leaves within ' + IDENTITY_REL + ')' : 'PASS identity (bit-identical)');
+    process.exit(t.bad.length ? 1 : 0);
+  }
   if (argv.includes('--pilot')) {
     const i = argv.indexOf('--pilot'), from = +argv[i + 1], to = +argv[i + 2];
     for (let k = from; k < to; k++) for (const kind of ['sub', 'iid']) console.log(JSON.stringify(seriesB(CD, kind, CD.seedFor('cd-pilot-B-' + kind, k))));

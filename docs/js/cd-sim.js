@@ -300,22 +300,48 @@ function tailOf(events, xmin) {
     nObs: nObs, nCens: nCens, n: nObs + nCens, sumLog: sumLog };
 }
 
+function tauGrid() { return gridOf([PARAMS.tau_grid.v.lo, PARAMS.tau_grid.v.hi, PARAMS.tau_grid.v.step]); }
+/* ln zeta(tau_i, x) down the tau grid, one Euler-Maclaurin evaluation per tau. */
+function lnZetaColumn(g, x) { var c = new Float64Array(g.length); for (var i = 0; i < g.length; i++) c[i] = Math.log(hurwitz(g[i], x)); return c; }
+/* The x_min scan's columns ln zeta(tau_i, x), x = 1..X (ruling A5), by the recurrence zeta(tau, x) = zeta(tau, x + 1) + x^-tau
+ * run DOWN from one Euler-Maclaurin evaluation at x = X: every step adds a positive term, so nothing cancels (run up,
+ * zeta(tau, x + 1) = zeta(tau, x) - x^-tau loses ~5 digits at tau = 4, x = 50). It agrees with the direct evaluation to
+ * the last few bits (the identity test bounds the effect on every output at 1e-12 relative). cols[x] for x in 1..X. */
+function lnZetaScan(g, X) {
+  var cols = new Array(X + 1), z = new Float64Array(g.length), i, x;
+  for (i = 0; i < g.length; i++) z[i] = hurwitz(g[i], X);
+  cols[X] = z.map(Math.log);
+  for (x = X - 1; x >= 1; x--) {
+    var lx = Math.log(x);
+    for (i = 0; i < g.length; i++) z[i] += Math.exp(-g[i] * lx);
+    cols[x] = z.map(Math.log);
+  }
+  return cols;
+}
+/* The censoring points of an event list, each with its column ln zeta(tau_i, c) (shared by every x_min of a scan). */
+function censColumns(g, events) {
+  var m = new Map();
+  events.forEach(function (e) { if (e.kind === 'censored') m.set(e.size_ge, null); });
+  m.forEach(function (_, c) { m.set(c, lnZetaColumn(g, c)); });
+  return m;
+}
 /* Discrete power law with right-censoring: l(tau) = sum_obs[-tau ln s - ln zeta(tau, xmin)] + sum_cens ln[zeta(tau, c)/zeta(tau, xmin)],
- * maximised on PARAMS.tau_grid; interval = the profile set l >= l_max - 1.92 (a hull: l is concave in tau). */
-function plProfile(T) {
-  var g = gridOf([PARAMS.tau_grid.v.lo, PARAMS.tau_grid.v.hi, PARAMS.tau_grid.v.step]), ll = new Float64Array(g.length), best = 0;
+ * maximised on PARAMS.tau_grid; interval = the profile set l >= l_max - 1.92 (a hull: l is concave in tau).
+ * Z = {g, lzx: ln zeta(., xmin), lzc: Map c -> ln zeta(., c)} are the precomputed columns. */
+function plProfile(T, Z) {
+  var g = Z.g, lzx = Z.lzx, lzc = T.cs.map(function (c) { return Z.lzc.get(c); }), ll = new Float64Array(g.length), best = 0;
   for (var i = 0; i < g.length; i++) {
-    var tau = g[i], lz = Math.log(hurwitz(tau, T.xmin)), l = -tau * T.sumLog - T.nObs * lz;
-    for (var j = 0; j < T.cs.length; j++) l += T.ccnt[j] * (Math.log(hurwitz(tau, T.cs[j])) - lz);
+    var tau = g[i], lz = lzx[i], l = -tau * T.sumLog - T.nObs * lz;
+    for (var j = 0; j < T.cs.length; j++) l += T.ccnt[j] * (lzc[j][i] - lz);
     ll[i] = l;
     if (l > ll[best]) best = i;
   }
   return { g: g, ll: ll, best: best };
 }
-function fitPowerLawAt(events, xmin) {
+function fitPowerLawAt(events, xmin, Z) {
   var T = tailOf(events, xmin);
   if (T.nObs === 0) return notEval('zero events at or above x_min: the likelihood is empty');
-  var P = plProfile(T), g = P.g, ll = P.ll, best = P.best, last = g.length - 1;
+  var P = plProfile(T, Z), g = P.g, ll = P.ll, best = P.best, last = g.length - 1;
   if (best === 0 || best === last) return edge('tau', g[best]);
   var cut = ll[best] - PARAMS.profile_drop.v, lo = best, hi = best;
   while (ll[lo - 1] >= cut && lo > 0) lo--;
@@ -343,10 +369,12 @@ function ksDistance(fit) {
 /* fitPowerLaw(events, {xmin}) fits at a fixed x_min; without xmin it chooses x_min by KS over 1..PARAMS.xmin_max
  * among the candidates whose fit is a value. */
 function fitPowerLaw(events, opts) {
-  if (opts && opts.xmin !== undefined) return fitPowerLawAt(events, opts.xmin);
-  var bestFit = fitPowerLawAt(events, 1), bestD = bestFit.kind === 'value' ? ksDistance(bestFit) : Infinity;
-  for (var x = 2; x <= PARAMS.xmin_max.v; x++) {
-    var f = fitPowerLawAt(events, x);
+  var g = tauGrid(), lzc = censColumns(g, events);
+  if (opts && opts.xmin !== undefined) return fitPowerLawAt(events, opts.xmin, { g: g, lzx: lnZetaColumn(g, opts.xmin), lzc: lzc });
+  var X = PARAMS.xmin_max.v, cols = lnZetaScan(g, X), at = function (x) { return fitPowerLawAt(events, x, { g: g, lzx: cols[x], lzc: lzc }); };
+  var bestFit = at(1), bestD = bestFit.kind === 'value' ? ksDistance(bestFit) : Infinity;
+  for (var x = 2; x <= X; x++) {
+    var f = at(x);
     if (f.kind !== 'value') continue;
     var d = ksDistance(f);
     if (d < bestD) { bestD = d; bestFit = f; }
@@ -356,36 +384,66 @@ function fitPowerLaw(events, opts) {
 
 /* Discrete log-normal in the round-up convention: p(s) = Phi((ln s - mu)/s_ln) - Phi((ln(s-1) - mu)/s_ln), renormalised on
  * [x_min, inf) by Z = Q((ln(x_min - 1) - mu)/s_ln); censored c contributes ln Q((ln(c-1) - mu)/s_ln) - ln Z. */
-function lnCells(T, mu, s) {
-  var out = new Float64Array(T.xs.length), lnZ = lnQ((Math.log(T.xmin - 1) - mu) / s);
-  for (var i = 0; i < T.xs.length; i++) out[i] = lnPhiDiff((Math.log(T.xs[i] - 1) - mu) / s, (Math.log(T.xs[i]) - mu) / s) - lnZ;
-  var cens = new Float64Array(T.cs.length);
-  for (var j = 0; j < T.cs.length; j++) cens[j] = lnQ((Math.log(T.cs[j] - 1) - mu) / s) - lnZ;
+/* Ruling A5: the cell bounds are integers t (x - 1 and x for an observed x, x_min - 1, c - 1 for a censoring point), and
+ * neighbouring cells share a bound, so a tail's distinct bounds t_k are listed once (with ln t_k) and, at each (mu, s_ln),
+ * ln Q and ln Phi = ln Q(-z) are formed once per bound instead of twice per cell. Cell x is (t_a, t_b) = (x - 1, x), adjacent
+ * in the list (no integer lies between). Every number is formed by the same expression as lnPhiDiff applied cell by cell,
+ * so the result is the same to the bit. */
+function lnBounds(T) {
+  var set = new Set([T.xmin - 1]);
+  T.xs.forEach(function (x) { set.add(x - 1); set.add(x); });
+  T.cs.forEach(function (c) { set.add(c - 1); });
+  var t = Array.from(set).sort(function (a, b) { return a - b; }), at = new Map();
+  t.forEach(function (v, k) { at.set(v, k); });
+  return { lnt: Float64Array.from(t, Math.log), ia: Int32Array.from(T.xs, function (x) { return at.get(x - 1); }),
+    ic: Int32Array.from(T.cs, function (c) { return at.get(c - 1); }), iz: at.get(T.xmin - 1),
+    z: new Float64Array(t.length), lq: new Float64Array(t.length), lp: new Float64Array(t.length) };
+}
+/* At (mu, s): z_k for every bound; k0 = the number of bounds with z < 0 (z rises with t, so they come first). A cell whose
+ * lower z is < 0 is evaluated on the Phi side (lnPhiDiff's second branch), and needs ln Phi at bounds 0..k0; the others,
+ * the normaliser and the censoring points need ln Q at bounds k0.. and at iz, ic. */
+function lnFill(K, mu, s) {
+  var n = K.lnt.length, z = K.z, k, k0 = 0;
+  for (k = 0; k < n; k++) z[k] = (K.lnt[k] - mu) / s;
+  while (k0 < n && z[k0] < 0) k0++;
+  for (k = 0; k <= k0 && k < n; k++) K.lp[k] = lnQ(-z[k]);
+  for (k = k0; k < n; k++) K.lq[k] = lnQ(z[k]);
+  K.lq[K.iz] = lnQ(z[K.iz]);
+  for (k = 0; k < K.ic.length; k++) K.lq[K.ic[k]] = lnQ(z[K.ic[k]]);
+  return k0;
+}
+function lnCell(K, a, k0, lnZ) {
+  return (a < k0 ? K.lp[a + 1] + Math.log1p(-Math.exp(K.lp[a] - K.lp[a + 1])) : K.lq[a] + Math.log1p(-Math.exp(K.lq[a + 1] - K.lq[a]))) - lnZ;
+}
+function lnCells(T, K, mu, s) {
+  var k0 = lnFill(K, mu, s), lnZ = K.lq[K.iz], out = new Float64Array(T.xs.length), cens = new Float64Array(T.cs.length);
+  for (var i = 0; i < T.xs.length; i++) out[i] = lnCell(K, K.ia[i], k0, lnZ);
+  for (var j = 0; j < T.cs.length; j++) cens[j] = K.lq[K.ic[j]] - lnZ;
   return { obs: out, cens: cens };
 }
-function lnLoglik(T, mu, s) {
-  var C = lnCells(T, mu, s), l = 0, i;
-  for (i = 0; i < C.obs.length; i++) l += T.cnt[i] * C.obs[i];
-  for (i = 0; i < C.cens.length; i++) l += T.ccnt[i] * C.cens[i];
+function lnLoglik(T, K, mu, s) {
+  var k0 = lnFill(K, mu, s), lnZ = K.lq[K.iz], l = 0, i;
+  for (i = 0; i < T.xs.length; i++) l += T.cnt[i] * lnCell(K, K.ia[i], k0, lnZ);
+  for (i = 0; i < T.cs.length; i++) l += T.ccnt[i] * (K.lq[K.ic[i]] - lnZ);
   return l;
 }
-function argmax2(mus, ss, T) {
+function argmax2(mus, ss, T, K) {
   var best = { l: -Infinity, i: 0, j: 0 };
   for (var i = 0; i < mus.length; i++) for (var j = 0; j < ss.length; j++) {
-    var l = lnLoglik(T, mus[i], ss[j]);
+    var l = lnLoglik(T, K, mus[i], ss[j]);
     if (l > best.l) best = { l: l, i: i, j: j };
   }
   return best;
 }
 function fitLognormalTail(T) {
-  var G = PARAMS.lognormal_grid.v, mu1 = gridOf(G.pass1.mu), s1 = gridOf(G.pass1.s), b1 = argmax2(mu1, s1, T);
+  var G = PARAMS.lognormal_grid.v, K = lnBounds(T), mu1 = gridOf(G.pass1.mu), s1 = gridOf(G.pass1.s), b1 = argmax2(mu1, s1, T, K);
   if (b1.i === 0 || b1.i === mu1.length - 1) return edge('mu', mu1[b1.i]);
   if (b1.j === 0 || b1.j === s1.length - 1) return edge('s_ln', s1[b1.j]);
   var M = mu1[b1.i], S = s1[b1.j], P2 = G.pass2;
   var mu2 = gridOf([M - P2.mu_halfwidth, M + P2.mu_halfwidth, P2.mu_step]);
   /* the s_ln window intersected with the parameter's domain (0, inf) */
   var s2 = Array.from(gridOf([S - P2.s_halfwidth, S + P2.s_halfwidth, P2.s_step])).filter(function (s) { return s > 0; });
-  var b2 = argmax2(mu2, s2, T);
+  var b2 = argmax2(mu2, s2, T, K);
   return { kind: 'table', rows: [{ model: 'log-normal', loglik: b2.l, params: { mu: mu2[b2.i], s_ln: s2[b2.j], pass1: { mu: M, s_ln: S } } }] };
 }
 function fitLognormal(events, xmin) {
@@ -432,7 +490,7 @@ function fitAvalanches(events) {
   rows.push({ model: 'power law', loglik: tau.loglik, params: { tau: tau.v, xmin: tau.xmin } });
   if (ln.kind === 'edge') rows.push({ model: 'log-normal', params: ln });
   else {
-    var lp = ln.rows[0].params, C = lnCells(T, lp.mu, lp.s_ln);
+    var lp = ln.rows[0].params, C = lnCells(T, lnBounds(T), lp.mu, lp.s_ln);
     rows.push(Object.assign({}, ln.rows[0], vuongRow(T, PL, { obs: Array.from(C.obs), cens: Array.from(C.cens) })));
   }
   rows.push(Object.assign({}, geo.rows[0], vuongRow(T, PL, pointwiseGeo(T, geo.rows[0].params.p))));
