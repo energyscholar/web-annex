@@ -85,6 +85,13 @@ var PARAMS = {
   fss_T_grid: { v: [2.0, 2.6, 0.05], why: 'the FSS one-shot’s 13 temperatures around T_c = 2.269' },
   fss_clusters: { v: { burn: 200, measure: 2000 }, why: 'Wolff clusters per (T, L) in the FSS one-shot' },
   kc_F_steps: { v: 2000, why: 'points sampled on F in [F0, 1/n) for the Kinouchi-Copelli response curve' },
+  /* --- models D, E, F (phase 2c) */
+  fss_L: { v: [8, 16, 32], why: 'the FSS one-shot’s three box sizes (§1.4 E: cost about 1.7 10^7 site visits against the 1500 ms budget)' },
+  cavagna: { v: { L: [16, 32, 64], snaps: 60 }, why: 'the Cavagna panel: r0 at L = 16, 32, 64 from 60 snapshots per L in 20 blocks (§1.4 D)' },
+  dnull: { v: { width_frac: 0.25 }, why: 'the D-null field: a circular Gaussian kernel of width L/4, so the smooth part scales with the box (the trap: r0 ~ L without criticality)' },
+  kc: { v: { n: 5, K: 10, dt: 1, sigma_grid: [0, 2, 0.01] }, why: 'Kinouchi and Copelli 2006: n = 5 states, K = 10 neighbours, dt = 1 ms; their Fig. 2D spans sigma 0..2, on the 0.01 grid' },
+  cw: { v: { m_steps: 400, T_hi: 2, T_steps: 100 }, why: 'the Curie-Weiss curve: m swept on (0, 1) in 400 steps below T = 1 (T(m) explicit), T swept on (1, 2] in 100 steps above' },
+  fisher: { v: { N: 100, T_grid: [0.5, 2, 0.01] }, why: 'the Fisher panel: 100 spins (§1.4 F), I(T) on T = 0.50..2.00 at step 0.01' },
   zipf_B: { v: { mount: 50, node: 200 }, why: 'bootstrap resamples of the Zipf slope' },
   boot_events_B: { v: 100, why: 'bootstrap resamples of the event list for s_c(L)' },
   sweep_reps: { v: 5, why: 'independent up-and-down sweeps for the loop area and the peak distance (t-quantile 2.78 at 4 dof)' },
@@ -952,6 +959,356 @@ function hNull(n, rng) {
   return out;
 }
 
+/* ================================================================ blocking (models D, E): 20 equal blocks */
+
+/* Block means of one or more per-sample columns: B = PARAMS.blocks blocks of b = floor(n / B) samples (the first B b samples).
+ * Defined for n >= B (each block holds a sample); below that the blocked se is undefined. */
+function blockCols(cols) {
+  var B = PARAMS.blocks.v, n = cols[0].length, b = Math.floor(n / B);
+  if (b < 1) return notEval('fewer samples (' + n + ') than the ' + B + ' blocks: the blocked se is undefined');
+  var out = cols.map(function () { return new Float64Array(B); }), j, i, c;
+  for (c = 0; c < cols.length; c++) for (j = 0; j < B; j++) { var acc = 0; for (i = 0; i < b; i++) acc += cols[c][j * b + i]; out[c][j] = acc / b; }
+  return { kind: 'blocks', means: out, B: B, n: B * b };
+}
+/* g(column means) with its se propagated from the block means (delta method on their covariance / B); the interval is
+ * v +- z95 se, method 'blocking'. */
+function propagate(BK, g, grad) {
+  var k = BK.means.length, B = BK.B, mu = new Float64Array(k), c, d, j;
+  for (c = 0; c < k; c++) mu[c] = meanOf(BK.means[c]);
+  var v = g(mu), G = grad(mu), varg = 0;
+  for (c = 0; c < k; c++) for (d = 0; d < k; d++) {
+    var s = 0; for (j = 0; j < B; j++) s += (BK.means[c][j] - mu[c]) * (BK.means[d][j] - mu[d]);
+    varg += G[c] * G[d] * s / (B - 1);
+  }
+  var se = Math.sqrt(varg / B), z = PARAMS.z95.v;
+  return { kind: 'value', v: v, lo: v - z * se, hi: v + z * se, se: se, method: 'blocking', n: BK.n, blocks: B };
+}
+function blockedMean(xs) {
+  var BK = blockCols([xs]);
+  return BK.kind === 'blocks' ? propagate(BK, function (m) { return m[0]; }, function () { return [1]; }) : BK;
+}
+
+/* ================================================================ model E: Ising (families 4, 5) */
+
+var ISING_TC = 2 / Math.log(1 + Math.SQRT2);   /* Onsager 1944: the square-lattice critical temperature, J = k_B = 1 */
+function chainNeighbours(L) { var nb = new Int32Array(2 * L); for (var i = 0; i < L; i++) { nb[2 * i] = (i + 1) % L; nb[2 * i + 1] = (i + L - 1) % L; } return nb; }
+var GEOM = {
+  square: { sites: function (L) { return L * L; }, deg: 4, nb: function (L) { return CC.toy.neighbours(L); } },
+  chain: { sites: function (L) { return L; }, deg: 2, nb: chainNeighbours }
+};
+/* A periodic lattice from a hot start (each spin +-1 with probability 1/2); M = the summed spin, kept current by wolffStep. */
+function isingLattice(geom, L, T, rng) {
+  var G = GEOM[geom], N = G.sites(L), s = new Int8Array(N), M = 0;
+  for (var i = 0; i < N; i++) { s[i] = rng() < 0.5 ? 1 : -1; M += s[i]; }
+  return { geom: geom, L: L, N: N, T: T, deg: G.deg, nb: G.nb(L), s: s, M: M, padd: -Math.expm1(-2 / T), stack: new Int32Array(N) };
+}
+/* One Wolff single-cluster update (Wolff 1989): grow from a uniformly chosen seed over like neighbours, each bond added with
+ * p = 1 - exp(-2/T), each site flipped as it joins (a flipped site no longer matches the old sign, so it is never added twice
+ * and the stack holds at most N sites). Returns the cluster size. */
+function wolffStep(lat, rng) {
+  var s = lat.s, nb = lat.nb, d = lat.deg, st = lat.stack, p = lat.padd, i = (rng() * lat.N) | 0, sg = s[i], top = 0, size = 1;
+  s[i] = -sg; st[top++] = i;
+  while (top > 0) {
+    var j = st[--top];
+    for (var k = 0; k < d; k++) { var n = nb[d * j + k]; if (s[n] === sg && rng() < p) { s[n] = -sg; st[top++] = n; size++; } }
+  }
+  lat.M -= 2 * sg * size;
+  return size;
+}
+/* Cluster updates until `sweeps` N sites have flipped: the same equilibration rule at every T (PARAMS.wolff_flips). */
+function wolffFlips(lat, sweeps, rng) { var target = sweeps * lat.N, f = 0; while (f < target) f += wolffStep(lat, rng); return f; }
+/* The per-cluster magnetisation m = M/N of a Wolff run: hot start, equilibration by flip count, `burn` clusters discarded,
+ * then one measurement per cluster for `measure` clusters. geom: 'square' (L x L) or 'chain' (L sites). */
+function wolffSeries(geom, L, T, burn, measure, rng) {
+  var lat = isingLattice(geom, L, T, rng), out = new Float64Array(measure), k;
+  wolffFlips(lat, PARAMS.wolff_flips.v, rng);
+  for (k = 0; k < burn; k++) wolffStep(lat, rng);
+  for (k = 0; k < measure; k++) { wolffStep(lat, rng); out[k] = lat.M / lat.N; }
+  return out;
+}
+/* Blocked moments of a magnetisation series on N sites at T. Returns the Binder cumulant U_L = 1 - <m^4>/(3 <m^2>^2) as the
+ * value, with <m^2>, <m^4>, <|m|> and chi = (N/T)(<m^2> - <|m|>^2) beside it, each blocked (20 blocks) and U, chi propagated
+ * from the block means. */
+function isingMomentsOf(ms, N, T) {
+  var n = ms.length, a1 = new Float64Array(n), a2 = new Float64Array(n), a4 = new Float64Array(n), i;
+  for (i = 0; i < n; i++) { var x = ms[i], x2 = x * x; a1[i] = Math.abs(x); a2[i] = x2; a4[i] = x2 * x2; }
+  var BK = blockCols([a2, a4, a1]);
+  if (BK.kind !== 'blocks') return BK;
+  var one = function (c) { return propagate(BK, function (m) { return m[c]; }, function () { return c === 0 ? [1, 0, 0] : c === 1 ? [0, 1, 0] : [0, 0, 1]; }); };
+  var U = propagate(BK, function (m) { return 1 - m[1] / (3 * m[0] * m[0]); }, function (m) { return [2 * m[1] / (3 * m[0] * m[0] * m[0]), -1 / (3 * m[0] * m[0]), 0]; });
+  var chi = propagate(BK, function (m) { return N / T * (m[0] - m[2] * m[2]); }, function (m) { return [N / T, 0, -2 * N * m[2] / T]; });
+  return Object.assign(U, { quantity: 'U_L', m2: one(0), m4: one(1), absm: one(2), chi: chi });
+}
+
+/* The 1D chain, exact (§1.4 E). With t = tanh(1/T): C2(r) = (t^r + t^(L-r))/(1 + t^L), and four sites at cyclic gaps a, b, c, d
+ * have <s s s s> = (t^(a+c) + t^(b+d))/(1 + t^L) (coincident sites included: a zero gap reduces it to C2). <m^4> sums over all
+ * ordered quadruples: fix the first site at 0 (translation, x L), sort the other three, q2 <= q3 <= q4, and the value depends on
+ * u = a + c = q2 + q4 - q3 alone; W_L(u) counts the ordered triples per u (3!/multiplicities), O(L^3) once per L, then each T
+ * is O(L). */
+var CHAIN_W = {};
+function chainWeights(L) {
+  if (CHAIN_W[L]) return CHAIN_W[L];
+  var W = new Float64Array(L + 1), q2, q3, q4;
+  for (q2 = 0; q2 < L; q2++) for (q3 = q2; q3 < L; q3++) for (q4 = q3; q4 < L; q4++)
+    W[q2 + q4 - q3] += q2 === q4 ? 1 : (q2 === q3 || q3 === q4) ? 3 : 6;
+  CHAIN_W[L] = W;
+  return W;
+}
+function isingChainExact(L, T) {
+  if (L === 0) return notEval('a chain of zero sites has no magnetisation');
+  var t = Math.tanh(1 / T), tL = Math.pow(t, L), W = chainWeights(L), m2 = 0, m4 = 0, r;
+  for (r = 0; r < L; r++) m2 += (Math.pow(t, r) + Math.pow(t, L - r)) / (1 + tL);
+  m2 /= L;
+  for (r = 0; r < L; r++) m4 += W[r] * (Math.pow(t, r) + Math.pow(t, L - r)) / (1 + tL);
+  m4 /= L * L * L;
+  var U = 1 - m4 / (3 * m2 * m2);
+  return Object.assign(exact(U, L), { quantity: 'U_L', U: exact(U, L), m2: exact(m2, L), m4: exact(m4, L) });
+}
+
+/* The FSS one-shot (family 5): per L in PARAMS.fss_L and T on PARAMS.fss_T_grid, a Wolff run of fss_clusters (burn, measure).
+ * A table, one row per L, each with the curves U(T), chi(T) and <m^2>(T) (blocked 95 % intervals). */
+function fssSweep(rng) {
+  var Ts = Array.from(gridOf(PARAMS.fss_T_grid.v)), Cl = PARAMS.fss_clusters.v;
+  return { kind: 'table', rows: PARAMS.fss_L.v.map(function (L) {
+    var Ms = Ts.map(function (T) { return isingMomentsOf(wolffSeries('square', L, T, Cl.burn, Cl.measure, rng), L * L, T); });
+    var curve = function (f) { var o = Ms.map(f); return { kind: 'curve', x: Ts.slice(), y: o.map(function (q) { return q.v; }), lo: o.map(function (q) { return q.lo; }), hi: o.map(function (q) { return q.hi; }) }; };
+    return { model: 'L = ' + L, L: L, U: curve(function (M) { return M; }), chi: curve(function (M) { return M.chi; }), m2: curve(function (M) { return M.m2; }) };
+  }) };
+}
+
+/* ================================================================ model D: spatial field (family 4) */
+
+/* Connected correlation of one L x L snapshot: C(r) = <(s_i - m)(s_j - m)> with m the snapshot mean, j at lattice distance r
+ * along an axis, r = 0 .. floor(L/2) (BOUNDS.R0_MAX). On the torus the +x and -x sums are equal (and +y, -y), so the average
+ * over the four axis directions is the average over x and y. Lo = hi: one snapshot's C is a descriptive statistic. */
+function corrFunc(s, L) {
+  var N = L * L;
+  if (N === 0) return notEval('an empty lattice has no correlation function');
+  var h = Math.floor(BOUNDS.R0_MAX.v * L), d = new Float64Array(N), m = 0, i, r, x, y;
+  for (i = 0; i < N; i++) m += s[i];
+  m /= N;
+  for (i = 0; i < N; i++) d[i] = s[i] - m;
+  var C = [], R = [];
+  for (r = 0; r <= h; r++) {
+    var acc = 0;
+    for (y = 0; y < L; y++) { var row = y * L, rowr = ((y + r) % L) * L; for (x = 0; x < L; x++) acc += d[row + x] * (d[row + (x + r) % L] + d[rowr + x]); }
+    C.push(acc / (2 * N)); R.push(r);
+  }
+  return { kind: 'curve', x: R, y: C, lo: C.slice(), hi: C.slice(), mean: m };
+}
+/* r0 of one snapshot: the first zero crossing of C(r), by linear interpolation between the last positive r and the first
+ * non-positive one (Cavagna et al. 2010). No zero inside L/2: censored {size_ge: L/2}. A uniform snapshot has C = 0 at every r
+ * (no fluctuation to correlate): not-evaluated. */
+function r0Snapshot(s, L) {
+  var C = corrFunc(s, L);
+  if (C.kind !== 'curve') return C;
+  var y = C.y;
+  if (y[0] === 0) return notEval('a uniform snapshot (C(0) = 0) has no connected correlation');
+  for (var r = 1; r < y.length; r++) if (y[r] <= 0) return exact(r - 1 + y[r - 1] / (y[r - 1] - y[r]), 1);
+  return { kind: 'censored', size_ge: BOUNDS.R0_MAX.v * L };
+}
+/* r0 over a snapshot set, blocked (20 blocks): a censored snapshot enters at its boundary value L/2 and is counted
+ * (`censored`), so the estimate is a lower bound whenever that count is non-zero; a set censored throughout is itself
+ * censored. An undefined snapshot leaves the set's r0 undefined. */
+function r0Of(snaps, L) {
+  var xs = new Float64Array(snaps.length), cens = 0;
+  for (var i = 0; i < snaps.length; i++) {
+    var o = r0Snapshot(snaps[i], L);
+    if (o.kind === 'not-evaluated') return notEval('snapshot ' + i + ': ' + o.why);
+    if (o.kind === 'censored') { cens++; xs[i] = o.size_ge; } else xs[i] = o.v;
+  }
+  var V = blockedMean(xs);
+  if (V.kind !== 'value') return V;
+  return cens === snaps.length ? { kind: 'censored', size_ge: BOUNDS.R0_MAX.v * L, n: snaps.length } : Object.assign(V, { censored: cens, n_snap: snaps.length });
+}
+/* Moran's I of one snapshot (Moran 1950), 4-neighbour binary weights on the torus, W = 4N:
+ * I = sum_i (s_i - m) sum_{j ~ i} (s_j - m) / (4 sum_i (s_i - m)^2). */
+function moranSnapshot(s, L) {
+  var N = L * L;
+  if (N === 0) return notEval('an empty lattice has no Moran statistic');
+  var nb = CC.toy.neighbours(L), m = 0, den = 0, num = 0, i;
+  for (i = 0; i < N; i++) m += s[i];
+  m /= N;
+  for (i = 0; i < N; i++) {
+    var di = s[i] - m; den += di * di;
+    num += di * (s[nb[4 * i]] + s[nb[4 * i + 1]] + s[nb[4 * i + 2]] + s[nb[4 * i + 3]] - 4 * m);
+  }
+  if (den === 0) return notEval('a uniform snapshot has no variance: Moran I is 0/0');
+  return exact(num / (4 * den), N);
+}
+function moranOf(snaps, L) {
+  var xs = new Float64Array(snaps.length);
+  for (var i = 0; i < snaps.length; i++) { var o = moranSnapshot(snaps[i], L); if (o.kind !== 'value') return notEval('snapshot ' + i + ': ' + o.why); xs[i] = o.v; }
+  return blockedMean(xs);
+}
+/* kappa = d ln r0 / d ln L by weighted least squares over the sizes, weights 1/se(ln r0)^2 = (r0/se)^2, slope se
+ * 1/sqrt(sum w (x - x_w)^2) propagated from the blocked se of each r0; interval kappa +- z95 se (method 'wls'). Fitted on
+ * values only: a censored or undefined r0 at any size leaves kappa undefined. */
+function kappaOf(rows) {
+  if (rows.length < 2) return notEval('fewer than two sizes: d ln r0 / d ln L is undefined');
+  var x = [], y = [], w = [], i;
+  for (i = 0; i < rows.length; i++) {
+    var o = rows[i].r0;
+    if (o.kind !== 'value') return notEval('r0 at L = ' + rows[i].L + ' is ' + o.kind + ': kappa is fitted on values only');
+    x.push(Math.log(rows[i].L)); y.push(Math.log(o.v)); w.push((o.v / o.se) * (o.v / o.se));
+  }
+  var sw = 0, sx = 0, sy = 0;
+  for (i = 0; i < x.length; i++) { sw += w[i]; sx += w[i] * x[i]; sy += w[i] * y[i]; }
+  var xw = sx / sw, yw = sy / sw, sxx = 0, sxy = 0;
+  for (i = 0; i < x.length; i++) { sxx += w[i] * (x[i] - xw) * (x[i] - xw); sxy += w[i] * (x[i] - xw) * (y[i] - yw); }
+  var k = sxy / sxx, se = 1 / Math.sqrt(sxx), z = PARAMS.z95.v;
+  return { kind: 'value', v: k, lo: k - z * se, hi: k + z * se, se: se, method: 'wls', n: rows.length, intercept: yw - k * xw };
+}
+function scaleValue(o, f) { return o.kind === 'value' ? Object.assign({}, o, { v: o.v * f, lo: o.lo * f, hi: o.hi * f, se: o.se * f }) : o; }
+
+/* Snapshots for family 4: a hot start equilibrated by Wolff until PARAMS.wolff_flips L^2 sites have flipped, then `count`
+ * snapshots PARAMS.snap_flips L^2 flipped sites apart. */
+function wolffSnapshots(L, T, count, rng) {
+  var lat = isingLattice('square', L, T, rng), out = [];
+  wolffFlips(lat, PARAMS.wolff_flips.v, rng);
+  for (var k = 0; k < count; k++) { out.push(Int8Array.from(lat.s)); wolffFlips(lat, PARAMS.snap_flips.v, rng); }
+  return out;
+}
+/* Live evolution (Play): `sweeps` Metropolis sweeps of CC.toy's Ising model from an equilibrated snapshot; sweeps + 1 frames. */
+function metropolisFrames(L, T, sweeps, rng) {
+  var lat = isingLattice('square', L, T, rng), M = CC.toy.models.ising, P = { T: T, h: 0 };
+  wolffFlips(lat, PARAMS.wolff_flips.v, rng);
+  var out = [Int8Array.from(lat.s)];
+  for (var k = 0; k < sweeps; k++) { M.sweep(lat.s, lat.nb, lat.N, P, rng); out.push(Int8Array.from(lat.s)); }
+  return out;
+}
+/* The D-null: field = eps + Phi, eps i.i.d. N(0, 1), Phi the circular (periodic) convolution of i.i.d. N(0, 1) with a Gaussian
+ * kernel of width w = PARAMS.dnull.width_frac L, separable (rows then columns), divided by sum_d k(d)^2 so Var(Phi) = 1 exactly
+ * (the separable 2D kernel's squared sum is (sum k^2)^2). Each call draws an independent field. */
+function dNullKernel(L) {
+  var w = PARAMS.dnull.v.width_frac * L, k = new Float64Array(L), ss = 0;
+  for (var d = 0; d < L; d++) { var e = Math.min(d, L - d); k[d] = Math.exp(-e * e / (2 * w * w)); ss += k[d] * k[d]; }
+  return { k: k, norm: ss };
+}
+function dNullField(L, rng, K) {
+  var N = L * L, z = new Float64Array(N), a = new Float64Array(N), out = new Float64Array(N), x, y, d, i;
+  K = K || dNullKernel(L);
+  for (i = 0; i < N; i++) z[i] = gauss(rng);
+  for (y = 0; y < L; y++) for (x = 0; x < L; x++) { var s = 0; for (d = 0; d < L; d++) s += K.k[d] * z[y * L + (x + d) % L]; a[y * L + x] = s; }
+  for (y = 0; y < L; y++) for (x = 0; x < L; x++) { var t = 0; for (d = 0; d < L; d++) t += K.k[d] * a[((y + d) % L) * L + x]; out[y * L + x] = gauss(rng) + t / K.norm; }
+  return out;
+}
+function dNullFrames(L, count, rng) { var K = dNullKernel(L), out = []; for (var k = 0; k < count; k++) out.push(dNullField(L, rng, K)); return out; }
+/* P1 := <(s_i(t) - m_t)(s_i(t+1) - m_{t+1})> over sites and the consecutive frame pairs, each frame centred on its own mean;
+ * blocked over the pairs (20 blocks). */
+function p1Of(frames) {
+  var n = Math.max(0, frames.length - 1), q = new Float64Array(n), t, i;
+  for (t = 0; t < n; t++) {
+    var A = frames[t], Bf = frames[t + 1], N = A.length, ma = 0, mb = 0, acc = 0;
+    for (i = 0; i < N; i++) { ma += A[i]; mb += Bf[i]; }
+    ma /= N; mb /= N;
+    for (i = 0; i < N; i++) acc += (A[i] - ma) * (Bf[i] - mb);
+    q[t] = acc / N;
+  }
+  return blockedMean(q);
+}
+/* The Cavagna panel: r0, c = r0/L and Moran I at each L of PARAMS.cavagna for one source, {model: 'ising', T} (Wolff snapshots)
+ * or {model: 'dnull'} (independent D-null fields), and kappa over the sizes. One-shot. */
+function cavagnaPanel(src, rng) {
+  var P = PARAMS.cavagna.v, rows = P.L.map(function (L) {
+    var snaps = src.model === 'dnull' ? dNullFrames(L, P.snaps, rng) : wolffSnapshots(L, src.T, P.snaps, rng), r0 = r0Of(snaps, L);
+    return { model: 'L = ' + L, L: L, r0: r0, c: scaleValue(r0, 1 / L), moran: moranOf(snaps, L) };
+  });
+  return { kind: 'table', rows: rows, kappa: kappaOf(rows), source: src };
+}
+
+/* ================================================================ model F: response (family 6) */
+
+/* Curie-Weiss parametrised by m, no root-finding: on the spontaneous branch T(m) = m / artanh(m), chi = 1/(T/(1 - m^2) - 1),
+ * m swept on (0, 1); above T = 1, m = 0 and chi = 1/(T - 1), T swept on (1, T_hi]. An exact curve, ascending in T. */
+function curieWeiss() {
+  var P = PARAMS.cw.v, x = [], y = [], m = [], i;
+  for (i = P.m_steps - 1; i >= 1; i--) { var mm = i / P.m_steps, T = mm / Math.atanh(mm); x.push(T); y.push(1 / (T / (1 - mm * mm) - 1)); m.push(mm); }
+  for (i = 1; i <= P.T_steps; i++) { var Tu = 1 + i * (P.T_hi - 1) / P.T_steps; x.push(Tu); y.push(1 / (Tu - 1)); m.push(0); }
+  return { kind: 'curve', x: x, y: y, lo: y.slice(), hi: y.slice(), m: m, method: 'exact' };
+}
+/* First-order Landau: f(m) = a m^2/2 - m^3/3 + m^4/4, a = T - 1; f'(m) = m (a - m + m^2). The ordered root
+ * m+ = (1 + sqrt(1 - 4a))/2 has f'' = m+ - 2a (using m+^2 = m+ - a): a local minimum for a < 1/4 (at a = 1/4, f'' = 0: the
+ * upper spinodal, T = 1.25); m = 0 has f'' = a: a local minimum for a > 0 (the lower spinodal, T = 1). f(m+) = 0 with
+ * f'(m+) = 0 gives m+ = 2/3, a = 2/9 (coexistence, T = 11/9); f(m+) < 0 below it. */
+var LANDAU = { a_spin: 1 / 4, a_coex: 2 / 9 };
+function landauOrdered(a) { return (1 + Math.sqrt(1 - 4 * a)) / 2; }
+/* chi_eq = 1/f'' at the global minimum: the ordered branch below coexistence (f'' = m+ - 2a), the disordered one above (f'' = a).
+ * Both equal 2/9 at a = 2/9, so chi_eq is continuous with its cusp 4.5 there; only m jumps (2/3 -> 0). */
+function landauChiEq(T) {
+  var a = T - 1;
+  if (a < LANDAU.a_coex) { var m = landauOrdered(a); return Object.assign(exact(1 / (m - 2 * a), 1), { m: m, branch: 'ordered' }); }
+  return Object.assign(exact(1 / a, 1), { m: 0, branch: 'disordered' });
+}
+/* The metastable sweep: m_up follows the ordered local minimum while it exists (a < 1/4) and is 0 after; m_down stays on m = 0
+ * while that is a local minimum (a > 0) and is on the ordered branch at and below a = 0. The value is m_up - m_down. */
+function landauLoop(T) {
+  var a = T - 1, up = a < LANDAU.a_spin ? landauOrdered(a) : 0, down = a > 0 ? 0 : landauOrdered(a);
+  return Object.assign(exact(up - down, 1), { m_up: up, m_down: down });
+}
+/* A_h = integral over T in [1, 1.25] of (m_up - m_down) = integral_0^{1/4} (1 + sqrt(1 - 4a))/2 da
+ *     = a_s/2 + (1 - (1 - 4 a_s)^{3/2})/12 at a_s = 1/4, = 1/8 + 1/12 = 5/24. Exact. */
+function landauLoopArea() { var as = LANDAU.a_spin; return exact(as / 2 + (1 - Math.pow(1 - 4 * as, 1.5)) / 12, 1); }
+
+/* Kinouchi and Copelli 2006, eq. (3), mean field, transcribed from the arXiv text (q-bio/0601037):
+ *   F = (1 - (n - 1) F) [1 - (1 - sigma F / K)^K (1 - lambda(r))],  lambda(r) = 1 - exp(-r dt),
+ * solved for the per-step stimulus probability as an explicit function of the stationary activity F:
+ *   lambda(F) = 1 - [1 - F / (1 - (n - 1) F)] / (1 - sigma F / K)^K.
+ * F_max = F(lambda = 1) = 1/n (the paper: F <= 1/n). F0 = the zero of the sampled lambda(F) on [0, 1/n) (the last sample with
+ * lambda <= 0, interpolated to the next): lambda(0) = 0 and, for sigma <= 1, lambda > 0 on (0, 1/n), so F0 = 0 exactly there.
+ * The paper defines the dynamic range on the stimulus RATE r: Delta = 10 log10(r_0.9 / r_0.1), r_x = -ln(1 - lambda_x)/dt
+ * read at F_x = F0 + x (F_max - F0). */
+function kcLambda(F, sigma, n, K) { return 1 - (1 - F / (1 - (n - 1) * F)) / Math.pow(1 - sigma * F / K, K); }
+function kcSample(F0, Fmax, sigma, P, steps) {
+  var F = new Float64Array(steps), h = new Float64Array(steps);
+  for (var i = 0; i < steps; i++) { F[i] = F0 + (Fmax - F0) * i / steps; h[i] = kcLambda(F[i], sigma, P.n, P.K); }
+  return { F: F, h: h };
+}
+function kcAt(S, pos) { var i = Math.floor(pos), f = pos - i; return S.h[i] + f * (S.h[i + 1] - S.h[i]); }
+function kcResponse(sigma) {
+  var P = PARAMS.kc.v, steps = PARAMS.kc_F_steps.v, Fmax = 1 / P.n, S0 = kcSample(0, Fmax, sigma, P, steps), j = 0, i;
+  for (i = 0; i < steps; i++) if (S0.h[i] <= 0) j = i;
+  var F0 = S0.F[j] + (S0.F[j + 1] - S0.F[j]) * (-S0.h[j]) / (S0.h[j + 1] - S0.h[j]);
+  var S = kcSample(F0, Fmax, sigma, P, steps), r = Array.from(S.h, function (h) { return -Math.log1p(-h) / P.dt; });
+  var h01 = kcAt(S, 0.1 * steps), h09 = kcAt(S, 0.9 * steps);
+  return { kind: 'curve', x: r, y: Array.from(S.F), lo: Array.from(S.F), hi: Array.from(S.F), lambda: Array.from(S.h), F0: F0, Fmax: Fmax,
+    r01: -Math.log1p(-h01) / P.dt, r09: -Math.log1p(-h09) / P.dt, sigma: sigma, method: 'exact' };
+}
+function kcDelta(sigma) {
+  var R = kcResponse(sigma);
+  return Object.assign(exact(10 * Math.log10(R.r09 / R.r01), 1), { F0: R.F0, Fmax: R.Fmax, r01: R.r01, r09: R.r09, sigma: sigma });
+}
+/* Delta(sigma) on PARAMS.kc.sigma_grid; its argmax carries the grid step as its interval (method 'grid-step'). */
+function gridArgmax(x, y, step) {
+  var b = 0; for (var i = 1; i < y.length; i++) if (y[i] > y[b]) b = i;
+  return { kind: 'value', v: x[b], lo: x[b] - step, hi: x[b] + step, se: step / PARAMS.z95.v, method: 'grid-step', n: y.length, i: b };
+}
+function kcDynamicRange() {
+  var G = PARAMS.kc.v.sigma_grid, xs = Array.from(gridOf(G)), D = xs.map(kcDelta), y = D.map(function (d) { return d.v; });
+  return { kind: 'curve', x: xs, y: y, lo: y.slice(), hi: y.slice(), F0: D.map(function (d) { return d.F0; }), argmax: gridArgmax(xs, y, G[2]), method: 'exact' };
+}
+
+/* Fisher information of the finite-N Curie-Weiss magnetisation (Prokopenko et al. 2011): P_T(M) proportional to
+ * binom(N, (N+M)/2) exp(M^2/(2NT)), M = -N, -N+2, ..., N. d_T ln P = -(M^2 - <M^2>_T)/(2 N T^2) exactly, so the summed
+ * definition I = sum_M P (d_T ln P)^2 (the value) equals Var_T(M^2)/(4 N^2 T^4) (`closed`), = C_V/T^2 with E = -M^2/(2N). */
+function fisherCW(T, N) {
+  if (N === 0) return notEval('a Curie-Weiss model of zero spins has no magnetisation distribution (the coupling is M^2/2N)');
+  var lf = new Float64Array(N + 1), lw = new Float64Array(N + 1), k, mx = -Infinity;
+  for (k = 1; k <= N; k++) lf[k] = lf[k - 1] + Math.log(k);
+  for (k = 0; k <= N; k++) { var M = 2 * k - N; lw[k] = lf[N] - lf[k] - lf[N - k] + M * M / (2 * N * T); mx = Math.max(mx, lw[k]); }
+  var Z = 0, p = new Float64Array(N + 1);
+  for (k = 0; k <= N; k++) { p[k] = Math.exp(lw[k] - mx); Z += p[k]; }
+  var m2 = 0, m4 = 0;
+  for (k = 0; k <= N; k++) { p[k] /= Z; var M2 = (2 * k - N) * (2 * k - N); m2 += p[k] * M2; m4 += p[k] * M2 * M2; }
+  var I = 0;
+  for (k = 0; k <= N; k++) { var g = -((2 * k - N) * (2 * k - N) - m2) / (2 * N * T * T); I += p[k] * g * g; }
+  return Object.assign(exact(I, N), { closed: (m4 - m2 * m2) / (4 * N * N * T * T * T * T), mean_M2: m2 });
+}
+function fisherCurve(N) {
+  var G = PARAMS.fisher.v.T_grid, xs = Array.from(gridOf(G)), y = xs.map(function (T) { return fisherCW(T, N).v; });
+  return { kind: 'curve', x: xs, y: y, lo: y.slice(), hi: y.slice(), argmax: gridArgmax(xs, y, G[2]), N: N, method: 'exact' };
+}
+
 /* ================================================================ export */
 
 var CD = {
@@ -967,7 +1324,13 @@ CD.core = {
   activity: activity, subsample: subsample, naive: naive, mr: mr, blockLength: blockLength, bartlettVarR1: bartlettVarR1,
   modelC: modelC, variance: variance, ac1: ac1, skewness: skewness, kendall: kendall, detrend: detrend, rolling: rolling, ewsTrends: ewsTrends,
   rbnNetwork: rbnNetwork, rbnPair: rbnPair, rbnEnsemble: rbnEnsemble, rbnLambda: rbnLambda, rbnAnnealed: rbnAnnealed, rbnOneStep: rbnOneStep,
-  rbnActivity: rbnActivity, welchSpectrum: welchSpectrum, dfa: dfa, hNull: hNull, hNullThetas: hNullThetas
+  rbnActivity: rbnActivity, welchSpectrum: welchSpectrum, dfa: dfa, hNull: hNull, hNullThetas: hNullThetas,
+  ISING_TC: ISING_TC, isingLattice: isingLattice, wolffStep: wolffStep, wolffFlips: wolffFlips, wolffSeries: wolffSeries, isingMomentsOf: isingMomentsOf,
+  isingChainExact: isingChainExact, fssSweep: fssSweep, blockedMean: blockedMean,
+  corrFunc: corrFunc, r0Snapshot: r0Snapshot, r0Of: r0Of, moranSnapshot: moranSnapshot, moranOf: moranOf, kappaOf: kappaOf,
+  wolffSnapshots: wolffSnapshots, metropolisFrames: metropolisFrames, dNullField: dNullField, dNullFrames: dNullFrames, p1Of: p1Of, cavagnaPanel: cavagnaPanel,
+  curieWeiss: curieWeiss, landauChiEq: landauChiEq, landauLoop: landauLoop, landauLoopArea: landauLoopArea,
+  kcResponse: kcResponse, kcDelta: kcDelta, kcDynamicRange: kcDynamicRange, fisherCW: fisherCW, fisherCurve: fisherCurve
 };
 return CD;
 });

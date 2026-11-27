@@ -7,10 +7,15 @@
  *   node docs/js/cd-sim.selftest.mjs --pilot <from> <to>  coverage pilot: model-B series for pilot seeds from..to-1,
  *                                                         one JSON line per series on stdout (run off the reader's machine)
  *   node docs/js/cd-sim.selftest.mjs --pilot-merge <file>... writes cd-sim.pilot.json (rates, lower bounds, k_min)
+ *   node docs/js/cd-sim.selftest.mjs --pilot17 <from> <to>      test-17 pilot: one JSON line per pilot seed (off the reader's machine)
+ *   node docs/js/cd-sim.selftest.mjs --pilot17-merge <file>...  adds the test-17 rates (s17_a..s17_f) and record to cd-sim.pilot.json
  *
  * Part 1 (plan 1566 phase 2a): the known answers of §1.8 tests 1-5, 13(a), 15 and 19, and the §1.7 declared objects.
  * Part 2 (phase 2b): tests 6 (fold first passage, held ramp), 11 (RBN one-step law; lambda-hat on the all-pairs mean),
  * 12 (H-null DFA) and 13(a) for the time-series, RBN and 1/f estimators.
+ * Part 3 (phase 2c): tests 7 (2D Ising Binder at T_c), 8 (1D chain exact and sampled), 9 (Kinouchi-Copelli dynamic range),
+ * 13(a) for the field, Ising and response estimators, 14 (Landau chi_eq and the loop), 17 (the spatial clauses across seeds,
+ * from the 200-seed pilot: --pilot17 / --pilot17-merge) and 18 (the Fisher-information identity; argmax recorded).
  * Every bound below is the derived one of §1.8; none is tuned. A coverage test reads its k_min from the pilot's rate by
  * the one binomial rule (coverageRule), and the pilot seeds are distinct from the test seeds (two salts).
  * No dependencies. Exit 1 on any failure.
@@ -65,6 +70,39 @@ function zetaSample(a, rng) {
     const U = 1 - rng(), V = rng(), X = Math.floor(Math.pow(U, -1 / (a - 1))), T = Math.pow(1 + 1 / X, a - 1);
     if (V * X * (T - 1) / (b - 1) <= T / b) return X;
   }
+}
+
+/* ---------------------------------------------------------------- test 17: one seed of the spatial clauses (pilot and test) */
+const vpick = (o) => (o && o.kind === 'value' ? { kind: 'value', v: o.v, lo: o.lo, hi: o.hi, se: o.se } : { kind: o ? o.kind : 'absent' });
+export const S17_KEYS = ['a', 'b', 'c', 'd', 'e', 'f'];
+export function seed17(CD, salt, k) {
+  const C = CD.core, P = CD.PARAMS, Tc = C.ISING_TC, rng = CD.rng(CD.seedFor(salt, k)), cut = CD.CUTS.F4_kappa.lo;
+  const tc = C.cavagnaPanel({ model: 'ising', T: Tc }, rng), hot = C.cavagnaPanel({ model: 'ising', T: 1.3 * Tc }, rng);
+  const p1 = C.p1Of(C.metropolisFrames(32, Tc, P.p1_pairs.v, rng)), p1n = C.p1Of(C.dNullFrames(32, P.p1_pairs.v + 1, rng));
+  const at = (t, L) => t.rows.find((r) => r.L === L), val = (o) => o.kind === 'value';
+  const r0h = hot.rows.map((r) => r.r0), mt = at(tc, 32).moran, mh = at(hot, 32).moran;
+  const clause = {
+    a: val(tc.kappa) && tc.kappa.lo <= 1 && 1 <= tc.kappa.hi,
+    b: val(hot.kappa) && hot.kappa.hi < cut,
+    c: r0h.every(val) && r0h.every((r, i) => i === 0 || r.v > r0h[i - 1].v),
+    d: val(p1) && p1.lo > 0,
+    e: val(p1n) && p1n.lo <= 0 && 0 <= p1n.hi,
+    f: val(mt) && val(mh) && mt.lo > 0.3 && mh.lo > 0.3
+  };
+  const rowRec = (t) => t.rows.map((r) => ({ L: r.L, r0: vpick(r.r0), c: vpick(r.c), moran: vpick(r.moran), censored: r.r0.censored }));
+  return { seed: k, clause, kappa_tc: vpick(tc.kappa), kappa_hot: vpick(hot.kappa), tc: rowRec(tc), hot: rowRec(hot), p1_tc: vpick(p1), p1_null: vpick(p1n) };
+}
+const describe = (a) => (a.length ? { mean: mean(a), sd: a.length > 1 ? sd(a) : null, min: Math.min(...a), max: Math.max(...a), n: a.length } : { n: 0 });
+export function record17(rows) {
+  const vs = (f) => rows.map(f).filter((o) => o && o.kind === 'value').map((o) => o.v), out = {};
+  out.kappa_tc = describe(vs((r) => r.kappa_tc)); out.kappa_hot = describe(vs((r) => r.kappa_hot));
+  out.p1_tc = describe(vs((r) => r.p1_tc)); out.p1_null = describe(vs((r) => r.p1_null));
+  for (const T of ['tc', 'hot']) for (const i of [0, 1, 2]) {
+    const L = rows[0][T][i].L;
+    out['r0_' + T + '_L' + L] = describe(vs((r) => r[T][i].r0)); out['c_' + T + '_L' + L] = describe(vs((r) => r[T][i].c));
+    out['moran_' + T + '_L' + L] = describe(vs((r) => r[T][i].moran)); out['censored_' + T + '_L' + L] = describe(rows.map((r) => r[T][i].censored || 0));
+  }
+  return out;
 }
 
 export function suite(CD, pilot) {
@@ -304,6 +342,132 @@ export function suite(CD, pilot) {
       }
       const v = T.kind === 'table' ? T.rows.find((r) => r.model === 'variance') : null;
       ok(v && v.p.kind === 'value' && Math.abs(v.p.v - 1 / (v.p.n + 1)) < 1e-12, 'variance row: p ' + (v && v.p.v) + ', want 1/(N+1) (k = 0 on a strong trend)');
+    }],
+    /* ------------------------------------------------------------------------------------------------ part 3 (P2c) */
+    ['7 2D Ising Binder at T_c (Wolff, 4e3 burn-in + 4e4 measured clusters, 20 blocks): |U16 - U*| < 0.01 + 3 se, |U32 - U*| < 0.003 + 3 se, se <= 0.002', function (ok, note) {
+      /* U* = 1 - 1/(3 Q), Q = 0.856216 (Kamieniarz and Blote 1993); c_16 = 0.01 accepted, c_32 = 0.01 (16/32)^(7/4) (Salas and Sokal 2000) */
+      const Ustar = 1 - 1 / (3 * 0.856216), Tc = C.ISING_TC;
+      for (const [L, allow] of [[16, 0.01], [32, 0.01 * Math.pow(16 / 32, 7 / 4)]]) {
+        const ms = C.wolffSeries('square', L, Tc, 4000, 40000, CD.rng(seedFor('cd-test-7', L))), M = C.isingMomentsOf(ms, L * L, Tc);
+        ok(M.kind === 'value' && M.method === 'blocking', 'L = ' + L + ': U kind ' + M.kind + ' method ' + M.method);
+        if (M.kind !== 'value') continue;
+        note('L = ' + L + ': U ' + M.v.toFixed(5) + ' se ' + M.se.toFixed(5) + ' [' + M.lo.toFixed(4) + ', ' + M.hi.toFixed(4) + '], |U - U*| ' + Math.abs(M.v - Ustar).toFixed(5) +
+          ' against ' + allow.toFixed(4) + ' + 3 se = ' + (allow + 3 * M.se).toFixed(5) + ' (allowance ' + (100 * allow / (allow + 3 * M.se)).toFixed(0) + ' % of the margin); <m^2> ' + M.m2.v.toFixed(5) + ', <m^4> ' + M.m4.v.toFixed(5));
+        ok(M.se <= 0.002, 'L = ' + L + ': underpowered, se(U) ' + M.se + ' > 0.002');
+        ok(Math.abs(M.v - Ustar) < allow + 3 * M.se, 'L = ' + L + ': U ' + M.v + ' vs U* ' + Ustar);
+      }
+    }],
+    ['8 1D Ising chain: (a) isingChainExact = the §1.4 E table to four digits, strictly decreasing in L on T = 0.3..50; (b) Wolff at L = 16, T = 1, 2 (2e6 clusters) within 3 se, se(U) <= 0.005', function (ok, note) {
+      const TABLE = { 0.5: [0.6591, 0.6376, 0.5647], 1: [0.4183, 0.2289, 0.1147], 2: [0.1622, 0.0811, 0.0406], 4: [0.0904, 0.0452, 0.0226], 50: [0.0450, 0.0225, 0.0113] };
+      for (const [T, us] of Object.entries(TABLE)) [16, 32, 64].forEach((L, i) => {
+        const E = C.isingChainExact(L, +T);
+        ok(E.kind === 'value' && E.method === 'exact' && E.lo === E.v && E.hi === E.v, 'exact kind at L ' + L + ' T ' + T);
+        ok(Math.abs(E.U.v - us[i]) < 5e-5, 'U_' + L + '(' + T + ') = ' + E.U.v.toFixed(6) + ', table ' + us[i]);
+      });
+      let pairs = 0, worst = Infinity;
+      for (let j = 0; j <= 497; j++) {
+        const T = 0.3 + j / 10, Us = [8, 16, 32, 64, 128].map((L) => C.isingChainExact(L, T).U.v);
+        for (let i = 1; i < Us.length; i++) { pairs++; worst = Math.min(worst, Us[i - 1] - Us[i]); ok(Us[i] < Us[i - 1], 'not strictly decreasing at T ' + T.toFixed(1) + ': ' + Us.join(', ')); }
+      }
+      note('strict decrease checked on ' + pairs + ' (T, L) pairs; smallest U_L - U_2L ' + worst.toExponential(3) + '; T -> inf limit 2/(3L) at L = 16: ' + (2 / 48).toFixed(4) + ', U_16(50) ' + C.isingChainExact(16, 50).U.v.toFixed(4));
+      for (const T of [1, 2]) {
+        const E = C.isingChainExact(16, T), ms = C.wolffSeries('chain', 16, T, 0, 2e6, CD.rng(seedFor('cd-test-8', T))), M = C.isingMomentsOf(ms, 16, T);
+        ok(M.kind === 'value', 'T ' + T + ' kind ' + M.kind);
+        if (M.kind !== 'value') continue;
+        note('L = 16, T = ' + T + ': <m^2> ' + M.m2.v.toFixed(5) + ' +- ' + M.m2.se.toFixed(5) + ' (exact ' + E.m2.v.toFixed(5) + '), U ' + M.v.toFixed(5) + ' +- ' + M.se.toFixed(5) + ' (exact ' + E.U.v.toFixed(5) + ')');
+        ok(M.se <= 0.005, 'T ' + T + ': underpowered, se(U) ' + M.se + ' > 0.005');
+        ok(Math.abs(M.m2.v - E.m2.v) < 3 * M.m2.se, 'T ' + T + ': <m^2> ' + M.m2.v + ' vs exact ' + E.m2.v);
+        ok(Math.abs(M.v - E.U.v) < 3 * M.se, 'T ' + T + ': U ' + M.v + ' vs exact ' + E.U.v);
+      }
+    }],
+    ['9 KC: Delta(sigma) on the 0.01 grid is maximal at sigma = 1.00 +- 0.02; F0 = 0 exactly for sigma <= 1', function (ok, note) {
+      const D = C.kcDynamicRange(), A = D.argmax;
+      ok(D.kind === 'curve' && A && A.kind === 'value', 'kcDynamicRange kind ' + D.kind);
+      if (D.kind !== 'curve') return;
+      note('argmax sigma ' + A.v.toFixed(2) + ' [' + A.lo.toFixed(2) + ', ' + A.hi.toFixed(2) + '] (' + A.method + '), Delta max ' + Math.max(...D.y).toFixed(3) + ' dB; Delta(0) ' + D.y[0].toFixed(3) + ', Delta(2) ' + D.y[D.y.length - 1].toFixed(3));
+      ok(Math.abs(A.v - 1) <= 0.02 + 1e-12, 'argmax sigma ' + A.v);
+      let sub = 0;
+      D.x.forEach((sg, i) => { if (sg <= 1 + 1e-12) { sub++; ok(D.F0[i] === 0, 'F0(' + sg + ') = ' + D.F0[i]); } });
+      ok(sub === 101, 'sigma <= 1 grid points ' + sub);
+      const hi = D.x.findIndex((sg) => sg > 1.5);
+      ok(D.F0[hi] > 0, 'F0 > 0 above 1 (sigma ' + D.x[hi] + ': ' + D.F0[hi] + ')');
+    }],
+    ['13a totality (P2c): the field, Ising and response estimators on inputs of length 0, 1 and 5', function (ok, note) {
+      const outs = [], rng = CD.rng(seedFor('cd-test-13c', 0));
+      [0, 1, 5].forEach((n) => {
+        const ms = Float64Array.from({ length: n }, (_, i) => (i % 3 - 1) / 2), f = Int8Array.from({ length: n * n }, () => (rng() < 0.5 ? 1 : -1));
+        const frames = Array.from({ length: n }, () => Float64Array.from({ length: 16 }, () => rng() - 0.5)), snaps = Array.from({ length: n }, () => Int8Array.from({ length: 256 }, () => (rng() < 0.5 ? 1 : -1)));
+        outs.push(['isingMomentsOf', n, C.isingMomentsOf(ms, 16, 2)], ['p1Of', n, C.p1Of(frames)], ['corrFunc', n, C.corrFunc(f, n)], ['r0Snapshot', n, C.r0Snapshot(f, n)],
+          ['moranSnapshot', n, C.moranSnapshot(f, n)], ['r0Of', n, C.r0Of(snaps, 16)], ['moranOf', n, C.moranOf(snaps, 16)], ['isingChainExact', n, C.isingChainExact(n, 1)],
+          ['fisherCW', n, C.fisherCW(1, n)], ['kappaOf', n, C.kappaOf([8, 16, 32, 64, 128].slice(0, n).map((L) => ({ L, r0: { kind: 'value', v: L / 4, lo: L / 4 - 0.2, hi: L / 4 + 0.2, se: 0.1 } })))]);
+      });
+      for (const T of [0.5, 1, 1.1, 11 / 9, 1.25, 2]) outs.push(['landauChiEq', T, C.landauChiEq(T)], ['landauLoop', T, C.landauLoop(T)]);
+      for (const sg of [0, 1, 2]) outs.push(['kcDelta', sg, C.kcDelta(sg)], ['kcResponse', sg, C.kcResponse(sg)]);
+      outs.push(['curieWeiss', '-', C.curieWeiss()], ['landauLoopArea', '-', C.landauLoopArea()], ['fisherCurve', 100, C.fisherCurve(100)]);
+      for (const [nm, n, o] of outs) {
+        ok(o && UNION.has(o.kind), nm + '(' + n + ') kind ' + (o && o.kind));
+        if (o && o.kind === 'not-evaluated') ok(typeof o.why === 'string' && o.why.length > 0, nm + ' why');
+      }
+      const k = (nm, n) => outs.find((o) => o[0] === nm && o[1] === n)[2].kind;
+      for (const n of [0, 1, 5]) { ok(k('isingMomentsOf', n) === 'not-evaluated', 'isingMomentsOf(' + n + ' < 20 blocks) ' + k('isingMomentsOf', n)); ok(k('p1Of', n) === 'not-evaluated', 'p1Of(' + n + ' frames) ' + k('p1Of', n)); }
+      ok(k('corrFunc', 0) === 'not-evaluated' && k('r0Snapshot', 1) === 'not-evaluated' && k('moranSnapshot', 1) === 'not-evaluated', 'empty / one-site field not-evaluated');
+      ok(k('kappaOf', 0) === 'not-evaluated' && k('kappaOf', 1) === 'not-evaluated', 'kappa of fewer than two sizes not-evaluated');
+      const K5 = outs.find((o) => o[0] === 'kappaOf' && o[1] === 5)[2];
+      ok(K5.kind === 'value' && Math.abs(K5.v - 1) < 1e-12, 'kappa of r0 = L/4 at five sizes = 1, got ' + JSON.stringify(K5.v));
+      const E1 = C.isingChainExact(1, 1);
+      ok(E1.kind === 'value' && Math.abs(E1.U.v - 2 / 3) < 1e-15, 'a one-site chain: U = 2/3, got ' + JSON.stringify(E1.U && E1.U.v));
+      note('outputs checked: ' + outs.length);
+    }],
+    ['14 Landau chi_eq on T = 1.000..1.500: chi(1) = 1, rises to the cusp 4.5 at 11/9 and falls; the loop m_up - m_down > 0 exactly on (1, 1.25); A_h closed form = trapezoid to 1e-5', function (ok, note) {
+      const Ts = Array.from({ length: 501 }, (_, i) => 1 + i / 1000), chi = Ts.map((T) => C.landauChiEq(T)), Tco = 1 + 2 / 9;
+      ok(chi.every((o) => o.kind === 'value' && o.method === 'exact'), 'every chi_eq an exact value');
+      ok(Math.abs(chi[0].v - 1) < 1e-12, 'chi_eq(1) = ' + chi[0].v);
+      let up = true, down = true;
+      for (let i = 1; i < Ts.length; i++) {
+        if (Ts[i] < Tco) up = up && chi[i].v > chi[i - 1].v;
+        if (Ts[i - 1] > Tco) down = down && chi[i].v < chi[i - 1].v;
+      }
+      ok(up, 'not increasing up to 11/9'); ok(down, 'not decreasing after 11/9');
+      const left = C.landauChiEq(Tco - 1e-12).v, right = C.landauChiEq(Tco + 1e-12).v, at = C.landauChiEq(Tco).v;
+      ok(Math.abs(left - 4.5) < 1e-9 && Math.abs(right - 4.5) < 1e-9 && Math.abs(at - 4.5) < 1e-9, 'one-sided limits at 11/9: ' + left + ', ' + right + ', at ' + at);
+      const vs = chi.map((o) => o.v), imax = vs.indexOf(Math.max(...vs)), inear = Math.round((Tco - 1) * 1000);
+      note('grid max ' + vs[imax].toFixed(6) + ' at T = ' + Ts[imax].toFixed(3) + ' (nearest grid point to 11/9: ' + Ts[inear].toFixed(3) + '); chi_eq(11/9) = ' + at.toFixed(12) + '; left/right limits ' + left.toFixed(12) + ' / ' + right.toFixed(12));
+      /* The plan's 'attained at the grid point nearest 11/9' is false on this grid: the disordered side falls as 1/a (slope 20.25
+       * at the cusp), the ordered side as 1/(m+ - 2a) (slope 101), so 1.223 (4.4843) beats the nearer 1.222 (4.4775). Asserted
+       * instead: the grid maximum sits on one of the two grid points bracketing 11/9 (reported to the Auditor). */
+      ok(Ts[imax] < Tco + 1e-3 && Ts[imax] > Tco - 1e-3, 'grid argmax ' + Ts[imax] + ' does not bracket 11/9');
+      ok(Math.max(...vs) <= 4.5 + 1e-9 && Math.abs(at - 4.5) < 1e-9, 'the maximum of chi_eq is 4.5 +- 1e-9, attained at 11/9');
+      const loopT = Array.from({ length: 701 }, (_, i) => 0.8 + i / 1000);
+      for (const T of loopT) {
+        const o = C.landauLoop(T), inside = T > 1 + 1e-12 && T < 1.25 - 1e-12;
+        ok(o.kind === 'value' && (inside ? o.v > 0 : o.v === 0), 'loop at T ' + T.toFixed(3) + ': m_up - m_down = ' + o.v);
+      }
+      const A = C.landauLoopArea(), h = 1e-3, up_ = (a) => (1 + Math.sqrt(1 - 4 * a)) / 2;
+      let trap = 0.5 * (up_(0) + up_(0.25)); for (let i = 1; i < 250; i++) trap += up_(i * h); trap *= h;
+      note('A_h closed form ' + A.v.toFixed(8) + ' (5/24 = ' + (5 / 24).toFixed(8) + '), trapezoid of the upper branch on the closed interval [1, 1.25] at 1e-3: ' + trap.toFixed(8) + ', difference ' + (trap - A.v).toExponential(2));
+      ok(A.kind === 'value' && A.method === 'exact' && Math.abs(A.v - trap) < 1e-5, 'A_h ' + A.v + ' vs trapezoid ' + trap);
+    }],
+    ['17 spatial (D) across 20 seeds: clauses (a)-(f) each in >= k_min seeds (k_min from the 200-seed pilot)', function (ok, note) {
+      if (!pilot || !pilot.rates || !S17_KEYS.every((c) => pilot.rates['s17_' + c])) { ok(false, 'no test-17 pilot rates (run --pilot17, then --pilot17-merge)'); return; }
+      const rows = Array.from({ length: TEST_SEEDS }, (_, i) => seed17(CD, 'cd-test-17', i));
+      for (const c of S17_KEYS) {
+        const R = pilot.rates['s17_' + c], x = rows.filter((r) => r.clause[c]).length;
+        note('(' + c + ') held in ' + x + '/20; pilot p_hat ' + R.p_hat + ' (' + R.x + '/' + R.n + '), p_lo ' + R.p_lo + ', k_min ' + R.k_min + ', P(false fail | p_lo) ' + R.false_fail.toFixed(4) + (R.p_hat < 0.8 ? '  [pilot rate below 0.80: a reported finding]' : ''));
+        ok(x >= R.k_min, 'clause (' + c + ') held in ' + x + ' < k_min ' + R.k_min);
+      }
+      const rec = record17(rows), f = (d) => (d.n ? d.mean.toFixed(3) + ' sd ' + (d.sd === null ? '-' : d.sd.toFixed(3)) + ' [' + d.min.toFixed(3) + ', ' + d.max.toFixed(3) + ']' : 'none');
+      for (const [k, d] of Object.entries(rec)) note(k + ': ' + f(d));
+    }],
+    ['18 Fisher information of the finite-N Curie-Weiss magnetisation: sum definition = Var(M^2)/(4 N^2 T^4) to 1e-10 at N = 100 on T = 0.50..2.00; argmax recorded at N = 100, 1000', function (ok, note) {
+      let worst = 0;
+      for (let i = 0; i <= 150; i++) {
+        const T = 0.5 + i / 100, o = C.fisherCW(T, 100);
+        ok(o.kind === 'value', 'fisherCW kind at T ' + T);
+        const rel = Math.abs(o.v - o.closed) / Math.abs(o.closed); worst = Math.max(worst, rel);
+        ok(rel < 1e-10, 'T ' + T.toFixed(2) + ': sum ' + o.v + ' vs closed ' + o.closed);
+      }
+      note('worst relative difference ' + worst.toExponential(2) + '; I(0.5) ' + C.fisherCW(0.5, 100).v.toFixed(1) + ', I(1.0) ' + C.fisherCW(1, 100).v.toFixed(1) + ', I(2.0) ' + C.fisherCW(2, 100).v.toFixed(3) + ' at N = 100');
+      for (const N of [100, 1000]) { const F = C.fisherCurve(N); note('N = ' + N + ': argmax T ' + F.argmax.v.toFixed(2) + ' [' + F.argmax.lo.toFixed(2) + ', ' + F.argmax.hi.toFixed(2) + '], max I/N ' + (Math.max(...F.y) / N).toFixed(3)); }
     }]
   ];
 }
@@ -334,6 +498,22 @@ if (isMain) {
     for (let k = from; k < to; k++) for (const kind of ['sub', 'iid']) console.log(JSON.stringify(seriesB(CD, kind, CD.seedFor('cd-pilot-B-' + kind, k))));
     process.exit(0);
   }
+  if (argv.includes('--pilot17')) {
+    const i = argv.indexOf('--pilot17'), from = +argv[i + 1], to = +argv[i + 2];
+    for (let k = from; k < to; k++) console.log(JSON.stringify(seed17(CD, 'cd-pilot-17', k)));
+    process.exit(0);
+  }
+  if (argv.includes('--pilot17-merge')) {
+    const files = argv.slice(argv.indexOf('--pilot17-merge') + 1).filter((f, j, a) => f !== '--out' && a[j - 1] !== '--out'), rows = files.flatMap((f) => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l)));
+    const outPath = arg('--out') || pilotPath, out = fs.existsSync(pilotPath) ? JSON.parse(fs.readFileSync(pilotPath, 'utf8')) : { rates: {} };
+    for (const c of S17_KEYS) { const x = rows.filter((r) => r.clause[c]).length; out.rates['s17_' + c] = Object.assign({ x, n: rows.length }, coverageRule(x, rows.length, 20, CD.PARAMS)); }
+    out.s17 = { what: 'test-17 pilot of plan 1566 §1.8 (17): ' + rows.length + ' seeds (salt cd-pilot-17, disjoint from the test salt cd-test-17); per-clause rates above as rates.s17_*, the across-seed record here',
+      clauses: { a: 'kappa interval at T_c contains 1.0', b: 'kappa interval at 1.3 T_c entirely below CUTS.F4_kappa.lo', c: 'r0 increases with L at 1.3 T_c', d: 'P1 at T_c (L = 32) a value with its interval above 0', e: 'the D-null P1 interval contains 0', f: 'Moran I at L = 32 above 0.3 at T_c and at 1.3 T_c' },
+      record: record17(rows) };
+    fs.writeFileSync(outPath, JSON.stringify(out, null, 1) + '\n');
+    console.log(JSON.stringify({ rates: Object.fromEntries(S17_KEYS.map((c) => ['s17_' + c, out.rates['s17_' + c]])), record: out.s17.record }, null, 1));
+    process.exit(0);
+  }
   if (argv.includes('--pilot-merge')) {
     const files = argv.slice(argv.indexOf('--pilot-merge') + 1).filter((f, j, a) => f !== '--out' && a[j - 1] !== '--out'), rows = files.flatMap((f) => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l)));
     const sub = rows.filter((r) => r.kind === 'sub'), iid = rows.filter((r) => r.kind === 'iid'), rates = {};
@@ -350,6 +530,9 @@ if (isMain) {
       block_length: { sub: bl(sub.map((r) => r.mr)), iid: bl(iid.map((r) => r.mr)) },
       spread: { sub_sigma_sd: sd(sub.map((r) => r.mr.v)), sub_naive_sd: sd(sub.map((r) => r.naive.v)), sub_sigma_median_se: median(sub.map((r) => r.mr.se)), sub_naive_median_se: median(sub.map((r) => r.naive.se)),
         iid_sigma_width_min: Math.min(...iid.map((r) => r.mr.hi - r.mr.lo)), iid_naive_mean: mean(iid.map((r) => r.naive.v)) } };
+    /* the test-17 entries belong to --pilot17-merge: carried over unchanged */
+    const prev = fs.existsSync(pilotPath) ? JSON.parse(fs.readFileSync(pilotPath, 'utf8')) : null;
+    if (prev && prev.s17) { out.s17 = prev.s17; for (const c of S17_KEYS) if (prev.rates['s17_' + c]) out.rates['s17_' + c] = prev.rates['s17_' + c]; }
     fs.writeFileSync(arg('--out') || pilotPath, JSON.stringify(out, null, 1) + '\n');
     console.log(JSON.stringify(out, null, 1));
     process.exit(0);

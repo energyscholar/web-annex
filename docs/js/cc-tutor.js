@@ -1155,6 +1155,7 @@ function neighbours(L) {
   }
   return nb;
 }
+CC.toy.neighbours = neighbours;   /* the periodic L×L neighbour table [right, left, down, up]; cd-sim.js builds its lattices on it */
 /* One 2×2 block step. Discrete spins: the majority (Ising/BC: sign of the sum; Potts: the most
    frequent state), ties resolved by the block's top-left spin (deterministic). XY: the mean angle. */
 function blockOnce(model, s, L) {
