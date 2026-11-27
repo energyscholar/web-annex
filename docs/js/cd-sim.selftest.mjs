@@ -49,7 +49,7 @@ export function seriesB(CD, kind, seed) {
   const N = CD.PARAMS.iid_null.v, x = C.activity(N.sigma, N.h, M.n_test, M.burn, rng), r = C.mr(x, rng), nv = C.naive(x, rng);
   return { kind, seed, mr: pick(r), b: pick(r.b), naive: pick(nv) };
 }
-function pick(o) { return o === undefined ? { kind: 'absent' } : o.kind === 'value' ? { kind: o.kind, v: o.v, lo: o.lo, hi: o.hi, se: o.se, boot_len: o.boot_len, dependence: o.dependence, n_undefined: o.n_undefined } : o; }
+function pick(o) { return o === undefined ? { kind: 'absent' } : o.kind === 'value' ? { kind: o.kind, v: o.v, lo: o.lo, hi: o.hi, se: o.se, boot_len: o.boot_len, dependence: o.dependence, n_undefined: o.n_undefined, method: o.method, pct_lo: o.pct_lo, pct_hi: o.pct_hi } : o; }
 const covers = (o, t) => o.kind === 'value' && o.lo <= t && t <= o.hi;
 const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1)); };
@@ -241,10 +241,14 @@ if (isMain) {
     const sub = rows.filter((r) => r.kind === 'sub'), iid = rows.filter((r) => r.kind === 'iid'), rates = {};
     const one = (key, arr, truth) => { const x = arr.filter((o) => covers(o, truth)).length; rates[key] = Object.assign({ x, n: arr.length }, coverageRule(x, arr.length, 20, CD.PARAMS)); };
     one('sub_sigma', sub.map((r) => r.mr), TRUTH.sigma); one('sub_naive', sub.map((r) => r.naive), TRUTH.naive); one('sub_b', sub.map((r) => r.b), TRUTH.b);
-    one('iid_naive', iid.map((r) => r.naive), 0); one('iid_sigma_width_ge_0.25', iid.map((r) => r.mr.kind === 'value' && r.mr.hi - r.mr.lo >= 0.25 ? { kind: 'value', lo: 0, hi: 0 } : { kind: 'x' }), 0);
+    one('iid_naive', iid.map((r) => r.naive), 0);
+    /* the percentile range of the same resamples, kept for the record (ruling A1: it is not the interval) */
+    const pct = (o) => ({ kind: o.kind, lo: o.pct_lo, hi: o.pct_hi }), percentile = {};
+    for (const [key, arr, truth] of [['sub_sigma', sub.map((r) => r.mr), TRUTH.sigma], ['sub_naive', sub.map((r) => r.naive), TRUTH.naive], ['sub_b', sub.map((r) => r.b), TRUTH.b], ['iid_naive', iid.map((r) => r.naive), 0]])
+      percentile[key] = { x: arr.filter((o) => covers(pct(o), truth)).length, n: arr.length }; one('iid_sigma_width_ge_0.25', iid.map((r) => r.mr.kind === 'value' && r.mr.hi - r.mr.lo >= 0.25 ? { kind: 'value', lo: 0, hi: 0 } : { kind: 'x' }), 0);
     const bl = (arr) => ({ median: median(arr.map((o) => o.boot_len)), min: Math.min(...arr.map((o) => o.boot_len)), max: Math.max(...arr.map((o) => o.boot_len)),
       cases: arr.reduce((m, o) => (m[o.dependence] = (m[o.dependence] || 0) + 1, m), {}) });
-    const out = { what: 'coverage pilot of plan 1566 §1.8 (4)-(5): ' + sub.length + ' subsampled and ' + iid.length + ' i.i.d. model-B series, pilot seeds disjoint from the test seeds', truth: TRUTH, rates,
+    const out = { what: 'coverage pilot of plan 1566 §1.8 (4)-(5): ' + sub.length + ' subsampled and ' + iid.length + ' i.i.d. model-B series, pilot seeds disjoint from the test seeds', truth: TRUTH, interval: 'block-bootstrap-se (v +- z95 se; ruling A1)', rates, percentile,
       block_length: { sub: bl(sub.map((r) => r.mr)), iid: bl(iid.map((r) => r.mr)) },
       spread: { sub_sigma_sd: sd(sub.map((r) => r.mr.v)), sub_naive_sd: sd(sub.map((r) => r.naive.v)), sub_sigma_median_se: median(sub.map((r) => r.mr.se)), sub_naive_median_se: median(sub.map((r) => r.naive.se)),
         iid_sigma_width_min: Math.min(...iid.map((r) => r.mr.hi - r.mr.lo)), iid_naive_mean: mean(iid.map((r) => r.naive.v)) } };

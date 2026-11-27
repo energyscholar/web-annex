@@ -472,7 +472,7 @@ function mrProfile(r) {
     rss[j] = rr - score;
     if (score > bestScore) { bestScore = score; best = j; }
   }
-  return { sigma: M.g[best], b: num[best] / M.s2[best], rss: rss, g: M.g };
+  return { sigma: M.g[best], i: best, b: num[best] / M.s2[best], rss: rss, g: M.g };
 }
 function mrPoint(x) {
   var K = PARAMS.k_max.v;
@@ -480,7 +480,7 @@ function mrPoint(x) {
   var R = mrRk(x, K);
   if (!(R.v > 0)) return notEval('the series is constant');
   var P = mrProfile(R.r);
-  return P.b === 0 ? notEval('b-hat = 0 exactly: the fit carries no sigma') : { kind: 'value', v: P.sigma, b: P.b, r: R.r, rss: P.rss, g: P.g };
+  return P.b === 0 ? notEval('b-hat = 0 exactly: the fit carries no sigma') : { kind: 'value', v: P.sigma, i: P.i, b: P.b, r: R.r, rss: P.rss, g: P.g };
 }
 
 /* Politis-White automatic block length for the moving-block bootstrap (Politis and White 2004 with the Patton, Politis and
@@ -518,11 +518,21 @@ function mbbResample(x, b, rng, out) {
 }
 /* Nearest-rank percentile of a sorted array (total for length >= 1). */
 function rank(sorted, q) { return sorted[Math.max(0, Math.ceil(q * sorted.length) - 1)]; }
-function percentileValue(v, list, n, BL, extra) {
+/* The interval (plan 1566 ruling A1): centred on the full-series estimate, v +- z95 se, se = the 2.5-97.5 percentile width / (2 z95).
+ * The percentile range itself is kept on the output (pct_lo, pct_hi) for the record; it is not the interval, because joining blocks
+ * weakens the lag 1..k_max autocorrelations and shifts the resampled estimates below v (pilot: percentile coverage 0.76).
+ * An estimator on a grid (grid = {g, i}: the grid and v's index) has its bounds at grid points: index i -+ ceil(z95 se / step),
+ * which snaps outward, and the index range is the grid's own (0 .. last), so a bound lies on the grid by construction. */
+function centredValue(v, list, n, BL, grid, extra) {
   if (list.length === 0) return notEval('no resample gave a defined estimate');
-  var a = list.slice().sort(function (p, q) { return p - q; }), al = (1 - PARAMS.ci_level.v) / 2, lo = rank(a, al), hi = rank(a, 1 - al);
-  return Object.assign({ kind: 'value', v: v, lo: lo, hi: hi, se: (hi - lo) / (2 * PARAMS.z95.v), method: 'moving-block bootstrap, Politis-White block length',
-    n: n, boot_len: BL.b, dependence: BL.dependence, B: PARAMS.boot_B.v, n_undefined: PARAMS.boot_B.v - list.length }, extra || {});
+  var a = list.slice().sort(function (p, q) { return p - q; }), al = (1 - PARAMS.ci_level.v) / 2, plo = rank(a, al), phi = rank(a, 1 - al);
+  var z = PARAMS.z95.v, se = (phi - plo) / (2 * z), lo = v - z * se, hi = v + z * se;
+  if (grid) {
+    var last = grid.g.length - 1, k = Math.ceil(z * se / grid.step);
+    lo = grid.g[Math.max(0, grid.i - k)]; hi = grid.g[Math.min(last, grid.i + k)];
+  }
+  return Object.assign({ kind: 'value', v: v, lo: lo, hi: hi, se: se, method: 'block-bootstrap-se',
+    n: n, boot_len: BL.b, dependence: BL.dependence, B: PARAMS.boot_B.v, n_undefined: PARAMS.boot_B.v - list.length, pct_lo: plo, pct_hi: phi }, extra || {});
 }
 /* Run the bootstrap once, applying each statistic (series -> union value with v) to each resample. */
 function bootstrap(x, rng, stats) {
@@ -542,7 +552,7 @@ function naive(x, rng) {
   var pt = naiveSlope(x);
   if (pt.kind !== 'value') return pt;
   var bs = bootstrap(x, rng, [naiveSlope]);
-  return bs.lists ? percentileValue(pt.v, bs.lists[0], x.length, bs.BL) : notEval('the block is longer than the series');
+  return bs.lists ? centredValue(pt.v, bs.lists[0], x.length, bs.BL, null) : notEval('the block is longer than the series');
 }
 /* MR sigma-hat with b-hat and the naive dial, all from one bootstrap of the same series. */
 function mr(x, rng) {
@@ -551,9 +561,9 @@ function mr(x, rng) {
   var nv = naiveSlope(x);
   var bs = bootstrap(x, rng, [mrPoint, function (y) { var o = mrPoint(y); return o.kind === 'value' ? { kind: 'value', v: o.b } : o; }, naiveSlope]);
   if (!bs.lists) return notEval('the block is longer than the series');
-  var bv = percentileValue(pt.b, bs.lists[1], x.length, bs.BL);
-  var nvv = nv.kind === 'value' ? percentileValue(nv.v, bs.lists[2], x.length, bs.BL) : nv;
-  return percentileValue(pt.v, bs.lists[0], x.length, bs.BL, {
+  var bv = centredValue(pt.b, bs.lists[1], x.length, bs.BL, null);
+  var nvv = nv.kind === 'value' ? centredValue(nv.v, bs.lists[2], x.length, bs.BL, null) : nv;
+  return centredValue(pt.v, bs.lists[0], x.length, bs.BL, { g: pt.g, i: pt.i, step: PARAMS.mr_grid.v.step }, {
     b: bv, naive: nvv, rk: Array.from(pt.r),
     profile: { kind: 'curve', x: Array.from(pt.g), y: Array.from(pt.rss), lo: [], hi: [] }
   });
