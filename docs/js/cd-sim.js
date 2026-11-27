@@ -3182,12 +3182,19 @@ function sayTyped(v) {
   return say(v, 3);
 }
 function sayWitness(x) { return x.kind ? say(x, 3) : Object.keys(x).map(function (k) { return SLOT[k] + ' ' + sayTyped(x[k]); }).join(', '); }
-/* What the easy level leaves out of a witness's numbers: F3's surrogate test, which the deep level shows (§1.9). */
-var EASY_HIDE = { F3: ['p_ar1', 'p_var'] };
+/* What the easy level says in words instead of a witness's numbers: F3's surrogate test. The deep level shows the p with its
+ * interval; the easy level shows the same result as a count (§1.9; ruling A13 rev 3). */
+var EASY_WORDS = { F3: { p_ar1: 'AR(1) trend:', p_var: 'variance trend:' } };
+/* The count read back from a stored surrogate p by its definition p = (k + 1)/(n + 1) (surrogateP): an exact inversion of the
+ * record's own fields, not a recompute; Math.round only removes float error. Any other kind is said by say() as now. */
+function sayCount(v) {
+  if (v.kind !== 'value' || v.method !== 'ar1-surrogate-p') return sayTyped(v);
+  return (Math.round(v.v * (v.n + 1)) - 1) + ' of ' + v.n + ' no-trend surrogate series had a trend at least this steep';
+}
 function sayWitnessAt(F, x, deep) {
-  if (deep || x.kind || !EASY_HIDE[F]) return sayWitness(x);
-  var y = {}; Object.keys(x).filter(function (k) { return EASY_HIDE[F].indexOf(k) < 0; }).forEach(function (k) { y[k] = x[k]; });
-  return sayWitness(y);
+  if (deep || x.kind || !EASY_WORDS[F]) return sayWitness(x);
+  var W = EASY_WORDS[F];
+  return Object.keys(x).map(function (k) { return W[k] ? W[k] + ' ' + sayCount(x[k]) : SLOT[k] + ' ' + sayTyped(x[k]); }).join(', ');
 }
 /* The capstone (§1.9, P6). Every case is a shipped record (ruling A12 rev 2): a witness call reads the record and its table
  * cell, synchronously, so no case is told from another by a pause. Cases are labelled by their place in the draw only; the
