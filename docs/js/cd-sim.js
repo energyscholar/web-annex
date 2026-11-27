@@ -1706,10 +1706,12 @@ function landauLangevin(rng) {
   return { kind: 'curve', x: Array.from(Ts), y: Array.from(ms), lo: [], hi: [], T_op: P.T_op };
 }
 /* A mean over independent repetitions with its t interval (method 't-reps'): v +- t_{0.975, n-1} se, se = sd/sqrt(n), t from
- * the declared table PARAMS.t975 (dof 1..10). */
+ * the declared table PARAMS.t975 (df 1..19, so n = 2..20). PARAMS.t975.v[k] holds df k + 1, so n repetitions read v[n - 2]
+ * (Ruling A10: the index was v[n - 1], i.e. df n, until P3b). */
 function tValue(list) {
-  var n = list.length, t = PARAMS.t975.v[n - 1];
+  var n = list.length;
   if (n < 2) return notEval('fewer than two repetitions: the spread is undefined');
+  var t = PARAMS.t975.v[n - 2];
   if (t === undefined) return notEval('no declared t quantile at ' + (n - 1) + ' degrees of freedom');
   var m = meanOf(list), ss = 0; for (var i = 0; i < n; i++) ss += (list[i] - m) * (list[i] - m);
   var se = Math.sqrt(ss / (n - 1) / n);

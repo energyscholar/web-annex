@@ -23,6 +23,7 @@
  * nulls; the generated table's cells), 13(c) (the rubric is total and exclusive) and 16 (BTW against Dhar's exact <s>).
  * Part 5 (phase 3b, Ruling A9): tests 7b (fssSize in order = fssSweep), 11c (the Derrida map against the exact one-step law,
  * binomial) and 12b (dfaPoints reproduces dfa by OLS); the --identity mode gains the FSS identity block.
+ * Ruling A10: test 13d (tValue reads t at n - 1 df) and the third --identity block (t-reps: only lo and hi move).
  * Every bound below is the derived one of §1.8; none is tuned. A coverage test reads its k_min from the pilot's rate by
  * the one binomial rule (coverageRule), and the pilot seeds are distinct from the test seeds (two salts).
  * No dependencies. Exit 1 on any failure.
@@ -548,6 +549,14 @@ export function suite(CD, pilot) {
       ok(Math.abs(L5.Ah.v - 5 / 24) < 1e-12 && L5.Ah.lo === L5.Ah.hi && Math.abs(L5.d.v - Math.abs(1.2 - 11 / 9)) < 1e-12, 'G5 exact: A_h 5/24, d |1.2 - 11/9|, got ' + JSON.stringify([L5.Ah.v, L5.d.v]));
       note('outputs checked: ' + outs.length + '; extrapolateSigma(5) ' + k('extrapolateSigma', 5).kind + ', hysteresisOf(5) ' + k('hysteresisOf', 5).kind);
     }],
+    ['13d tValue uses t at n − 1 df', function (ok, note) {
+      const t5 = C.tValue([1, 2, 3, 4, 5]), t2 = C.tValue([1, 2]), t20 = C.tValue(Array.from({ length: 20 }, (_, i) => i + 1)), t21 = C.tValue(Array.from({ length: 21 }, (_, i) => i + 1));
+      ok(t5.kind === 'value' && t5.hi - t5.v === 2.776 * t5.se && t5.v - t5.lo === 2.776 * t5.se, 'n = 5: half-width ' + (t5.hi - t5.v) + ' vs 2.776 se ' + 2.776 * t5.se);
+      ok(t2.kind === 'value' && Math.abs((t2.hi - t2.v) - 12.706 * t2.se) <= 1e-12, 'n = 2: half-width ' + (t2.hi - t2.v) + ' vs 12.706 se ' + 12.706 * t2.se);
+      ok(t20.kind === 'value' && Math.abs((t20.hi - t20.v) - 2.093 * t20.se) <= 1e-12, 'n = 20: ' + t20.kind);
+      ok(t21.kind === 'not-evaluated', 'n = 21: ' + t21.kind);
+      note('n = 5: t ' + ((t5.hi - t5.v) / t5.se) + '; n = 2: t ' + ((t2.hi - t2.v) / t2.se).toFixed(3) + '; n = 20: t ' + ((t20.hi - t20.v) / t20.se).toFixed(3) + '; n = 21 ' + t21.kind);
+    }],
     ['13b the classification rule: every row ends in otherwise; every input at and across each cut maps to exactly one of TO, AMB, AWAY, N/A; the nulls are covered', function (ok, note) {
       const K = CD.capstone, R = K.RULES, CUTS = CD.CUTS, E = 1e-9, OUT = new Set(K.OUTCOMES);
       for (const [k, c] of Object.entries(CUTS)) ok(typeof c.why === 'string' && c.why.length > 0, 'CUTS.' + k + ' has no why');
@@ -710,6 +719,31 @@ export function fssIdentity(CD, REF, log) {
   return { n: seeds.length, same, digest: createHash('sha256').update(strs.join('')).digest('hex') };
 }
 
+/* The t-reps identity (Ruling A10, the third --identity block): hysteresisOf on inputs with spread (n = 2, 5; T_op 1.4) and
+ * tValue([1..n]) (n = 2, 5, 10), this engine against the reference. Every leaf except lo and hi is Object.is-identical; every
+ * lo and hi leaf differs (the declared df fix). */
+export function tRepsIdentity(CD, REF, log) {
+  const repsOf = (n) => Array.from({ length: n }, (_, r) => ({ T: [1, 1.5, 2], up: { absm: [0.9, 0.5 + 0.01 * r, 0.1], chi: r % 2 ? [3, 1, 1] : [1, 3, 1] }, down: { absm: [0.9, 0.5, 0.1], chi: r % 2 ? [3, 1, 1] : [1, 3, 1] } }));
+  const cases = [];
+  for (const n of [2, 5]) cases.push(['hysteresisOf n ' + n, (C) => C.hysteresisOf(repsOf(n), 1.4)]);
+  for (const n of [2, 5, 10]) cases.push(['tValue n ' + n, (C) => C.tValue(Array.from({ length: n }, (_, i) => i + 1))]);
+  const r = { same: 0, moved: [], bad: [] };
+  function walk(a, b, at, key) {
+    if (a && b && typeof a === 'object' && typeof b === 'object') {
+      const ka = Object.keys(a), kb = Object.keys(b);
+      if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) { r.bad.push(at + ': keys differ'); return; }
+      for (const k of ka) walk(a[k], b[k], at + '.' + k, k);
+      return;
+    }
+    const eq = Object.is(a, b);
+    if (key === 'lo' || key === 'hi') { if (eq) r.bad.push(at + ': ' + key + ' did not move (' + a + ')'); else r.moved.push(at + ': ' + b + ' -> ' + a); }
+    else if (eq) r.same++; else r.bad.push(at + ': ' + JSON.stringify(b) + ' -> ' + JSON.stringify(a));
+  }
+  for (const [label, f] of cases) walk(f(CD.core), f(REF.core), label, '');
+  if (log) { for (const m of r.moved) log('MOVED ' + m); for (const b of r.bad) log('BAD ' + b); }
+  return r;
+}
+
 export function run(CD, pilot) {
   const fail = [];
   let pass = 0;
@@ -741,7 +775,11 @@ if (isMain) {
     const f = fssIdentity(CD, REF, (m) => console.log('  ' + m));
     console.log('FSS identity (Ruling A9): ' + f.same + '/' + f.n + ' seeds identical on the old keys; sha256 ' + f.digest);
     console.log(f.same === f.n ? 'PASS FSS identity' : 'FAIL FSS identity');
-    process.exit(t.bad.length || f.same !== f.n ? 1 : 0);
+    const q = tRepsIdentity(CD, REF, (m) => console.log('  ' + m));
+    const qok = q.bad.length === 0 && q.moved.length > 0;
+    console.log('t-reps identity (Ruling A10): ' + q.same + ' leaves identical, ' + q.moved.length + ' lo/hi leaves moved, ' + q.bad.length + ' bad');
+    console.log(qok ? 'PASS t-reps identity' : 'FAIL t-reps identity');
+    process.exit(t.bad.length || f.same !== f.n || !qok ? 1 : 0);
   }
   if (argv.includes('--pilot')) {
     const i = argv.indexOf('--pilot'), from = +argv[i + 1], to = +argv[i + 2];
