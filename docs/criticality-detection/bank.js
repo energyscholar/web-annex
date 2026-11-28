@@ -679,7 +679,7 @@ window.CC_BANKS.cd = {
    "section": "f6",
    "tier": "concept",
    "type": "mc",
-   "prompt": "The first-order Landau model has a finite cusp in χ_eq at T = 11/9, and the mean-field χ grows without limit at T = 1. Both give a response peak. What tells them apart?",
+   "prompt": "The first-order Landau model has a finite cusp in its single-phase χ at T = 11/9, and the mean-field χ grows without limit at T = 1. Both give a response peak. What tells them apart?",
    "options": [
     "The position of the peak along the temperature axis",
     "The height of the peak relative to its background",

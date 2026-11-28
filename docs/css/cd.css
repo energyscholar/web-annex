@@ -79,8 +79,10 @@ a { color: var(--accent); }
 .cd-switch:hover, .cd-switch:focus-visible { border-color: var(--accent); outline: none; }
 .cd-src { color: var(--muted); font-size: 0.9rem; }
 .cd-stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0 0 1rem; padding: 0.5rem 0; position: sticky; top: 0; background: var(--bg); z-index: 2; }
-html:has(.cd-stepper) { scroll-padding-top: 8.5rem; }
-html:has(.cd-topnav) { scroll-padding-top: 6.5rem; }
+html:has(.cd-stepper) { scroll-padding-top: calc(var(--cd-sticky, 10rem) + 0.5rem); }
+html:has(body > a.hatch ~ nav.cd-topnav:not(.station-nav)) { scroll-padding-top: calc(var(--cd-sticky, 5.75rem) + 0.5rem); }
+@media (max-width: 1023px) { html:has(body > a.hatch ~ nav.cd-topnav:not(.station-nav)) { scroll-padding-top: calc(var(--cd-sticky, 7.125rem) + 0.5rem); } }
+@media (max-width: 640px) { html:has(body > a.hatch ~ nav.cd-topnav:not(.station-nav)) { scroll-padding-top: calc(var(--cd-sticky, 15.5rem) + 0.5rem); } }
 .cd-step-btn { font: inherit; color: var(--heading); background: var(--surface); border: 1px solid var(--surface-edge); border-radius: 6px; padding: 0.3rem 0.8rem; cursor: pointer; }
 .cd-step-btn:disabled { opacity: 0.45; cursor: default; }
 .cd-rail { display: flex; flex-wrap: wrap; gap: 0.4rem; }

@@ -2054,7 +2054,7 @@ function reveal(id, verdict, W, nu, rec) {
   };
   lines.push({ k: 'outcome', text: s.outcome + ' (' + s.points + (s.points === 1 ? ' point' : ' points') + '): ' + why[s.outcome] });
   var neutral = W.filter(function (o) { return o.outcome === 'AWAY' && !AGAINST[o.F]; }).map(function (o) { return o.F; });
-  if (neutral.length) lines.push({ k: 'neutral', text: 'Read AWAY but not counted against: ' + neutral.join(', ') + '. Slowing down (F3) tests whether a system is approaching its edge, not whether it sits there; fingerprints (F7) and dynamical readouts (F8) can never read TO.' });
+  if (neutral.length) lines.push({ k: 'neutral', text: 'Pointed away, but not counted against a conviction: ' + neutral.join(', ') + '. Slowing down (F3) asks whether a system is approaching its edge, not whether it sits there. Fingerprints (F7) and dynamical readouts (F8) have no reading that points toward a critical point, so their pointing away is not held against one.' });
   lines.push({ k: 'generator', text: 'This case was ' + id + ': ' + ABOUT[id] + '.' });
   if (id === 'G9') {
     var f2 = rec.witnesses.F2.x;
@@ -2816,7 +2816,7 @@ function mountF5(el, K) {
       C.line(c.x, c.y, lineOf(i));
       C.text(c.x[c.x.length - 1], c.y[c.y.length - 1], 'L = ' + r.L, 'cd-note cd-small', 'end');
     });
-    if (K.deep && q === 'U') { C.line([grid[0], grid[1]], [U.ref.U_star, U.ref.U_star], 'cd-mark'); C.text(grid[0], U.ref.U_star, ' U* ≈ ' + fx(U.ref.U_star, 3), 'cd-note cd-small'); }
+    if (K.deep && q === 'U' && !chainMode()) { C.line([grid[0], grid[1]], [U.ref.U_star, U.ref.U_star], 'cd-mark'); C.text(grid[0], U.ref.U_star, ' U* ≈ ' + fx(U.ref.U_star, 3), 'cd-note cd-small'); }
     if (C.inX(S.T)) C.line([S.T, S.T], [Math.min(lo, 0), hi], 'cd-zero');
     if (chainMode()) C.text(grid[1], hi, 'exact, T = ' + fx(grid[0], 2) + ' to ' + fx(grid[1], 2) + ' ', 'cd-note cd-small', 'end');
   };
@@ -2868,11 +2868,10 @@ function mountF5(el, K) {
   sizeText(); sizeSel.value = String(U.k0);
   var qSel = K.select('q', 'Show:', [['absm', '⟨|m|⟩, the magnet’s pull'], ['chi', 'χ, its touchiness'], ['U', 'U_L, the Binder ratio']], function (v) { S.q = v; spec.render(true); K.say(); });
   qSel.value = S.q;
-  if (K.deep) {
-    K.slider('bnu', 'β/ν', 'β/ν', U.bnu, function (v) { S.bnu = v; drawCollapse(); K.say(); });
-    K.slider('inu', '1/ν', '1/ν', U.inu, function (v) { S.inu = v; drawCollapse(); K.say(); });
-  }
-  K.nullSelect([['chain', '1D Ising chain (no transition at T > 0)']], function (v) { S.nul = v; sizeText(); K.lock(qSel, v !== 'off'); K.redo(); });
+  var collapse = K.deep ? [
+    K.slider('bnu', 'β/ν', 'β/ν', U.bnu, function (v) { S.bnu = v; drawCollapse(); K.say(); }),
+    K.slider('inu', '1/ν', '1/ν', U.inu, function (v) { S.inu = v; drawCollapse(); K.say(); })] : [];
+  K.nullSelect([['chain', '1D Ising chain (no transition at T > 0)']], function (v) { S.nul = v; sizeText(); [qSel].concat(collapse).forEach(function (c) { K.lock(c, v !== 'off'); }); K.redo(); });
   /* the sweep, one size per task (Ruling A9): the rng is a local of K.init, created once and passed to the three tasks; it is
    * never stored on S, and spec.reset and the live strip never read it, so the table is bit-identical to fssSweep's at this
    * seed. L = 8 and 16 land quietly (drawn, not announced); the readout changes once, when L = 32 lands. The total is the sum of
@@ -2964,7 +2963,7 @@ function mountF6(el, K) {
     var out;
     if (first()) {
       var Tc = 1 + LANDAU.a_coex, Ts = 1 + LANDAU.a_spin;
-      out = 'Null: the first-order Landau model. χ_eq stays finite: its cusp is ' + fx(landauChiEq(Tc).v, 2) + ' at T = ' + fx(Tc, 3) + ' (11/9, exact), where m jumps from ' + fx(landauOrdered(LANDAU.a_coex), 3) + ' to 0. The up and down sweeps part between T = 1.000 and ' + fx(Ts, 3) + ' (the spinodals): loop area A_h = ' + say(landauLoopArea(), 4) + ' = 5/24. A peak alone does not tell the two apart; the loop does.';
+      out = 'Null: the first-order Landau model. The response within each phase, χ = 1/f″, stays finite: its cusp is ' + fx(landauChiEq(Tc).v, 2) + ' at T = ' + fx(Tc, 3) + ' (11/9, exact), where m jumps from ' + fx(landauOrdered(LANDAU.a_coex), 3) + ' to 0. The up and down sweeps part between T = 1.000 and ' + fx(Ts, 3) + ' (the spinodals): loop area A_h = ' + say(landauLoopArea(), 4) + ' = 5/24. A peak alone does not tell the two apart; the loop does.';
     } else {
       out = 'Mean field (Curie–Weiss): χ = 1/(T − 1) above T_c = 1 and grows without bound as T → 1; m(T) is one curve swept up or down, so the loop area A_h = 0 (exact: one branch).';
     }
@@ -3014,8 +3013,8 @@ function mountF7(el, K) {
   spec.readout = function () {
     var who = S.nul === 'still' ? 'Null: the hidden dial held still (latent spread 0): ' + P.N + ' independent fair units.' : 'Latent model (Schwab, Nemenman and Mehta): ' + P.N + ' units sharing one hidden dial of spread s_h = ' + fx(S.s, 2) + '; no interaction, no transition.';
     var out = who + ' ' + thousands(S.n) + ' of ' + thousands(P.n) + ' samples, ' + thousands(S.runs.length) + ' distinct patterns; the most frequent holds ' + sayPct(share(S.runs[0], S.n), 2) + '.';
-    if (S.fit) out += ' Zipf slope over ranks 1–' + (S.fit.ranks || P.ranks) + ': ' + say(S.fit, 3) + (S.fit.kind === 'value' ? ' (bootstrap, ' + S.fit.B + ' resamples)' : '') + '.';
-    if (K.deep && S.ch) out += S.ch.kind === 'curve' ? ' c(T_f) is largest at T_f = ' + fx(S.ch.argmax.v, 2) + ' ± ' + fx(S.ch.argmax.hi - S.ch.argmax.v, 2) + ' (the grid step).' : ' c(T_f): ' + say(S.ch, 3) + '.';
+    if (S.fit) out += ' Zipf slope over ranks 1–' + (S.fit.ranks || P.ranks) + ': ' + (S.fit.kind === 'value' ? fx(S.fit.v, 3) + ', against ' + fx(U.zipf_ref, 0) + ' for a Zipf law (the dashed line). The ' + S.fit.B + ' bootstrap resamples gave slopes from ' + fx(S.fit.lo, 3) + ' to ' + fx(S.fit.hi, 3) + ' (their 95 % range); a resample recounts the rare patterns, so that range can sit to one side of the estimate' : say(S.fit, 3)) + '.';
+    if (K.deep && S.ch) out += S.ch.kind === 'curve' ? ' c(T_f) is largest at T_f = ' + fx(S.ch.argmax.v, 2) + ' ± ' + fx(S.ch.argmax.hi - S.ch.argmax.v, 2) + ' (the grid step; the grid runs from ' + fx(S.ch.x[0], 2) + ' to ' + fx(S.ch.x[S.ch.x.length - 1], 2) + ', and a largest value on its first or last point is an edge, not a peak).' : ' c(T_f): ' + say(S.ch, 3) + '.';
     return out;
   };
   var sl = K.slider('s', 'Latent spread s_h', 's_h', U.s, function (v) { S.s = v; K.redo(); });
@@ -3246,13 +3245,22 @@ function mountM(el, K) {
     c.done.lines.forEach(function (l) { board.appendChild(mk('p', { 'class': 'cd-rv-' + l.k, text: l.text })); });
     board.setAttribute('data-cd-gen', c.done.generator);
   };
+  var MARK = { free: '', blind: ' (cannot read this case)', called: ' (called)' };
   var sync = function () {
     var c = cs(), off = !c || !!c.done;
     caseSel.value = String(S.i);
+    var state = function (F) { return !c ? 'free' : rec().table[F].outcome === 'N/A' ? 'blind' : c.book.some(function (b) { return b.F === F; }) ? 'called' : 'free'; };
+    var free = Cap.WITNESSES.filter(function (F) { return state(F) === 'free'; });
+    var left = off ? 0 : Math.min(P.budget - c.W.length, free.length);
+    var wait = !off && !c.nu;
+    Array.prototype.forEach.call(wSel.options, function (o) { var st = state(o.value); o.disabled = st !== 'free'; o.textContent = o.value + ' · ' + U.names[o.value] + MARK[st]; });
+    S.F = free.indexOf(S.F) >= 0 ? S.F : free.concat([S.F])[0]; wSel.value = S.F;
+    callB.textContent = 'Call this witness (' + left + (left === 1 ? ' call' : ' calls') + ' left)';
+    verB.textContent = wait ? 'Give the verdict (name who else first)' : 'Give the verdict';
     nulSel.value = c ? c.nu : ''; verSel.value = c ? c.verdict : 'convict';
     [wSel, nulSel, verSel].forEach(function (x) { K.lock(x, off); });
-    K.lock(callB, off || c.W.length >= P.budget);
-    K.lock(verB, off || !c.nu);
+    K.lock(callB, left === 0);
+    K.lock(verB, off || wait);
     showBoard(); showTally();
   };
   var call = function (F) {
@@ -3304,7 +3312,7 @@ function mountM(el, K) {
     if (c.nu) {
       var who = Cap.WITNESSES.filter(function (F) { return Cap.DISCRIMINATES[F].indexOf(c.nu) >= 0; });
       var asked = c.book.filter(function (b) { return who.indexOf(b.F) >= 0; });
-      out += ' Who else could have done it: ' + c.nu + '. Witnesses that can tell it apart: ' + (who.length ? who.join(', ') : 'none') + '; called among them: ' + (asked.length ? asked.map(function (b) { return b.F + ' (' + b.cell.outcome + ')'; }).join(', ') : 'none yet') + '.';
+      out += ' Who else could have done it: ' + c.nu + '. Witnesses that can tell it apart: ' + (who.length ? who.join(', ') : 'none') + '; called among them: ' + (asked.length ? asked.map(function (b) { return b.F + ' (' + (K.deep ? b.cell.outcome : WORD[b.cell.outcome]) + ')'; }).join(', ') : 'none yet') + '. A conviction stands only if one of them points toward a critical point.';
     }
     if (c.done && c.done.kind === 'reveal') out += ' Verdict given: ' + c.done.verdict + ', scored ' + c.done.outcome + '.';
     return out;
