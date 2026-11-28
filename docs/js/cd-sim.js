@@ -1809,6 +1809,10 @@ var DISCRIMINATES = {
   F1: ['subcritical', 'log-normal'], F2: ['subcritical', 'latent variable', 'far from critical'], F3: ['far from critical', 'driver drift'],
   F4: ['latent variable', 'far from critical'], F5: ['subcritical', 'far from critical', 'first-order'], F6: ['first-order', 'far from critical'], F7: [], F8: []
 };
+/* What each witness asks (§1.9: "F3 tests approach, not state"): whether a system sits at its edge, or whether it is approaching
+ * one. Ruling A16: an AWAY counts against a conviction only from a witness that asks about the state and can answer TO; AGAINST
+ * is derived from ASKS and the rule rows below, never set by hand. */
+var ASKS = { F1: 'state', F2: 'state', F3: 'approach', F4: 'state', F5: 'state', F6: 'state', F7: 'state', F8: 'state' };
 var GENERATORS = {
   G1: { truth: 'poised-or-SOC', own_null: null, live: false, knob: 'poised: held near sigma = 1 (set to 0.99)' },
   G2: { truth: 'not', own_null: 'subcritical', live: false },
@@ -1953,24 +1957,33 @@ function classifyRow(row, x) {
   return hit ? { outcome: hit.then, by: hit.id } : { outcome: undefined, by: 'no entry matched' };
 }
 function classify(F, x) { var row = ruleOf(F, x); return Object.assign({ row: row }, classifyRow(row, x)); }
+/* AGAINST[F]: F asks about the state and some row of F (F itself, or F_<form>) has an entry that returns TO. */
+var AGAINST = {};
+WITNESSES.forEach(function (F) {
+  AGAINST[F] = ASKS[F] === 'state' && Object.keys(RULES).some(function (row) {
+    return (row === F || row.indexOf(F + '_') === 0) && RULES[row].list.some(function (e) { return e.then === 'TO'; });
+  });
+});
 
 /* Evidence over the reader's ordered witnesses W (a list of {F, outcome}): n_TO, n_AMB, n_AWAY, discriminated(W) = the union of
- * the TO witnesses' null sets, w = n_TO - n_AWAY. */
+ * the TO witnesses' null sets, n_against = the AWAY outcomes of the witnesses that count against (AGAINST), w = n_TO - n_against
+ * (ruling A16). */
 function evidence(W) {
-  var e = { n_TO: 0, n_AMB: 0, n_AWAY: 0, discriminated: [] };
+  var e = { n_TO: 0, n_AMB: 0, n_AWAY: 0, n_against: 0, discriminated: [] };
   var key = { TO: 'n_TO', AMB: 'n_AMB', AWAY: 'n_AWAY', 'N/A': 'n_NA' };
   e.n_NA = 0;
   W.forEach(function (o) {
     e[key[o.outcome]]++;
+    e.n_against += Number(o.outcome === 'AWAY' && AGAINST[o.F]);
     if (o.outcome === 'TO') DISCRIMINATES[o.F].forEach(function (n) { if (e.discriminated.indexOf(n) < 0) e.discriminated.push(n); });
   });
-  e.w = e.n_TO - e.n_AWAY;
+  e.w = e.n_TO - e.n_against;
   return e;
 }
 /* The rubric (§1.9), total: the rows are mutually exclusive and together cover every (verdict, truth, condition). */
 var RUBRIC = [
-  { verdict: 'convict', truth: 'poised-or-SOC', cond: 'n_TO >= 2 and w >= 1 and nu in discriminated(W)', when: function (e, nu) { return e.n_TO >= 2 && e.w >= 1 && e.discriminated.indexOf(nu) >= 0; }, outcome: 'HIT', points: 1 },
-  { verdict: 'convict', truth: 'poised-or-SOC', cond: 'otherwise (n_TO <= 1, or w <= 0, or nu not in discriminated(W))', when: function (e, nu) { return !(e.n_TO >= 2 && e.w >= 1 && e.discriminated.indexOf(nu) >= 0); }, outcome: 'LUCKY', points: 0 },
+  { verdict: 'convict', truth: 'poised-or-SOC', cond: 'n_TO >= 2 and w >= 1 and nu in discriminated(W), where w = n_TO − n_against', when: function (e, nu) { return e.n_TO >= 2 && e.w >= 1 && e.discriminated.indexOf(nu) >= 0; }, outcome: 'HIT', points: 1 },
+  { verdict: 'convict', truth: 'poised-or-SOC', cond: 'otherwise (n_TO <= 1, or w <= 0, or nu not in discriminated(W)), where w = n_TO − n_against', when: function (e, nu) { return !(e.n_TO >= 2 && e.w >= 1 && e.discriminated.indexOf(nu) >= 0); }, outcome: 'LUCKY', points: 0 },
   { verdict: 'convict', truth: 'not', cond: 'any', when: function () { return true; }, outcome: 'FALSE CONVICTION', points: 0 },
   { verdict: 'acquit', truth: 'not', cond: 'nu = the generator’s own null', when: function (e, nu, own) { return nu === own; }, outcome: 'HIT', points: 1 },
   { verdict: 'acquit', truth: 'not', cond: 'nu != the generator’s own null', when: function (e, nu, own) { return nu !== own; }, outcome: 'RIGHT, WRONG REASON', points: 0.5 },
@@ -2030,9 +2043,9 @@ function reveal(id, verdict, W, nu, rec) {
   var tellers = WITNESSES.filter(function (F) { return DISCRIMINATES[F].indexOf(nu) >= 0; });
   var ruled = toW.filter(function (F) { return DISCRIMINATES[F].indexOf(nu) >= 0; });
   var why = {
-    HIT: crit ? 'the case is critical; ' + e.n_TO + ' of your witnesses pointed toward a critical point, more than pointed away, and one of them rules out the null you named.'
+    HIT: crit ? 'the case is critical; ' + e.n_TO + ' of your witnesses pointed toward a critical point, more than counted against it, and one of them rules out the null you named.'
       : 'the case is not critical, and you named the ordinary system that made it.',
-    LUCKY: 'the case is critical, but the verdict was luck: ' + [e.n_TO <= 1 ? 'one witness convicts nobody' : null, e.w <= 0 ? 'as many witnesses pointed away as toward' : null,
+    LUCKY: 'the case is critical, but the verdict was luck: ' + [e.n_TO <= 1 ? 'one witness convicts nobody' : null, e.w <= 0 ? 'as many witnesses counted against it as pointed toward' : null,
       e.discriminated.indexOf(nu) < 0 ? 'you never ruled out ' + nu : null].filter(Boolean).join('; ') + '.',
     'FALSE CONVICTION': 'the case is not critical; its own null, ' + G.own_null + ', made the signature.',
     'RIGHT, WRONG REASON': 'the case is not critical, but its own null is ' + G.own_null + ', not ' + nu + '.',
@@ -2040,6 +2053,8 @@ function reveal(id, verdict, W, nu, rec) {
     MISS: 'the case is critical, and ' + e.n_TO + ' of your witnesses pointed toward a critical point: the evidence was there.'
   };
   lines.push({ k: 'outcome', text: s.outcome + ' (' + s.points + (s.points === 1 ? ' point' : ' points') + '): ' + why[s.outcome] });
+  var neutral = W.filter(function (o) { return o.outcome === 'AWAY' && !AGAINST[o.F]; }).map(function (o) { return o.F; });
+  if (neutral.length) lines.push({ k: 'neutral', text: 'Read AWAY but not counted against: ' + neutral.join(', ') + '. Slowing down (F3) tests whether a system is approaching its edge, not whether it sits there; fingerprints (F7) and dynamical readouts (F8) can never read TO.' });
   lines.push({ k: 'generator', text: 'This case was ' + id + ': ' + ABOUT[id] + '.' });
   if (id === 'G9') {
     var f2 = rec.witnesses.F2.x;
@@ -2208,7 +2223,7 @@ CD.core = {
 };
 /* The capstone (§1.9): generators, witnesses, the rule, the rubric, the generated table; and the game (draw, budget, reveal) the capstone mount plays. */
 CD.capstone = {
-  NULLS: NULLS, WITNESSES: WITNESSES, OUTCOMES: OUTCOMES, DISCRIMINATES: DISCRIMINATES, GENERATORS: GENERATORS, RULES: RULES, RUBRIC: RUBRIC,
+  NULLS: NULLS, WITNESSES: WITNESSES, OUTCOMES: OUTCOMES, DISCRIMINATES: DISCRIMINATES, ASKS: ASKS, AGAINST: AGAINST, GENERATORS: GENERATORS, RULES: RULES, RUBRIC: RUBRIC,
   generate: generate, witness: witness, ruleOf: ruleOf, classifyRow: classifyRow, classify: classify, evidence: evidence, rubricRows: rubricRows, score: score,
   table: function () { return WITNESS_TABLE; }, tableCell: tableCell,
   PLAY: PLAY, drawCases: drawCases, reveal: reveal, ABOUT: ABOUT, NULL_ABOUT: NULL_ABOUT,

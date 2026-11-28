@@ -638,6 +638,47 @@ export function suite(CD, pilot) {
       ok(s.outcome === 'DEFENSIBLE', 'G1 acquitted on F2 TO, F1 AWAY: ' + s.outcome);
       note('cases ' + n + '; G1 acquitted on one TO scores ' + s.outcome + ' (' + s.points + ')');
     }],
+    ['13e the (b) weight: HIT-able counts from the shipped score; AGAINST; non-critical; one-more-call steps', function (ok, note) {
+      /* Ruling A16 (+ rev 2, rev 3): the callable witnesses of a case are those whose table cell is not N/A; for budget B, every
+       * subset of exactly min(B, callable) of them, with their table outcomes; a subset is HIT-able when the shipped score gives
+       * HIT on convict for at least one null. The counts are written first, so that a red run shows them. */
+      const K = CD.capstone, AG = K.AGAINST || {};
+      const callable = (id) => K.WITNESSES.filter((F) => K.tableCell(id, F).outcome !== 'N/A');
+      const asW = (id, Fs) => Fs.map((F) => ({ F, outcome: K.tableCell(id, F).outcome }));
+      const subsets = (a, k) => (k === 0 ? [[]] : a.length < k ? [] : subsets(a.slice(1), k - 1).map((s) => [a[0]].concat(s)).concat(subsets(a.slice(1), k)));
+      const hitable = (id, Fs) => K.NULLS.some((nu) => K.score(id, 'convict', asW(id, Fs), nu).outcome === 'HIT');
+      const counts = {}, steps = [];
+      for (const [lev, B] of [['deep', 4], ['easy', 3]]) for (const id of ['G1', 'G7', 'G9']) {
+        const c = callable(id), S = subsets(c, Math.min(B, c.length));
+        counts[lev + ' ' + id] = S.filter((s) => hitable(id, s)).length + '/' + S.length;
+      }
+      const perG = {};
+      for (const id of ['G1', 'G7', 'G9']) {
+        const c = callable(id); perG[id] = 0;
+        for (let k = 1; k <= 3; k++) for (const s of subsets(c, k)) if (hitable(id, s)) for (const F of c) {
+          if (s.includes(F)) continue;
+          const t = c.filter((x) => s.includes(x) || x === F);
+          if (!hitable(id, t)) { perG[id]++; steps.push(id + ' ' + s.join('+') + ' +' + F); }
+        }
+      }
+      note('HIT-able: ' + Object.entries(counts).map(([k, v]) => k + ' ' + v).join(', '));
+      note('one-more-call steps: G1 ' + perG.G1 + ', G7 ' + perG.G7 + ', G9 ' + perG.G9 + (steps.length <= 4 ? ' (' + steps.join('; ') + ')' : ''));
+      note('AGAINST: ' + K.WITNESSES.map((F) => F + ' ' + AG[F]).join(', '));
+      const want = { 'deep G1': '1/1', 'deep G7': '22/35', 'deep G9': '9/35', 'easy G1': '2/4', 'easy G7': '13/35', 'easy G9': '5/35' };
+      for (const [k, v] of Object.entries(want)) ok(counts[k] === v, k + ': HIT-able ' + counts[k] + ', want ' + v);
+      ok(K.WITNESSES.every((F) => AG[F] === !['F3', 'F7', 'F8'].includes(F)), 'AGAINST false for exactly F3, F7, F8: ' + JSON.stringify(AG));
+      let fc = 0, notFc = '';
+      for (const [, B] of [['deep', 4], ['easy', 3]]) for (const id of ['G2', 'G3', 'G4', 'G5', 'G6', 'G8']) {
+        const c = callable(id);
+        for (const s of subsets(c, Math.min(B, c.length))) for (const nu of K.NULLS) {
+          const o = K.score(id, 'convict', asW(id, s), nu).outcome; fc++;
+          if (o !== 'FALSE CONVICTION' && !notFc) notFc = id + ' ' + s.join('+') + ' ' + nu + ' -> ' + o;
+        }
+      }
+      ok(!notFc, 'a not-critical case convicted other than FALSE CONVICTION: ' + notFc);
+      ok(steps.join('; ') === 'G9 F1+F2+F5 +F4; G9 F2+F4+F5 +F1', 'one-more-call steps: ' + steps.length + (steps.length <= 6 ? ' (' + steps.join('; ') + ')' : ''));
+      note('not-critical convictions checked: ' + fc);
+    }],
     ['16 BTW mean avalanche size (Dhar convention, S = 0 counted) at L = 16, 32, 64 within 3 blocked se of Dhar’s exact <s>', function (ok, note) {
       const Bt = P.btw.v;
       for (const L of Bt.dhar_L) {
