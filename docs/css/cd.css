@@ -79,10 +79,12 @@ a { color: var(--accent); }
 .cd-switch:hover, .cd-switch:focus-visible { border-color: var(--accent); outline: none; }
 .cd-src { color: var(--muted); font-size: 0.9rem; }
 .cd-stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0 0 1rem; padding: 0.5rem 0; position: sticky; top: 0; background: var(--bg); z-index: 2; }
+html:has(.cd-stepper) { scroll-padding-top: 8.5rem; }
+html:has(.cd-topnav) { scroll-padding-top: 6.5rem; }
 .cd-step-btn { font: inherit; color: var(--heading); background: var(--surface); border: 1px solid var(--surface-edge); border-radius: 6px; padding: 0.3rem 0.8rem; cursor: pointer; }
 .cd-step-btn:disabled { opacity: 0.45; cursor: default; }
 .cd-rail { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.cd-dot { width: 1.1rem; height: 1.1rem; padding: 0; border-radius: 50%; border: 2px solid var(--surface-edge); background: var(--surface); cursor: pointer; }
+.cd-dot { width: 1.1rem; height: 1.1rem; min-width: 24px; min-height: 24px; padding: 0; border-radius: 50%; border: 2px solid var(--surface-edge); background: var(--surface); cursor: pointer; }
 .cd-dot[aria-current="step"] { background: var(--track); border-color: var(--track); }
 .cd-step-btn:focus-visible, .cd-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cd-where { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 0.9rem; }

@@ -43,7 +43,7 @@ window.CC_BANKS['cd-easy'] = {
     "Weak evidence: a wide log-normal can look nearly straight too",
     "Strong evidence that the system is at a critical point",
     "That the system is far from any edge, as the line is straight",
-    "That the avalanches were counted wrongly somewhere"
+    "Weak evidence, and only that the counting went wrong somewhere"
    ],
    "answer": 0,
    "explain": "A straight line is only a first hint; the fit must be tested against rival shapes, and even then a power law alone is weak evidence.",
@@ -152,13 +152,13 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Each moment a system keeps a fixed share of its last distance from rest: 0.5 far from the change, 0.9 near it. After 3 moments, what share of a nudge is left in each case?",
    "options": [
-    "0.125 far from it, about 0.73 near it",
+    "about 0.13 far from it, about 0.73 near it",
     "about 0.15 far from it, about 0.27 near it",
     "about 0.50 far from it, about 0.90 near it",
     "about 1.50 far from it, about 2.70 near it"
    ],
    "answer": 0,
-   "explain": "0.5 × 0.5 × 0.5 = 0.125 and 0.9 × 0.9 × 0.9 ≈ 0.73: near the change a nudge lingers.",
+   "explain": "0.5 × 0.5 × 0.5 = 0.125, about 0.13, and 0.9 × 0.9 × 0.9 ≈ 0.73: near the change a nudge lingers.",
    "cite": "src-11"
   },
   {
@@ -427,7 +427,7 @@ window.CC_BANKS['cd-easy'] = {
     "A rise in variance shortly before a change of state",
     "One very clean power law over several decades of size",
     "One large, sharp response peak at a single setting",
-    "Several independent families agree, each beating its null"
+    "Several unrelated clues agree, and each has ruled out its own fake"
    ],
    "answer": 3,
    "explain": "Each single clue has its fake; agreement across independent families, each against its own rival, is what counts.",

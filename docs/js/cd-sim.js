@@ -2062,7 +2062,8 @@ function reveal(id, verdict, W, nu, rec) {
       '); the evidence was where its climb was heading: the extrapolated limit σ∞ = ' + sayOut(f2.sigma_inf, 3) + ', inside the window ' + fx(CUTS.F2_window.lo, 2) + ' to ' + fx(CUTS.F2_window.hi, 2) + '.' });
   } else if (id === 'G1') {
     var f1 = rec.witnesses.F1, c1 = rec.table.F1;
-    lines.push({ k: 'kind', text: 'Poised, by a knob: held near σ = 1, set to 0.99, which the dial cannot tell from 1.' });
+    lines.push({ k: 'kind', text: 'Poised, by a knob: held near σ = 1, set to ' + fx(PARAMS.capstone.v.sigma_G1, 2) + '. That is inside the dial’s critical window, ' + fx(CUTS.F2_window.lo, 2) + ' to ' + fx(CUTS.F2_window.hi, 2) +
+      ', though this record’s own interval, ' + fx(rec.witnesses.F2.x.sigma.lo, 3) + ' to ' + fx(rec.witnesses.F2.x.sigma.hi, 3) + ', stops just short of 1.' });
     lines.push({ k: 'note', text: 'Event statistics are a knife edge for this generator: across the ' + c1.of + ' seeds of the table, F1 read TO in ' + c1.split.TO + ' and AWAY in ' + c1.split.AWAY +
       '. This case read ' + f1.outcome + ' at x_min = ' + f1.x.xmin + '. Event statistics alone are weak evidence; the dial, F2, read TO in ' + rec.table.F2.count + ' of ' + rec.table.F2.of + '.' });
   } else if (crit) {
@@ -2634,7 +2635,7 @@ function mountF3(el, K) {
     if (full && svgI) {
       var rows = [S.A, S.B].filter(Boolean).map(function (P) { return P.tr.kind === 'table' ? P.tr.rows[0].curve : null; }).filter(Boolean);
       var ys = [].concat.apply([], rows.map(function (c) { return c.y; }));
-      var I = chart(svgI, { x: [0, MC.n_steps * MC.dt], y: [Math.min.apply(null, ys.concat([0])), 1],
+      var I = chart(svgI, { x: [0, MC.n_steps * MC.dt], y: [ys.length ? Math.min.apply(null, ys) : 0, 1],
         xlab: 't, time (window end)', xtip: 't: the end of each rolling window, in model units',
         ylab: 'AR(1)', ytip: 'AR(1): the lag-one autocorrelation of the detrended state inside the window; it rises toward 1 as recovery slows' });
       rows.forEach(function (c, j) { I.line(c.x.map(function (t) { return t * MC.dt; }), c.y, j ? 'cd-lineA' : 'cd-lineB'); });
@@ -2865,7 +2866,7 @@ function mountF5(el, K) {
   var sizeSel = K.select('L', 'Box:', [0, 1, 2].map(function (k) { return [String(k), '']; }), function (v) { S.k = Number(v); K.redo(); }, { 'data-cd-size': '' });
   var sizeText = function () { Array.prototype.forEach.call(sizeSel.options, function (o, k) { var L = sizes()[k]; o.textContent = chainMode() ? 'chain of ' + L : L + ' × ' + L; }); };
   sizeText(); sizeSel.value = String(U.k0);
-  var qSel = K.select('q', 'Show:', [['absm', '⟨|m|⟩'], ['chi', 'χ'], ['U', 'U_L']], function (v) { S.q = v; spec.render(true); K.say(); });
+  var qSel = K.select('q', 'Show:', [['absm', '⟨|m|⟩, the magnet’s pull'], ['chi', 'χ, its touchiness'], ['U', 'U_L, the Binder ratio']], function (v) { S.q = v; spec.render(true); K.say(); });
   qSel.value = S.q;
   if (K.deep) {
     K.slider('bnu', 'β/ν', 'β/ν', U.bnu, function (v) { S.bnu = v; drawCollapse(); K.say(); });
@@ -3295,8 +3296,8 @@ function mountM(el, K) {
     var c = cs(), T = Cap.table().seeds;
     var out = 'Case ' + (S.i + 1) + ' of ' + S.cases.length + ': ' + c.W.length + ' of ' + P.budget + ' witnesses called.';
     c.book.forEach(function (b) {
-      out += ' ' + b.F + ' (' + U.names[b.F] + ') reads ' + b.cell.outcome + ' across the ' + T + ' seeds of the table (' + (K.deep ? splitText(b.cell) : b.cell.count + ' of ' + b.cell.of) + ')' +
-        (b.w.outcome !== b.cell.outcome ? '; this case’s own record reads ' + b.w.outcome : '') + '. Its numbers here: ' + sayWitnessAt(b.F, b.w.x, K.deep) +
+      out += ' ' + b.F + ' (' + U.names[b.F] + ') reads ' + (K.deep ? b.cell.outcome : WORD[b.cell.outcome]) + ' across the ' + T + ' seeds of the table (' + (K.deep ? splitText(b.cell) : b.cell.count + ' of ' + b.cell.of) + ')' +
+        (b.w.outcome !== b.cell.outcome ? '; this case’s own record reads ' + (K.deep ? b.w.outcome : WORD[b.w.outcome]) : '') + '. Its numbers here: ' + sayWitnessAt(b.F, b.w.x, K.deep) +
         (K.deep ? '; rule ' + b.w.by + ' of ' + b.w.row : '') + '.';
     });
     if (c.last && rec().table[c.last].outcome === 'N/A') out += ' ' + c.last + ' (' + U.names[c.last] + '): this witness cannot be called; the case has no channel it reads, and the call cost nothing.';
@@ -3313,7 +3314,7 @@ function mountM(el, K) {
   wSel.value = U.F0;
   var callB = K.button('call', 'Call this witness', function () { call(S.F); sync(); K.say(); });
   var nulSel = K.select('null', 'Who else could have done it (your null):', [['', 'name a null']].concat(Cap.NULLS.map(function (n) { return [n, n]; })), function (v) { cs().nu = v; sync(); K.say(); }, { 'data-cd-null': '' });
-  var verSel = K.select('verdict', 'Verdict:', [['convict', 'convict: it is at or held near a critical point'], ['acquit', 'acquit: an ordinary system made it']], function (v) { cs().verdict = v; }, { 'data-cd-verdict': '' });
+  var verSel = K.select('verdict', 'Verdict:', [['convict', 'convict: critical, or held near it'], ['acquit', 'acquit: an ordinary system made it']], function (v) { cs().verdict = v; }, { 'data-cd-verdict': '' });
   var verB = K.button('verdict', 'Give the verdict', function () {
     var c = cs(); if (!c || c.done || !c.nu) return;
     c.done = Cap.reveal(c.g, c.verdict, c.W, c.nu, rec());
