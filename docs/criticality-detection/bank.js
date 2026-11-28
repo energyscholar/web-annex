@@ -463,7 +463,7 @@ window.CC_BANKS.cd = {
     "the Moran I statistic"
    ],
    "answer": 3,
-   "explain": "The Moran I statistic (Moran 1950). In the simulation it is above 0.3 on both sides of T_c at L = 32, so there it separates nothing.",
+   "explain": "The Moran I statistic (Moran 1950). In the simulation it is above 0.3 at T_c and at 1.3 T_c at L = 32, so it does not separate those two.",
    "cite": "src-35"
   },
   {

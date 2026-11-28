@@ -2031,6 +2031,7 @@ var NULL_ABOUT = {
   'far from critical': 'a system far from its critical point, with short correlations and a quick return to rest'
 };
 var WORD = { TO: 'TO, toward a critical point', AWAY: 'AWAY, away from one', AMB: 'AMB, ambiguous', 'N/A': 'N/A, cannot be called' };
+var POINTED = { TO: 'pointed toward a critical point', AMB: 'was ambiguous', AWAY: 'pointed away from a critical point' };
 function splitText(c) { return Object.keys(c.split).map(function (o) { return o + ' ' + c.split[o]; }).join(', '); }
 /* The reveal (§1.9): the rubric's row, then the generator; for a critical truth whether it is self-organised or poised by a
  * knob, naming the knob; for a not-critical truth the generator's own null; always the null the reader named; and every
@@ -2090,10 +2091,11 @@ function reveal(id, verdict, W, nu, rec) {
   }
   WITNESSES.forEach(function (F) {
     var w = rec.witnesses[F], c = rec.table[F];
-    if (w.outcome !== c.outcome) lines.push({ k: 'record', text: 'Witness ' + F + ': this case’s own reading is ' + w.outcome + ' by rule ' + w.by + ' of ' + w.row + ', but across the ' + c.of +
-      ' seeds of the table it reads ' + c.outcome + ' in ' + c.count + ' of ' + c.of + ' (' + splitText(c) + '); the score uses the table, so that no one run stands for the case.' });
+    if (w.outcome !== c.outcome) lines.push({ k: 'record', text: 'Witness ' + F + ': over ' + c.of + ' separate runs of this kind of system it ' +
+      Object.keys(POINTED).filter(function (o) { return c.split[o]; }).map(function (o) { return POINTED[o] + ' in ' + c.split[o]; }).join(', ') +
+      '. The one run stored for this case is among the ' + c.split[w.outcome] + ' in which it ' + POINTED[w.outcome] + '. The score counts the majority, ' + c.count + ' of ' + c.of + ', so that no one run stands for the case.' });
   });
-  lines.push({ k: 'seed', text: 'This case is the shipped record at table seed ' + rec.seed.k + '; each witness’s outcome above is the table’s, over ' + WITNESS_TABLE.seeds + ' seeds.' });
+  lines.push({ k: 'seed', text: 'What you saw is one stored run of this case (run ' + rec.seed.k + '); each witness’s outcome above is its majority over ' + WITNESS_TABLE.seeds + ' stored runs.' });
   return { kind: 'reveal', generator: id, verdict: verdict, nu: nu, outcome: s.outcome, points: s.points, truth: G.truth, own_null: G.own_null, knob: G.knob || null, evidence: e, lines: lines };
 }
 /* The generated witness table: written by scripts/cd-precompute.mjs between the markers below (20 seeds per generator, the
@@ -2589,7 +2591,7 @@ function mountF2(el, K) {
     return out;
   };
   var est = function () { K.oneShot('estimate', 'Estimating the dial with block-bootstrap intervals', gen); };
-  K.slider('p', 'Recorded fraction p', 'p', [0, U.p_steps, 1, 0], function (v) { S.p = v; est(); }, function (k) { return Number((1 - U.p_step * k).toFixed(2)); });
+  K.slider('p', 'Recorded fraction p (right = less recorded)', 'p', [0, U.p_steps, 1, 0], function (v) { S.p = v; est(); }, function (k) { return Number((1 - U.p_step * k).toFixed(2)); });
   K.nullSelect([['iid', 'i.i.d. Poisson activity (σ = 0)']], function (v) { S.nul = v; est(); });
   K.init = est;
 }
@@ -2743,7 +2745,7 @@ function mountF4(el, K) {
     if (a.r0.kind === 'value' && a.r0.censored) out += ' (' + a.r0.censored + ' of ' + a.r0.n_snap + ' snapshots had no zero inside L/2 and count as L/2, so this is a lower bound)';
     out += '; one-sweep persistence P₁ = ' + say(a.p1, 3) + '.';
     if (K.deep) out += ' Moran I = ' + say(a.moran, 3) + '; spatial variance ' + say(a.vari, 3) + '; spatial skewness ' + say(a.skew, 3) + '.';
-    if (S.cav) out += ' Cavagna panel: ' + S.cav.rows.map(function (r) { return 'r₀(' + r.L + ') = ' + say(r.r0, 2); }).join('; ') + '; κ = ' + say(S.cav.kappa, 2) + '.';
+    if (S.cav) out += ' Measured afresh on ' + PARAMS.cavagna.v.snaps + ' independent snapshots per box size (not the live frames, so its r₀ need not match the one above): ' + S.cav.rows.map(function (r) { return 'r₀(' + r.L + ') = ' + say(r.r0, 2); }).join('; ') + '; κ = ' + say(S.cav.kappa, 2) + '.';
     return out;
   };
   var tS = K.slider('T', 'Temperature T', 'T', U.T, function (v) { S.T = v; K.redo(); });
@@ -2955,7 +2957,7 @@ function mountF6(el, K) {
   var drawF = function () {
     var f = S.fis, C = chart(svgF, { x: [f.x[0], f.x[f.x.length - 1]], y: [0, Math.max.apply(null, f.y) * 1.08],
       xlab: 'T, temperature', xtip: 'T: temperature of the finite Curie–Weiss model',
-      ylab: 'I(T), Fisher information', ytip: 'I(T): the Fisher information of the magnetisation distribution with respect to T; for this model it equals C_V/T²' });
+      ylab: 'I(T), Fisher information of all N spins', ytip: 'I(T): the Fisher information of the magnetisation distribution with respect to T; for this model it equals C_V/T²' });
     C.line(f.x, f.y, 'cd-lineB');
   };
   spec.render = function (full) { drawM(); if (full) { drawX(); drawD(); if (svgF) drawF(); } };
@@ -2968,10 +2970,10 @@ function mountF6(el, K) {
       out = 'Mean field (Curie–Weiss): χ = 1/(T − 1) above T_c = 1 and grows without bound as T → 1; m(T) is one curve swept up or down, so the loop area A_h = 0 (exact: one branch).';
     }
     out += ' Kinouchi–Copelli at σ = ' + fx(S.sigma, 2) + ': Δ = ' + fx(S.kcd.v, 2) + ' dB (exact); Δ is largest at σ = ' + fx(S.kc.argmax.v, 2) + ' ± ' + fx(S.kc.argmax.hi - S.kc.argmax.v, 2) + ' (the grid step).';
-    if (K.deep) out += ' Fisher information (N = ' + PARAMS.fisher.v.N + '): largest at T = ' + fx(S.fis.argmax.v, 2) + ' ± ' + fx(S.fis.argmax.hi - S.fis.argmax.v, 2) + ' (the grid step), height ' + fx(Math.max.apply(null, S.fis.y), 1) + '; it is C_V/T², a rounded jump whose height per spin does not grow with N.';
+    if (K.deep) out += ' Fisher information (N = ' + PARAMS.fisher.v.N + '): largest at T = ' + fx(S.fis.argmax.v, 2) + ' ± ' + fx(S.fis.argmax.hi - S.fis.argmax.v, 2) + ' (the grid step), height ' + fx(Math.max.apply(null, S.fis.y), 1) + ' for the ' + PARAMS.fisher.v.N + ' spins together, ' + fx(Math.max.apply(null, S.fis.y) / PARAMS.fisher.v.N, 2) + ' per spin; it is C_V/T², a rounded jump whose height per spin does not grow with N.';
     return out;
   };
-  K.slider('sigma', 'Branching ratio σ', 'σ', U.sigma, function (v) { S.sigma = v; S.kcd = kcDelta(v); spec.render(true); K.say(); });
+  K.slider('sigma', 'Branching ratio σ (third chart)', 'σ', U.sigma, function (v) { S.sigma = v; S.kcd = kcDelta(v); spec.render(true); K.say(); });
   K.nullSelect([['landau', 'first-order transition (Landau)']], function (v) { S.nul = v; S.i = 0; spec.render(true); K.say(); });
 }
 
@@ -3171,7 +3173,6 @@ function mountF8(el, K) {
   };
   K.slider('K', 'Inputs per node K', 'K', U.K, function (v) { S.K = v; K.redo(); spectrum(); });
   K.nullSelect([['hnull', 'superposed relaxations (H-null)']], function (v) { S.nul = v; spectrum(); });
-  K.button('spectrum', 'Measure spectrum and DFA', spectrum);
   K.init = function () {
     K.oneShot('ensembles', 'Following ' + R.networks + ' × ' + R.pairs + ' perturbed pairs at K = ' + Ks.join(', '), function () {
       Ks.forEach(function (k) { S.ens[k] = rbnEnsemble(k, CD.rng(CD.seedFor('cd-f8-ens-' + k, 0))); S.lam[k] = rbnLambda(S.ens[k]); });
@@ -3258,6 +3259,8 @@ function mountM(el, K) {
     callB.textContent = 'Call this witness (' + left + (left === 1 ? ' call' : ' calls') + ' left)';
     verB.textContent = wait ? 'Give the verdict (name who else first)' : 'Give the verdict';
     nulSel.value = c ? c.nu : ''; verSel.value = c ? c.verdict : 'convict';
+    var tells = function (n) { return Cap.WITNESSES.filter(function (F) { return Cap.DISCRIMINATES[F].indexOf(n) >= 0 && state(F) !== 'blind'; }); };
+    Cap.NULLS.forEach(function (n, j) { var t = tells(n); nulSel.options[j + 1].textContent = n + ' · tested by ' + (t.length ? t.join(', ') : 'no witness on this case'); });
     [wSel, nulSel, verSel].forEach(function (x) { K.lock(x, off); });
     K.lock(callB, left === 0);
     K.lock(verB, off || wait);
@@ -3310,9 +3313,9 @@ function mountM(el, K) {
     });
     if (c.last && rec().table[c.last].outcome === 'N/A') out += ' ' + c.last + ' (' + U.names[c.last] + '): this witness cannot be called; the case has no channel it reads, and the call cost nothing.';
     if (c.nu) {
-      var who = Cap.WITNESSES.filter(function (F) { return Cap.DISCRIMINATES[F].indexOf(c.nu) >= 0; });
+      var who = Cap.WITNESSES.filter(function (F) { return Cap.DISCRIMINATES[F].indexOf(c.nu) >= 0 && rec().table[F].outcome !== 'N/A'; });
       var asked = c.book.filter(function (b) { return who.indexOf(b.F) >= 0; });
-      out += ' Who else could have done it: ' + c.nu + '. Witnesses that can tell it apart: ' + (who.length ? who.join(', ') : 'none') + '; called among them: ' + (asked.length ? asked.map(function (b) { return b.F + ' (' + (K.deep ? b.cell.outcome : WORD[b.cell.outcome]) + ')'; }).join(', ') : 'none yet') + '. A conviction stands only if one of them points toward a critical point.';
+      out += ' Who else could have done it: ' + c.nu + '. Witnesses that can tell it apart on this case: ' + (who.length ? who.join(', ') : 'none') + '; called among them: ' + (asked.length ? asked.map(function (b) { return b.F + ' (' + (K.deep ? b.cell.outcome : WORD[b.cell.outcome]) + ')'; }).join(', ') : 'none') + '. A conviction stands only if one of them points toward a critical point.';
     }
     if (c.done && c.done.kind === 'reveal') out += ' Verdict given: ' + c.done.verdict + ', scored ' + c.done.outcome + '.';
     return out;
