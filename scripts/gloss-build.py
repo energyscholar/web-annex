@@ -161,6 +161,10 @@ def check(rel, raw, built, gl, path):
     for c in re.findall(r'class="([^"]*)"', s):
         if {"tip", "gl"} <= set(c.split()):
             fails.append(f"FAIL gloss hand-placed {rel} (a .tip.gl without a cdgl- id)")
+    # plan 1566 P9 (gate B, ruling A14 B1): with the builder's own spans stripped, no tooltip class may remain on either page
+    for c in re.findall(r'class="([^"]*)"', s):
+        if {"tip", "tt"} & set(c.split()):
+            fails.append(f"FAIL gloss tip-unbuilt {rel} (a tooltip the builder did not write)")
     for t in re.findall(r'data-term="([^"]*)"', raw):
         if html.unescape(t) not in gl["terms"]:
             fails.append(f"FAIL gloss data-term {rel} {html.unescape(t)!r}")

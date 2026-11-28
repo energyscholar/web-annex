@@ -40,10 +40,10 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Your avalanche sizes fall on a straight line on log-log axes. What does that show on its own?",
    "options": [
-    "Weak evidence: other spreads of sizes, such as a wide log-normal, can look nearly straight too",
-    "That the system is at a critical point",
-    "That the system is far from any edge",
-    "That the avalanches were counted wrongly"
+    "Weak evidence: a wide log-normal can look nearly straight too",
+    "Strong evidence that the system is at a critical point",
+    "That the system is far from any edge, as the line is straight",
+    "That the avalanches were counted wrongly somewhere"
    ],
    "answer": 0,
    "explain": "A straight line is only a first hint; the fit must be tested against rival shapes, and even then a power law alone is weak evidence.",
@@ -88,10 +88,10 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "A recording sees only a tenth of the nerve cells. Which way does the simple one-step estimate of σ go wrong?",
    "options": [
-    "It is unaffected, because the missing cells cancel out",
-    "It reads too high, because every event is counted twice",
-    "It reads too low, because offspring that were not recorded look like no offspring",
-    "It swings at random, with no direction"
+    "It is unaffected, because the missing cells cancel out exactly",
+    "It reads too high, because every recorded event is counted twice",
+    "It reads too low: unrecorded offspring look like no offspring",
+    "It swings at random from run to run, with no fixed direction"
    ],
    "answer": 2,
    "explain": "Missed offspring pull the simple ratio down; the multistep-regression estimate is built so that the missing share cancels.",
@@ -120,8 +120,8 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "What is the name for a system near a change taking longer and longer to recover from small nudges?",
    "options": [
-    "subsampling",
-    "hysteresis",
+    "a subsampling bias",
+    "a hysteresis loop",
     "critical slowing down",
     "the edge of chaos"
    ],
@@ -136,10 +136,10 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Variance and autocorrelation both rise in a record from a lake. What can you conclude?",
    "options": [
-    "The lake is at a critical point",
-    "A change may be coming, but not what kind: slowing down comes before sudden jumps too",
-    "The lake is moving away from any change",
-    "Only that the noise shaking the lake is growing"
+    "The lake is already sitting at its critical point",
+    "A change may be coming, but its kind is unknown",
+    "The lake is moving away from any change of state",
+    "Only that the noise shaking the lake has grown"
    ],
    "answer": 1,
    "explain": "Slowing down is generic. Growing noise alone would raise the variance but not the autocorrelation, so both rising points to slowing down, of some kind.",
@@ -153,9 +153,9 @@ window.CC_BANKS['cd-easy'] = {
    "prompt": "Each moment a system keeps a fixed share of its last distance from rest: 0.5 far from the change, 0.9 near it. After 3 moments, what share of a nudge is left in each case?",
    "options": [
     "0.125 far from it, about 0.73 near it",
-    "0.15 far from it, 0.27 near it",
-    "0.5 far from it, 0.9 near it",
-    "1.5 far from it, 2.7 near it"
+    "about 0.15 far from it, about 0.27 near it",
+    "about 0.50 far from it, about 0.90 near it",
+    "about 1.50 far from it, about 2.70 near it"
    ],
    "answer": 0,
    "explain": "0.5 × 0.5 × 0.5 = 0.125 and 0.9 × 0.9 × 0.9 ≈ 0.73: near the change a nudge lingers.",
@@ -184,10 +184,10 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Patches in a field grow as you grow the box. What else could cause that, with no edge at all?",
    "options": [
-    "A hidden smooth driver, such as rainfall varying slowly across the field",
-    "Nothing: growing patches prove an edge",
-    "A bigger box makes bigger patches in any system",
-    "Recording only part of the field"
+    "A hidden smooth driver, such as gently uneven rainfall",
+    "Nothing else: growing patches always prove an edge",
+    "Any system makes bigger patches in a bigger box",
+    "Recording only part of the field at each step"
    ],
    "answer": 0,
    "explain": "A smooth driver paints patches too. Persistence from one sweep to the next separates a driver redrawn every step; a slowly drifting one is for family 3.",
@@ -232,10 +232,10 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Curves for three box sizes bend smoothly but never cross at one spot. What does that suggest?",
    "options": [
-    "That the boxes were too big",
+    "That all three boxes were too big",
     "A critical point hidden between the curves",
-    "A crossover, a gradual change, not a transition",
-    "A sudden jump"
+    "A gradual crossover, not a transition",
+    "A sudden jump between two states"
    ],
    "answer": 2,
    "explain": "The chain of arrows in a line does exactly this: it bends, and it has no transition above absolute zero.",
@@ -281,9 +281,9 @@ window.CC_BANKS['cd-easy'] = {
    "prompt": "A system shows a large response peak at one setting. What should you check next?",
    "options": [
     "Nothing more: the peak settles the question",
-    "Whether sweeping up and down traces a loop, which would mark a sudden jump",
-    "Only whether the peak is taller than 10",
-    "Whether the peak moves when you relabel the axis"
+    "Whether sweeping up and down traces a loop",
+    "Whether the peak is taller than 10 units",
+    "Whether the peak moves if the axis is relabelled"
    ],
    "answer": 1,
    "explain": "A first-order jump peaks too; the loop, not the peak, separates the two.",
@@ -334,7 +334,7 @@ window.CC_BANKS['cd-easy'] = {
     "Units whose rules are drawn at random"
    ],
    "answer": 0,
-   "explain": "A broadly varying hidden input is enough, with no interaction and no transition.",
+   "explain": "A broadly varying hidden input can be enough, with no interaction and no transition.",
    "cite": "src-22"
   },
   {
@@ -376,10 +376,10 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "A signal shows 1/f noise. What does that tell you about an edge, on its own?",
    "options": [
-    "That the system is chaotic",
-    "That the system is at the edge of chaos",
-    "Little: many independent slow and fast processes added together give it too",
-    "That the system is perfectly ordered"
+    "That the system is chaotic, with no order left",
+    "That the system sits at the edge of chaos",
+    "Little: summed slow and fast processes give it too",
+    "That the system is perfectly ordered and frozen"
    ],
    "answer": 2,
    "explain": "1/f noise is neither needed for an edge nor proof of one.",
@@ -408,10 +408,10 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "What is the name for a system that carries itself to its edge by its own rules, with nobody tuning it?",
    "options": [
-    "poised",
+    "poised, held near its edge by a knob",
     "SOC, self-organised criticality",
-    "first-order",
-    "hysteresis"
+    "first-order, with a sudden jump",
+    "hysteresis, a loop on sweeping"
    ],
    "answer": 1,
    "explain": "Self-organised criticality, like the sandpile. A poised system is tuned or held near its edge instead.",
@@ -424,10 +424,10 @@ window.CC_BANKS['cd-easy'] = {
    "type": "mc",
    "prompt": "Which makes the strongest case that a system sits at a critical point?",
    "options": [
-    "A rise in variance before a change",
-    "One very clean power law",
-    "One large response peak",
-    "Several independent families agree, and each beats its own null model"
+    "A rise in variance shortly before a change of state",
+    "One very clean power law over several decades of size",
+    "One large, sharp response peak at a single setting",
+    "Several independent families agree, each beating its null"
    ],
    "answer": 3,
    "explain": "Each single clue has its fake; agreement across independent families, each against its own rival, is what counts.",
@@ -441,8 +441,8 @@ window.CC_BANKS['cd-easy'] = {
    "prompt": "Three independent clues each turn up by chance in 1 ordinary system out of 10. How often would all three turn up together by chance?",
    "options": [
     "1 in 1000",
-    "1 in 30",
-    "1 in 10",
+    "1 in 3000",
+    "3 in 1000",
     "3 in 10"
    ],
    "answer": 0,

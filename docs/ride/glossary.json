@@ -4,7 +4,7 @@
   "poised": {
    "l1": "poised: sitting at an edge between two kinds of behaviour instead of falling to one side",
    "l2": "Like a coin standing on its edge instead of lying heads or tails.",
-   "l3": "The word is used in three senses that should be kept apart: Kauffman's \"poised between order and chaos\", for networks of on/off elements such as genes; \"poised at criticality\", the claim that living systems such as networks of neurons or flocks of birds sit near a critical point; and the \"Poised Realm\", a proposal about electrons in the molecules of life. The three share the word and little else, and the evidence for each is different: the terminus sets it out.",
+   "l3": "The word is used in three senses that should be kept apart: Kauffman's \"poised between order and chaos\", for networks of on/off elements such as genes; \"poised at criticality\", the claim that living systems such as networks of neurons or flocks of birds sit near a critical point; and the \"Poised Realm\", a proposal about electrons in the molecules of life. The three share the word and little else, and the evidence for each is different.",
    "see_also": [
     "Poised Realm"
    ]
@@ -97,7 +97,7 @@
   "Criticality Compass": {
    "l1": "Criticality Compass: a planned instrument for telling whether data show critical behaviour spread along a line, do not, or cannot tell, and then following the line; its design note is deposited (doi:10.5281/zenodo.23965603) and nothing is yet shown to work",
    "l2": "Like a compass that would point along the edge instead of north, once it is built and tested.",
-   "l3": "A proposed instrument in two parts. A Detector would read declared data point by point and give one of three answers: MC (multivariate criticality, critical behaviour spread along a line), Not MC, or Can't tell, refusing with a stated reason when it cannot tell. A Navigator would then follow a line once one is found. It is set out in a deposited design note (doi:10.5281/zenodo.23965603); the hand-off from Detector to Navigator is design only, and nothing is yet shown to work.",
+   "l3": "A proposed instrument in two parts. A Detector would read declared data point by point and give one of three answers: MC (multivariate criticality: critical behaviour spread across more than one tuning parameter, as a line of critical points or of fixed points, or a point where such lines meet or end), Not MC, or Can't tell, refusing with a stated reason when it cannot tell. A Navigator would then follow a line once one is found. It is set out in a deposited design note (doi:10.5281/zenodo.23965603); the hand-off from Detector to Navigator is design only, and nothing is yet shown to work.",
    "see_also": [
     "compass rose"
    ]
@@ -197,7 +197,7 @@
   "avalanche": {
    "l1": "avalanche: a burst of activity in which one event sets off others, which set off more, until the burst dies out",
    "l2": "Like one domino knocking over the next, and that one the next, until a gap in the row stops the run.",
-   "l3": "A cascade in a slowly driven system: one seed event triggers a connected run of events, recorded by its size S (the number of events in all) and its duration. At a critical point the share of avalanches of size S falls as S^(−τ) up to a cut-off set by the size of the system; for a branching process with σ = 1, τ = 3/2 (Beggs and Plenz 2003)."
+   "l3": "A cascade in a slowly driven system: one seed event triggers a connected run of events, recorded by its size S (the number of events in all) and its duration. At a critical point the share of avalanches of size S falls as S^(−τ) up to a cut-off set by the size of the system; for a branching process with σ = 1, τ = 3/2, close to the value Beggs and Plenz (2003) measured in cortical tissue."
   },
   "branching ratio": {
    "l1": "branching ratio: the average number of new events that one event sets off",
@@ -247,7 +247,7 @@
   "Zipf law": {
    "l1": "Zipf law: when things are ranked from most common to least, how often each occurs falls in proportion to its rank, so the second is half as common as the first",
    "l2": "Like words in a book: the commonest word turns up about twice as often as the second commonest and three times as often as the third.",
-   "l3": "Frequency proportional to rank^(−1). In a maximum-entropy model of a population of units, a Zipf law with slope −1 goes with a peak in the model's specific heat at the fitted parameters, which Mora and Bialek (2011) read as criticality; Schwab, Nemenman and Mehta (2014) showed that it arises without fine-tuning whenever the units share a broadly varying hidden input."
+   "l3": "Frequency proportional to rank^(−1). In a maximum-entropy model of a population of units, a Zipf law with slope −1 goes with a peak in the model's specific heat at the fitted parameters, which Mora and Bialek (2011) read as criticality; Schwab, Nemenman and Mehta (2014) showed that it arises without fine-tuning when the units share a broadly varying hidden input."
   },
   "latent variable": {
    "l1": "latent variable: a hidden quantity, never measured itself, that pushes many measured parts up or down together",

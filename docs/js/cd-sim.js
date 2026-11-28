@@ -2043,8 +2043,8 @@ function reveal(id, verdict, W, nu, rec) {
   lines.push({ k: 'generator', text: 'This case was ' + id + ': ' + ABOUT[id] + '.' });
   if (id === 'G9') {
     var f2 = rec.witnesses.F2.x;
-    lines.push({ k: 'kind', text: 'Self-organised: no knob was set. The dial read below 1 at every finite size (σ̂(L) = ' + f2.per_L.map(function (o) { return fx(o.sigma.v, 3) + ' at L = ' + o.L; }).join(', ') +
-      '); the evidence was where its climb was heading: the extrapolated limit σ∞ = ' + say(f2.sigma_inf, 3) + ', inside the window ' + fx(CUTS.F2_window.lo, 2) + ' to ' + fx(CUTS.F2_window.hi, 2) + '.' });
+    lines.push({ k: 'kind', text: 'Self-organised: no knob was set. The dial read below 1 at every finite size, interval and all (σ̂(L) = ' + f2.per_L.map(function (o) { return fx(o.sigma.v, 3) + ' [' + fx(o.sigma.lo, 3) + ', ' + fx(o.sigma.hi, 3) + '] at L = ' + o.L; }).join(', ') +
+      '); the evidence was where its climb was heading: the extrapolated limit σ∞ = ' + sayOut(f2.sigma_inf, 3) + ', inside the window ' + fx(CUTS.F2_window.lo, 2) + ' to ' + fx(CUTS.F2_window.hi, 2) + '.' });
   } else if (id === 'G1') {
     var f1 = rec.witnesses.F1, c1 = rec.table.F1;
     lines.push({ k: 'kind', text: 'Poised, by a knob: held near σ = 1, set to 0.99, which the dial cannot tell from 1.' });
@@ -2274,6 +2274,7 @@ function say(o, d) {
     default: return o.kind;
   }
 }
+function sayOut(o, d) { if (o.kind !== 'value' || o.lo === o.hi) return say(o, d); var q = Math.pow(10, d); return fx(o.v, d) + ', 95 % interval ' + fx(Math.floor(o.lo * q + 1e-9) / q, d) + ' to ' + fx(Math.ceil(o.hi * q - 1e-9) / q, d); }
 /* A share k/n with the Wilson score interval (Wilson 1927), which lies inside [0, 1] for every k and n >= 1 by construction. */
 function share(k, n) {
   var z = PARAMS.z95.v, p = k / n, z2 = z * z, den = 1 + z2 / n, c = (p + z2 / (2 * n)) / den;
@@ -3179,6 +3180,7 @@ function sayTyped(v) {
   if (typeof v === 'number') return Number.isInteger(v) ? thousands(v) : fx(v, 3);
   if (v.kind === undefined) return 'R = ' + fx(v.R, 1) + ', Vuong p = ' + v.p.toPrecision(2);
   if (v.kind === 'value' && v.method === 'ar1-surrogate-p') return fx(v.v, 3) + ' ± ' + fx(PARAMS.z95.v * v.se, 3);
+  if (v.kind === 'value' && v.method === 'profile-dchi2') return sayOut(v, 3);
   return say(v, 3);
 }
 function sayWitness(x) { return x.kind ? say(x, 3) : Object.keys(x).map(function (k) { return SLOT[k] + ' ' + sayTyped(x[k]); }).join(', '); }
@@ -3296,7 +3298,7 @@ function mountM(el, K) {
   wSel.value = U.F0;
   var callB = K.button('call', 'Call this witness', function () { call(S.F); sync(); K.say(); });
   var nulSel = K.select('null', 'Who else could have done it (your null):', [['', 'name a null']].concat(Cap.NULLS.map(function (n) { return [n, n]; })), function (v) { cs().nu = v; sync(); K.say(); }, { 'data-cd-null': '' });
-  var verSel = K.select('verdict', 'Verdict:', [['convict', 'convict: it is at a critical point'], ['acquit', 'acquit: an ordinary system made it']], function (v) { cs().verdict = v; }, { 'data-cd-verdict': '' });
+  var verSel = K.select('verdict', 'Verdict:', [['convict', 'convict: it is at or held near a critical point'], ['acquit', 'acquit: an ordinary system made it']], function (v) { cs().verdict = v; }, { 'data-cd-verdict': '' });
   var verB = K.button('verdict', 'Give the verdict', function () {
     var c = cs(); if (!c || c.done || !c.nu) return;
     c.done = Cap.reveal(c.g, c.verdict, c.W, c.nu, rec());

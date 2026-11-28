@@ -41,10 +41,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "At σ = 1 with n = 10^4 avalanches, the Vuong test against a log-normal gives R = +4 with p = 0.3. What does that say?",
    "options": [
-    "The log-normal is the better fit",
-    "The sample is shown to be critical",
-    "The fit leans toward the power law, but the test cannot decide between the two",
-    "The power law is rejected"
+    "The log-normal is the better fit to these sizes",
+    "The sample is shown to be critical at this n",
+    "It leans to the power law, but the test cannot decide",
+    "The power law is rejected in favour of the log-normal"
    ],
    "answer": 2,
    "explain": "R > 0 leans toward the power law, but p = 0.3 is what chance gives: undecided. Even a decided power law would be weak evidence of a critical point.",
@@ -105,10 +105,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Why is a high R² for a straight line on a log-log histogram not a test of a power law?",
    "options": [
-    "R² cannot be computed on binned data",
-    "It ignores the exponential cutoff, so it always rejects the power law",
-    "Least-squares fits on log-log axes are biased and find power laws far too often",
-    "It is a valid test, but only above 10^6 points"
+    "R² cannot be computed at all on data that have been binned",
+    "It ignores the cutoff, so it always rejects the power law",
+    "Log-log least squares is biased and finds power laws too often",
+    "It is a valid test, but only for samples of more than 10^6 points"
    ],
    "answer": 2,
    "explain": "Clauset et al. (2009, section 1): how tightly a log-log histogram hugs a ruled line is not a test. Fit τ by maximum likelihood above x_min and compare rival shapes by likelihood ratio.",
@@ -119,15 +119,15 @@ window.CC_BANKS.cd = {
    "section": "f1",
    "tier": "concept",
    "type": "mc",
-   "prompt": "At σ = 0.99 with n = 10^4 avalanches the log-normal beats the power law clearly, with R between −22 and −39. Why?",
+   "prompt": "At σ = 0.99 with n = 10^4 avalanches, samples whose Kolmogorov–Smirnov x_min is 2 or more favour the log-normal, with R between −14 and −30. Why?",
    "options": [
     "The Vuong test always favours the log-normal at this sample size",
-    "Censoring at 10^5 events removes the tail",
-    "Subsampling has biased the sizes toward zero",
-    "The cutoff s_c ≈ 2 × 10^4 falls inside the sample, so the tail bends away from a pure power law"
+    "Censoring at 10^5 events removes the whole tail of the distribution",
+    "Subsampling of the recording has biased the sizes toward zero",
+    "The cutoff s_c ≈ 2 × 10^4 is inside the sample, so the tail bends"
    ],
    "answer": 3,
-   "explain": "Off the edge P(S = s) is a power law times an exponential cutoff at s_c = 1/(σ − 1 − ln σ) ≈ 2 × 10^4 at σ = 0.99; the likelihood-ratio test sees the bend.",
+   "explain": "Off the edge P(S = s) is a power law times an exponential cutoff at s_c = 1/(σ − 1 − ln σ) ≈ 2 × 10^4 at σ = 0.99; the likelihood-ratio test sees the bend. With x_min = 1 the head of the distribution dominates the likelihood and the power law can win instead (6 of 20 seeds).",
    "cite": "src-1"
   },
   {
@@ -169,10 +169,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Bartlett's formula gives a standard error of 0.0066 for r_1, but the naive estimate spreads by about 0.009 to 0.010 across runs. Why?",
    "options": [
-    "The runs were too short to estimate any spread",
-    "Bartlett's formula holds only for subsampled data",
-    "The noise of a branching process scales with its activity, so the formula for a linear process with independent innovations understates the spread",
-    "The naive estimate is biased, and bias widens the spread"
+    "The runs were too short for the formula to estimate any spread at all",
+    "Bartlett's formula holds only for data that have been subsampled",
+    "Branching noise scales with activity, so the linear-process formula understates it",
+    "The naive estimate is biased, and that bias also widens its spread"
    ],
    "answer": 2,
    "explain": "The linear-process formula does not hold for branching noise; the intervals come from a block bootstrap instead.",
@@ -233,13 +233,13 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "A conserving sandpile reads 0.800, 0.934, 0.979 and 0.993 at L = 16, 32, 64 and 128; a leaky one (ε = 0.01) reads 0.746, 0.856, 0.887 and 0.891. What tells them apart?",
    "options": [
-    "Only the leaky pile's readings climb with L",
-    "The extrapolated infinite-size limit: about 1.000 for the conserving pile and about 0.89 for the leaky one",
-    "The conserving pile already reads 1 at L = 128",
+    "Only the leaky pile's readings keep climbing as L grows",
+    "The extrapolated limit: about 1.000 conserving, about 0.89 leaky",
+    "The conserving pile already reads exactly 1 by L = 128, the largest box",
     "The steepness of the climb between L = 16 and L = 32"
    ],
    "answer": 1,
-   "explain": "Both readings climb with L, so the climb is not the evidence; the limit is: 1.000 [0.998, 1.0025] against 0.8945 [0.8845, 0.9075].",
+   "explain": "Both readings climb with L, so the climb is not the evidence; the limit is: 1.000 [0.998, 1.003] against 0.895 [0.884, 0.908].",
    "cite": "src-19"
   },
   {
@@ -249,10 +249,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Why does MR recover σ under subsampling when the naive one-step estimate does not?",
    "options": [
-    "MR divides the recorded counts by the recorded fraction p",
-    "MR uses lag 1 only, but with a longer record",
-    "Subsampling does not affect lags beyond 1",
-    "Subsampling scales every r_k by the same prefactor b, so the ratio r_(k+1)/r_k = σ is unchanged"
+    "MR divides the recorded counts by the recorded fraction p first",
+    "MR uses lag 1 only, but needs a much longer record to do it",
+    "Subsampling leaves every lag beyond the first unaffected",
+    "Subsampling scales each r_k by one factor b, so r_(k+1)/r_k stays σ"
    ],
    "answer": 3,
    "explain": "Binomial thinning gives r_k = b σ^k with b < 1: the one-step ratio is biased by b, the decay is not.",
@@ -265,10 +265,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Dhar's exact mean avalanche size per added grain is 11.3, 40.6 and 153.0 at L = 16, 32 and 64. About what factor does it gain from L = 32 to L = 64?",
    "options": [
-    "about 3.8, near the factor 4 of a size growing as L²",
-    "about 2, as for a size growing as L",
-    "about 1.4",
-    "about 8, as for a size growing as L³"
+    "about 3.8, near 4, as for a size that grows as L²",
+    "about 2, as for a size that grows as L",
+    "about 1.4, as for a size that grows as √L",
+    "about 8, as for a size that grows as L³"
    ],
    "answer": 0,
    "explain": "153.0/40.6 ≈ 3.77: the mean size grows with the box, close to L², so a finite pile reads below 1.",
@@ -297,10 +297,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "In a record the variance rises strongly but the lag-one autocorrelation does not. What is the likeliest reading?",
    "options": [
-    "Critical slowing down before a fold",
-    "Rising noise, driver drift, and not slowing down: slowing down raises both",
-    "A pitchfork rather than a fold",
-    "A continuous critical point"
+    "Critical slowing down shortly before a fold",
+    "Rising noise or drift: slowing down would raise both",
+    "A pitchfork bifurcation rather than a fold",
+    "A continuous critical point being approached"
    ],
    "answer": 1,
    "explain": "The autocorrelation depends only on λ; rising noise raises the variance alone. This is the null model of family 3.",
@@ -329,10 +329,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "A system returning from small perturbations ever more slowly as a bifurcation nears is showing what?",
    "options": [
-    "flickering",
+    "flickering before a jump",
     "critical slowing down",
-    "hysteresis",
-    "subsampling"
+    "a wide hysteresis loop",
+    "a subsampling bias"
    ],
    "answer": 1,
    "explain": "Critical slowing down: the dominant eigenvalue λ goes to 0, so the return time 1/|λ| grows without limit (Wissel 1984).",
@@ -379,8 +379,8 @@ window.CC_BANKS.cd = {
    "options": [
     "A rising autocorrelation with a flat variance",
     "A rising variance with a flat autocorrelation",
-    "Both rising, as before a fold",
-    "No warning: there is no slow approach for them to track"
+    "Both of them rising together, as before a fold",
+    "No warning: there is no slow approach to track"
    ],
    "answer": 3,
    "explain": "Ditlevsen and Johnsen (2010): a noise-induced jump gives no warning.",
@@ -409,9 +409,9 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "What is the name for the distance over which two sites still tend to agree, which diverges at a continuous critical point?",
    "options": [
-    "the susceptibility",
+    "the magnetic susceptibility",
     "the correlation length",
-    "the order parameter",
+    "the mean order parameter",
     "the branching ratio"
    ],
    "answer": 1,
@@ -425,10 +425,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "A smooth field of width L/4, redrawn every step, makes r₀ grow in proportion to L, just as at T_c. What separates it from the Ising model at T_c?",
    "options": [
-    "The slope κ, which is 0 for the redrawn field",
-    "The Moran I statistic, which is low for the redrawn field",
-    "The size of r₀ at L = 16",
-    "Persistence: the Ising patches last from one sweep to the next, and the redrawn field leaves none"
+    "The slope κ, which reads 0 for the redrawn field at every size",
+    "The Moran I statistic, which reads low for the redrawn field",
+    "The value of r₀ at the smallest box, L = 16, which differs",
+    "Persistence: Ising patches last between sweeps; the redrawn field's do not"
    ],
    "answer": 3,
    "explain": "P₁ is about 0.29 at T_c and about 0 for the redrawn field. A slowly drifting field would persist too, which is family 3's case.",
@@ -459,7 +459,7 @@ window.CC_BANKS.cd = {
    "options": [
     "the Binder cumulant",
     "the Vuong statistic",
-    "Kendall's τ_K",
+    "Kendall's τ_K statistic",
     "the Moran I statistic"
    ],
    "answer": 3,
@@ -473,10 +473,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "For a field u(x), the number of connected pieces of the region where the field exceeds a level u, minus the number of holes in it, is called what?",
    "options": [
-    "the Euler characteristic of the excursion set",
-    "the correlation length",
-    "the persistence P₁",
-    "the susceptibility"
+    "the excursion set's Euler characteristic",
+    "the correlation length of the field",
+    "the persistence P₁ of the patches",
+    "the susceptibility of the field"
    ],
    "answer": 0,
    "explain": "The Euler characteristic χ_E(u). For a Gaussian random field its expected curve is known in closed form, and that curve is the null.",
@@ -489,10 +489,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "At L = 32 the Moran I statistic is above 0.3 at T_c and at 1.3 T_c. What does it tell apart there?",
    "options": [
-    "Nothing: correlations that are long-ranged are not necessarily critical",
-    "The critical case, which reads higher",
-    "The hidden field, which reads zero",
-    "The direction of the shift"
+    "Nothing: long-ranged correlations need not be critical",
+    "The critical case, which reads higher than the one at 1.3 T_c",
+    "The hidden field, which reads zero on this statistic",
+    "The direction of the coming shift, up or down"
    ],
    "answer": 0,
    "explain": "Spatial indicators are leading indicators of a shift, not a critical-point test on their own.",
@@ -503,12 +503,12 @@ window.CC_BANKS.cd = {
    "section": "f4",
    "tier": "concept",
    "type": "mc",
-   "prompt": "Measured across seeds, κ = 0.938 ± 0.059 at T_c and 0.510 ± 0.061 at 1.3 T_c. Why does κ fall above T_c?",
+   "prompt": "Measured across 200 pilot seeds, κ = 0.938 ± 0.059 at T_c and 0.510 ± 0.061 at 1.3 T_c. Why does κ fall above T_c?",
    "options": [
-    "Above T_c the connected correlation has no zero",
-    "Once the box outgrows ξ, r₀ grows only as a logarithm of L, so the slope of ln r₀ against ln L falls toward 0",
-    "Wolff updates stop working above T_c",
-    "Censored snapshots are dropped above T_c"
+    "Above T_c the connected correlation function has no zero crossing at all",
+    "Once the box outgrows ξ, r₀ grows only as ln L, so κ falls toward 0",
+    "Wolff updates stop equilibrating the lattice above T_c",
+    "Censored snapshots are dropped from the average above T_c"
    ],
    "answer": 1,
    "explain": "Above T_c, r₀ ≈ ξ ln(L²/χ) + O(ξ), so κ ≈ 2ξ/r₀ shrinks as L grows; at T_c, r₀ is a fixed share of L and κ = 1.",
@@ -553,10 +553,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "For the Ising chain in one dimension, U_32 lies below U_16 at every T > 0, and the curves meet only as T → 0. What does that say?",
    "options": [
-    "The chain is critical where the curves come closest",
-    "There is no transition at any T > 0: a crossover is not a transition",
-    "The boxes are too small to show the crossing",
-    "The chain has a first-order transition"
+    "The chain is critical where the two curves come closest",
+    "There is no transition at any T > 0: only a crossover",
+    "The boxes are too small to show the crossing yet",
+    "The chain has a first-order transition at low T"
    ],
    "answer": 1,
    "explain": "The correlation length of the chain is finite at every T > 0, so the cumulant falls with L everywhere and the curves never cross.",
@@ -585,10 +585,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Curves of a rescaled quantity, for several box sizes, falling onto one curve when plotted against (T − T_c) L^(1/ν) is called what?",
    "options": [
-    "a crossover",
-    "hysteresis",
+    "a gradual crossover",
+    "a hysteresis loop",
     "a scaling collapse",
-    "a spinodal"
+    "a spinodal point"
    ],
    "answer": 2,
    "explain": "A scaling collapse: near T_c the box is the only length that matters, so A = L^(x/ν) g((T − T_c) L^(1/ν)).",
@@ -617,10 +617,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Why do the Binder cumulant curves for different box sizes cross at T_c?",
    "options": [
-    "The susceptibility peaks at T_c at every L",
-    "U_L equals 2/3 at T_c",
-    "U_L has no dimension, so at T_c it takes the same value U* at every L, up to corrections that shrink with L",
-    "The curves are fitted to pass through T_c"
+    "The susceptibility peaks exactly at T_c at every box size L, so they cross",
+    "U_L equals exactly 2/3 at T_c, whatever the size of the box",
+    "U_L is dimensionless: at T_c every L gives U*, up to corrections shrinking with L",
+    "The curves are fitted by hand so that they all pass through T_c"
    ],
    "answer": 2,
    "explain": "A dimensionless ratio scales as g_U((T − T_c) L^(1/ν)); at T = T_c every L gives g_U(0) = U*.",
@@ -681,10 +681,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "The first-order Landau model has a finite cusp in χ_eq at T = 11/9, and the mean-field χ grows without limit at T = 1. Both give a response peak. What tells them apart?",
    "options": [
-    "The position of the peak",
-    "The height of the peak",
-    "The loop: swept up and down, the first-order model shows hysteresis and bistability, and the mean-field model does not",
-    "Whether χ is drawn on a log axis"
+    "The position of the peak along the temperature axis",
+    "The height of the peak relative to its background",
+    "The loop: only the first-order model shows hysteresis on a sweep",
+    "Whether χ is drawn on a logarithmic or a linear axis"
    ],
    "answer": 2,
    "explain": "A first-order transition does give a response peak; the loop (A_h = 5/24 against 0) is the discriminator.",
@@ -745,10 +745,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "A measured hysteresis loop is narrower than the mean-field loop that runs from spinodal to spinodal. Why?",
    "options": [
-    "Real systems nucleate the other phase before a branch reaches its spinodal",
-    "The sweep was too slow to show any loop",
-    "The transition is continuous after all",
-    "Noise always closes the loop"
+    "Nucleation of the other phase ends each branch before its spinodal",
+    "The sweep was too slow for the system to show any loop",
+    "The transition is continuous after all, not first-order",
+    "Noise always closes the loop completely in any real system"
    ],
    "answer": 0,
    "explain": "Binder (1987): nucleation ends a metastable branch early, so a real loop is narrower than the mean-field one.",
@@ -761,10 +761,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "For N Curie–Weiss spins the Fisher information is I = C_V/T². Its maximum per spin is 1.88 at T ≈ 0.79 for N = 100 and 1.73 at T ≈ 0.93 for N = 1000. What does the panel show?",
    "options": [
-    "A critical point at T ≈ 0.79",
-    "A first-order transition, because the jump is rounded",
-    "Where the state changes fastest with T, with a height per spin that does not rise with N; not by itself which kind of transition",
-    "A transition at T = 1 for every N"
+    "A critical point at T ≈ 0.79, the temperature at which I peaks for N = 100",
+    "A first-order transition, because the jump in I is rounded off at finite N",
+    "Where the state changes fastest, not by itself the kind; its per-spin peak does not rise with N",
+    "A transition at T = 1 for every N, whatever the two curves show"
    ],
    "answer": 2,
    "explain": "I(T) = C_V/T² is a rounded jump: it locates where the state changes fastest, and says nothing alone about the kind of transition.",
@@ -809,10 +809,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Sixteen units show a Zipf law over ranks 1 to 100 and a peak of c(T_f) near T_f = 1. If the units come from the latent model, what does that show?",
    "options": [
-    "The units are poised at a critical point",
-    "Nothing about a critical point: a broad latent variable gives both, with no interaction and nothing tuned",
-    "The units are coupled in pairs",
-    "The recording is subsampled"
+    "The units are poised at a critical point of their couplings",
+    "Nothing about criticality: a broad latent variable gives both",
+    "The units are coupled in pairs at a critical strength",
+    "The recording is subsampled, which makes both readings"
    ],
    "answer": 1,
    "explain": "The latent model has no transition at all, yet produces both signatures: it is the null of family 7.",
@@ -873,13 +873,13 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "In the latent model of family 7, what has to hold for the pattern counts to show a Zipf law?",
    "options": [
-    "The units must be coupled at a critical strength",
-    "The number of units must be tuned",
-    "The units must be fair coins",
-    "Only that the latent variable is broad enough: no coupling and no tuned parameter"
+    "The units must be coupled to each other at a critical strength",
+    "The number of units must be tuned to one special value",
+    "The units must be fair coins, each on half the time",
+    "That the latent variable is broad enough; no unit coupling, no tuning"
    ],
    "answer": 3,
-   "explain": "Schwab, Nemenman and Mehta (2014): only the breadth of the latent variable matters.",
+   "explain": "Schwab, Nemenman and Mehta (2014): a broad enough latent variable can be enough, with no coupling between the units and no tuned parameter.",
    "cite": "src-51"
   },
   {
@@ -921,9 +921,9 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "The exponent that measures how fast two nearly identical starts move apart is called what?",
    "options": [
-    "the DFA exponent",
+    "the DFA scaling exponent",
     "a critical exponent",
-    "the branching ratio",
+    "the branching ratio σ",
     "the Lyapunov exponent"
    ],
    "answer": 3,
@@ -937,10 +937,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "A recording has a power spectrum with slope near −1 and a DFA exponent near 1. What does that establish?",
    "options": [
-    "Little: superposed relaxations with spread timescales give the same, with nothing critical",
-    "The system sits at the edge of chaos",
-    "The largest Lyapunov exponent is 0",
-    "The system is self-organised critical"
+    "Little: superposed relaxations give the same with nothing critical",
+    "The system sits at the edge of chaos, between order and chaos",
+    "The largest Lyapunov exponent of the system is exactly 0",
+    "The system is self-organised critical, like a sandpile"
    ],
    "answer": 0,
    "explain": "1/f is neither necessary nor sufficient: five AR(1) processes with spread timescales give it, and a random Boolean network at its edge does not.",
@@ -985,10 +985,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "The method that reads a scaling exponent from the root-mean-square deviation of a running sum from straight lines fitted in boxes of s steps is called what?",
    "options": [
-    "detrended fluctuation analysis (DFA)",
-    "Welch's method",
-    "multistep regression",
-    "the Wolf algorithm"
+    "detrended fluctuation analysis",
+    "Welch's averaged periodogram",
+    "the multistep regression estimator",
+    "the Wolf Lyapunov algorithm"
    ],
    "answer": 0,
    "explain": "Detrended fluctuation analysis: F(s) ∝ s^(α_DFA), with α_DFA = 0.5 for noise without memory and 1 for 1/f.",
@@ -1001,10 +1001,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Besides a critical state, what has been shown to produce the 1/f scaling of brain signals?",
    "options": [
-    "the filtering of the signals by the tissue",
-    "a random Boolean network at K = 4",
-    "subsampling of the recording",
-    "a fold bifurcation"
+    "filtering of the signals by the tissue",
+    "a random Boolean network held at K = 4",
+    "subsampling of the neural recording",
+    "a fold bifurcation in the dynamics"
    ],
    "answer": 0,
    "explain": "Bédard, Kröger and Destexhe (2006): 1/f can come from the filtering of the tissue rather than a critical state.",
@@ -1017,10 +1017,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "In the simulation λ is read from a network and perturbed copies of it. How is it estimated from a recording instead?",
    "options": [
-    "From the slope of the power spectrum",
-    "From perturbed copies of the recorded system",
-    "By following nearby points of a reconstructed trajectory and averaging their rate of separation",
-    "From the DFA exponent"
+    "From the slope of the power spectrum of the recorded signal",
+    "From perturbed copies of the recorded system, as in the simulation",
+    "From the mean separation rate of nearby points on a reconstructed trajectory",
+    "From the DFA exponent of the recorded activity over time"
    ],
    "answer": 2,
    "explain": "A recording cannot make perturbed copies, so λ comes from nearby points of a reconstructed trajectory (Wolf et al. 1985).",
@@ -1049,10 +1049,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "A system carried to its critical point by its own rules, with no knob set, is called what?",
    "options": [
-    "first-order",
+    "first-order, by a jump",
     "poised by a knob",
     "self-organised critical",
-    "subsampled"
+    "subsampled in recording"
    ],
    "answer": 2,
    "explain": "Self-organised critical, as the sandpile is. A poised system is tuned or held near its critical point by a knob.",
@@ -1065,9 +1065,9 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "A recording shows a well-fitted power law and a rising lag-one autocorrelation, and nothing else was tested. What is the verdict under the meta-rule?",
    "options": [
-    "Acquit for now: no null that could produce both without criticality has been named and ruled out",
-    "Convict: two families agree",
-    "Convict: a well-fitted power law is enough",
+    "Acquit for now: no null that could give both has been ruled out",
+    "Convict: two independent families agree on the reading",
+    "Convict: a well-fitted power law is already enough",
     "Acquit: the autocorrelation should fall at a critical point"
    ],
    "answer": 0,
@@ -1129,10 +1129,10 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Why do the rising variance and the rising lag-one autocorrelation of family 3 count as one witness, not two?",
    "options": [
-    "Because they are computed from the same window length",
-    "Because only one of them has a surrogate test",
-    "Because they are one mechanism read twice, so they fail together under the same null",
-    "Because the variance is never significant"
+    "Because they are computed from the same window length of data",
+    "Because only one of the two has a surrogate test behind it",
+    "Because they are one mechanism read twice, failing together under one null",
+    "Because the variance is never significant on its own"
    ],
    "answer": 2,
    "explain": "Independent means failing under different nulls; one mechanism read twice counts once.",
@@ -1145,8 +1145,8 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "One null model that could have produced the data is not told apart by any witness called. What does more agreement among the other witnesses add against that null?",
    "options": [
-    "Nothing: against that null each witness's likelihood ratio is 1, so it is not ruled out",
-    "Enough, once three witnesses agree",
+    "Nothing: each witness's likelihood ratio against that null is 1",
+    "Enough to rule it out, once three witnesses agree",
     "It halves the null's probability for each new witness",
     "It rules the null out if the witnesses come from different families"
    ],
@@ -1161,9 +1161,9 @@ window.CC_BANKS.cd = {
    "type": "mc",
    "prompt": "Two witnesses each give a false alarm with probability 0.1 on data from one null, but under that null they share a cause. About what is the chance that both agree falsely?",
    "options": [
-    "0.01",
-    "0.001",
-    "0.2",
+    "about 0.01",
+    "about 0.001",
+    "about 0.2",
     "about 0.1"
    ],
    "answer": 3,
