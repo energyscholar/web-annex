@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kicked Recovery Margin</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#555; --rule:#d6d6d6; --bg:#fff; --tint:#f5f5f2; --accent:#7a3b12; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#e8e6e1; --muted:#a8a59e; --rule:#3a3a3a; --bg:#161616; --tint:#202020; --accent:#e0a070; }
+  }
+  html { background:var(--bg); }
+  body { margin:0 auto; max-width:46rem; padding:2rem 16px 3rem; background:var(--bg); color:var(--ink);
+         font:16px/1.55 Georgia, "Times New Roman", serif; }
+  h1 { font-size:1.6rem; line-height:1.25; margin:0 0 .3rem; }
+  .byline { color:var(--muted); margin:0 0 1.5rem; font-size:.95rem; }
+  h2 { font-size:1.12rem; margin:1.8rem 0 .5rem; color:var(--accent); font-family:Helvetica, Arial, sans-serif; }
+  p, li { margin:.4rem 0; }
+  ol, ul { padding-left:1.3rem; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; margin:.6rem 0; }
+  th, td { text-align:left; vertical-align:top; padding:.45rem .5rem; border-bottom:1px solid var(--rule); }
+  th { font-family:Helvetica, Arial, sans-serif; font-size:.85rem; background:var(--tint); }
+  td.bin { white-space:nowrap; font-style:italic; color:var(--muted); }
+  @media (max-width:560px) { td.bin { white-space:normal; } }
+  .note { background:var(--tint); padding:.7rem .9rem; border-left:3px solid var(--accent); }
+  .refs li { font-size:.9rem; }
+  @media print {
+    :root { --ink:#000; --muted:#444; --bg:#fff; --tint:#f2f2f2; --accent:#000; }
+    body { max-width:none; padding:0; font-size:10.5pt; }
+    h2 { break-after:avoid; }
+    table, .note { break-inside:avoid; }
+    @page { margin:16mm; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Reading the distance to a thermoacoustic instability with small declared kicks: a proposed test on a horizontal Rijke tube</h1>
+<p class="byline">Bruce Stephenson, Alsea, Oregon · November 2026</p>
+
+<p class="note">The author is a physicist new to thermoacoustics. This note proposes a test. It reports no Rijke-tube result.</p>
+
+<h2>1. What the instrument does</h2>
+<ol>
+  <li>It gives a running system a small kick of known, declared size.</li>
+  <li>It reads how fast the system settles back. Near an instability, recovery slows.</li>
+  <li>From that rate it tracks the distance to the edge, without a model. It can also hold a chosen margin while conditions drift.</li>
+</ol>
+<p>The open part is the kick size. A small kick gives a noisy rate. A large kick gives a rate biased by nonlinearity. We treat the size as a trade between the two, with a bound on the bias. A symmetric pair of kicks (+ and −) cancels the leading bias term.</p>
+
+<h2>2. Evidence so far</h2>
+<p>The only real system so far is an acoustic feedback loop (microphone, amplifier, loudspeaker) in a room. All results are from internal runs, 2026.</p>
+<table>
+  <tr><th>Claim</th><th>Bin</th></tr>
+  <tr><td>Held a margin below onset while a rig parameter was swept. Longest continuous hold 107.5 min, against a 180 min target (not met). 3 escalations in 196 min. 71 deliberate onset checks put the held point at 0.81–0.95 of onset (raw).</td><td class="bin">shown on the rig, one room</td></tr>
+  <tr><td>The kicked reading was more precise than passive variance and autocorrelation. Kicked onset estimate 1.2943 ± 0.0044 against a measured onset of 1.2804 (+1.1 %); its systematic offset is about 3× its error bar. Passive estimate 1.305 ± 0.041 (+1.9 %). n = 3 per cell.</td><td class="bin">shown on the rig, one room</td></tr>
+  <tr><td>After the room layout was changed, without telling the instrument, it relocated the boundary and held for 194.6 min with no escalations.</td><td class="bin">shown on the rig, one run</td></tr>
+  <tr><td>A single kick biased the rate by about −0.5 × the kick's fraction of the basin width. A ± pair cancelled it. An interior best kick size existed in 25 of 28 conditions; it is not one fixed rule.</td><td class="bin">shown in simulation, one fold model</td></tr>
+  <tr><td>At equal simulated time, 16 kicks gave a rate 1.3–6× more precise than passive autocorrelation in 22 of 25 conditions. The advantage shrinks toward the fold and at high noise, and reverses in 3 cells.</td><td class="bin">shown in simulation, one fold model</td></tr>
+  <tr><td>Works on a thermoacoustic system, or across domains.</td><td class="bin">conjectured</td></tr>
+</table>
+
+<h2>3. Limits</h2>
+<ul>
+  <li>One real system so far, and it is not a Rijke tube.</li>
+  <li><strong>Rate-induced tipping can outrun any rate reading.</strong> A kick and its decay take time. If the parameter moves faster than the system can be read, the reading arrives late. Noise-induced tipping can do the same.</li>
+  <li>A subcritical Hopf point gives an abrupt jump. The rate reads the margin of the quiet state. It does not see the large-amplitude basin directly.</li>
+  <li>First-order and hysteretic transitions give little slowing to read.</li>
+  <li>It needs permission to perturb. No kick is free: in the bistable window a large enough perturbation tips the tube.</li>
+</ul>
+
+<h2>4. Prior art</h2>
+<p>Kicking a combustor and reading its decay is not new. Sujith's group at IIT Madras measures acoustic damping by loudspeaker ring-down under cold flow, as a repeatability check (decay rate about 13 s⁻¹) [1, 2]. In a hot turbulent combustor, where a speaker is hard to use, the group fits the envelope decay after cutting the fuel [3]. It has also shown that a fast voltage step can tip a Rijke tube [2]. Stadlmair et al. (2015) excited a swirl combustor with a siren, stopped it abruptly, and fitted the ring-down [4]. Boujo, Noiray and co-workers identify growth and damping rates from output-only data [5, 7]. The rate dependence of passive early warnings is that group's result [1, 6].</p>
+<p>What might be new, narrowly, is repeated small signed kicks during a ramp, used as a running margin and scored against the passive alerts. That is a hypothesis.</p>
+
+<h2>5. Proposed protocol: horizontal Rijke tube</h2>
+<ul>
+  <li><strong>Kicks.</strong> A short acoustic pulse from a loudspeaker, or a short ± pulse on the heater voltage.</li>
+  <li><strong>Size.</strong> Far below the basin threshold. Start near the noise floor and grow only as needed for a readable decay.</li>
+  <li><strong>Pairs.</strong> Every kick is one half of a ± pair.</li>
+  <li><strong>Read.</strong> The decay rate of the envelope of the mode near 162 Hz after each kick, from the existing pressure transducer.</li>
+  <li><strong>Runs.</strong> Quasi-static runs first. Then the published ramp rates, 2 to 240 mV/s [1, 6]. At fast ramps only a few kicks fit before the Hopf point. We will report how much the reading degrades.</li>
+  <li><strong>Scoring.</strong> Against the published Hurst-exponent alert (MFDFA) and lag-1 autocorrelation, on the same runs. Two scores: lead time before the Hopf point, and the dispersion of the warning points across repeats.</li>
+  <li><strong>Pre-registration.</strong> Kick sizes, alert thresholds and scoring rules are fixed and written down before any run.</li>
+</ul>
+
+<h2>6. What we would need, and what we provide</h2>
+<p><strong>From a lab:</strong> rig time; a pulse path (speaker or heater supply) under the lab's control; the lab's own judgment on kick amplitude; raw pressure records for kicked and unkicked runs at matched conditions.</p>
+<p><strong>We provide:</strong> the analysis software, the analysis itself, and co-authorship on the lab's terms.</p>
+
+<h2>References</h2>
+<ol class="refs">
+  <li>Radhakrishnan, Pavithran, Livina, Kurths, Sujith. Early warnings are too late when parameters change rapidly. arXiv:2408.07296 (2024).</li>
+  <li>Sreelatha, Radhakrishnan, Sujith. Shock-induced tipping in a thermoacoustic system. arXiv:2603.14237 (2026).</li>
+  <li>Pavithran, Midhun, Sujith. Tipping in complex systems under fast variations of parameters. arXiv:2209.06747 (2022).</li>
+  <li>Stadlmair, Wagner, Hirsch, Sattelmayer. Experimentally determining the acoustic damping rates of a combustor with a swirl stabilized lean premixed flame. ASME Turbo Expo (2015).</li>
+  <li>Boujo, Noiray. Robust identification of harmonic oscillator parameters using the adjoint Fokker–Planck equation. arXiv:1612.02579 (2016).</li>
+  <li>Pavithran, Sujith. Effect of rate of change of parameter on early warning signals for critical transitions. <em>Chaos</em> (2021); arXiv:2101.11811.</li>
+  <li>Boujo, Denisov, Schuermans, Noiray. Quantifying acoustic damping using flame chemiluminescence. <em>J. Fluid Mech.</em> 808, 245–257 (2016).</li>
+</ol>
+
+</body>
+</html>
