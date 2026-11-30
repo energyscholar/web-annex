@@ -39,7 +39,7 @@
 <h1>Reading the distance to a thermoacoustic instability with small declared kicks: a proposed test on a horizontal Rijke tube</h1>
 <p class="byline">Bruce Stephenson, Alsea, Oregon · November 2026</p>
 
-<p class="note">The author is a physicist new to thermoacoustics but experienced with nonlinear dynamics and EWS, and is building a cross-domain instrument intended to follow critical boundaries through parameter space, including multicritical lines and beaded lines (strings of separate critical points along a line) using active perturbations (design note v0.1, Nov 2026: <a href="https://doi.org/10.5281/zenodo.23965603">doi:10.5281/zenodo.23965603</a>). This note proposes a test on a Rijke tube; it reports no Rijke-tube result yet.</p>
+<p class="note">The author is a physicist new to thermoacoustics but experienced with nonlinear dynamics and EWS. The author is building an instrument for following critical boundaries through parameter space, including multicritical lines and beaded lines (strings of separate critical points along a line), across many domains (design note v0.1, Nov 2026: <a href="https://doi.org/10.5281/zenodo.23965603">doi:10.5281/zenodo.23965603</a>). Most of that instrument has nothing to do with thermoacoustics. One of its techniques, the active kick and recovery read described here, may apply directly. This note proposes a test of it on a Rijke tube; it reports no Rijke-tube result yet.</p>
 
 <h2>1. What the instrument does</h2>
 <ol>
@@ -56,7 +56,7 @@
   <tr><td>Held a margin below onset while a rig parameter was swept. Longest continuous hold 107.5 min, against a 180 min target (not met). 3 escalations in 196 min. 71 deliberate onset checks put the held point at 0.81–0.95 of onset (raw).</td><td class="bin">shown on the rig, one room</td></tr>
   <tr><td>The kicked reading was more precise than passive variance and autocorrelation. Kicked onset estimate 1.2943 ± 0.0044 against a measured onset of 1.2804 (+1.1 %); its systematic offset is about 3× its error bar. Passive estimate 1.305 ± 0.041 (+1.9 %). n = 3 per cell.</td><td class="bin">shown on the rig, one room</td></tr>
   <tr><td>After the room layout was changed, without telling the instrument, it relocated the boundary and held for 194.6 min with no escalations.</td><td class="bin">shown on the rig, one run</td></tr>
-  <tr><td>A single kick biased the rate by about −0.5 × the kick's fraction of the basin width. A ± pair cancelled it. An interior best kick size existed in 25 of 28 conditions; it is not one fixed rule.</td><td class="bin">shown in simulation, one fold model</td></tr>
+  <tr><td>A single kick biased the rate by about −0.5 × the kick's fraction of the basin width. A ± pair cut it 24–38× away from the fold. An interior best kick size existed in 25 of 28 conditions; it is not one fixed rule.</td><td class="bin">shown in simulation, one fold model</td></tr>
   <tr><td>At equal simulated time, 16 kicks gave a rate 1.3–6× more precise than passive autocorrelation in 22 of 25 conditions. The advantage shrinks toward the fold and at high noise, and reverses in 3 cells.</td><td class="bin">shown in simulation, one fold model</td></tr>
   <tr><td>Works on a thermoacoustic system, or across domains.</td><td class="bin">conjectured</td></tr>
 </table>
@@ -64,25 +64,25 @@
 <h2>3. Limits</h2>
 <ul>
   <li>One real system so far, and it is not a Rijke tube.</li>
-  <li><strong>Rate-induced tipping can outrun any rate reading.</strong> A kick and its decay take time. If the parameter moves faster than the system can be read, the reading arrives late. Noise-induced tipping can do the same.</li>
-  <li>A subcritical Hopf point gives an abrupt jump. The rate reads the margin of the quiet state. It does not see the large-amplitude basin directly.</li>
+  <li><strong>Fast ramps are the hard case.</strong> A kick and its decay take time, and the decay slows near the Hopf point too. At the fastest published ramps the bistable window lasts about 1–2.5 s. A ramp-delayed bifurcation can therefore outrun the reading, and true rate-induced or noise-induced tipping can outrun any rate reading.</li>
+  <li>A subcritical Hopf point gives an abrupt jump. The rate reads the margin of the quiet state. It does not see the large-amplitude basin directly. The safe kick size shrinks to zero at the Hopf point, so the kick must shrink with the margin. A kick-induced tip is scored as a failure of the method.</li>
   <li>First-order and hysteretic transitions give little slowing to read.</li>
   <li>It needs permission to perturb. No kick is free: in the bistable window a large enough perturbation tips the tube.</li>
 </ul>
 
 <h2>4. Prior art</h2>
-<p>Kicking a combustor and reading its decay is not new. Sujith's group at IIT Madras measures acoustic damping by loudspeaker ring-down under cold flow, as a repeatability check (decay rate about 13 s⁻¹) [1, 2]. In a hot turbulent combustor, where a speaker is hard to use, the group fits the envelope decay after cutting the fuel [3]. It has also shown that a fast voltage step can tip a Rijke tube [2]. Stadlmair et al. (2015) excited a swirl combustor with a siren, stopped it abruptly, and fitted the ring-down [4]. Boujo, Noiray and co-workers identify growth and damping rates from output-only data [5, 7]. The rate dependence of passive early warnings is that group's result [1, 6].</p>
+<p>Kicking a combustor and reading its decay is not new. Sujith's group at IIT Madras measures acoustic damping by loudspeaker ring-down under cold flow, as a repeatability check (decay rate about 12–13 s⁻¹) [1, 2]. In a hot turbulent combustor, where a speaker is hard to use, the group fits the envelope decay after cutting the fuel [3]. It has also shown that a fast voltage step can tip a Rijke tube [2]. Stadlmair et al. (2015) excited a swirl combustor with a siren, stopped it abruptly, and fitted the ring-down [4]. Boujo, Noiray and co-workers identify growth and damping rates from output-only data [5, 7]. Rigas, Jamieson, Li and Juniper measured linear growth and decay rates on an electrically heated Rijke tube, at fixed conditions, for sensitivity analysis and control [8]. Later Cambridge work used pulsed acoustic forcing to measure decay rates. The rate dependence of passive early warnings is the IIT Madras group's result [1, 6].</p>
 <p>What might be new, narrowly, is repeated small signed kicks during a ramp, used as a running margin and scored against the passive alerts. That is a hypothesis.</p>
 
 <h2>5. Proposed protocol: horizontal Rijke tube</h2>
 <ul>
   <li><strong>Kicks.</strong> A short acoustic pulse from a loudspeaker, or a short ± pulse on the heater voltage.</li>
-  <li><strong>Size.</strong> Far below the basin threshold. Start near the noise floor and grow only as needed for a readable decay.</li>
+  <li><strong>Size.</strong> Far below the basin threshold, shrinking with the margin. A pilot phase, excluded from scoring, sets the sizes: it starts near the noise floor and grows only as needed for a readable decay. Whether a small heater step excites a readable ring-down at all, given the mesh's thermal inertia, is one of the pilot's questions.</li>
   <li><strong>Pairs.</strong> Every kick is one half of a ± pair.</li>
   <li><strong>Read.</strong> The decay rate of the envelope of the mode near 162 Hz after each kick, from the existing pressure transducer.</li>
   <li><strong>Runs.</strong> Quasi-static runs first. Then the published ramp rates, 2 to 240 mV/s [1, 6]. At fast ramps only a few kicks fit before the Hopf point. We will report how much the reading degrades.</li>
-  <li><strong>Scoring.</strong> Against the published Hurst-exponent alert (MFDFA) and lag-1 autocorrelation, on the same runs. Two scores: lead time before the Hopf point, and the dispersion of the warning points across repeats.</li>
-  <li><strong>Pre-registration.</strong> Kick sizes, alert thresholds and scoring rules are fixed and written down before any run.</li>
+  <li><strong>Scoring.</strong> Against the published Hurst-exponent alert (MFDFA) and lag-1 autocorrelation. Passive alerts are scored on matched unkicked runs, because ring-downs add periodic content that would move a Hurst alert, and are also reported on the kicked runs. The tipping point uses the published definition, the maximum of d(p′<sub>rms</sub>)/dt. Three scores: lead time before tipping, the dispersion of the warning points across repeats, and the tip rate of kicked against unkicked runs.</li>
+  <li><strong>Pre-registration.</strong> The kick-sizing rule, the alert thresholds and the scoring rules are fixed and written down before any scored run.</li>
 </ul>
 
 <h2>6. What we would need, and what we provide</h2>
@@ -98,6 +98,7 @@
   <li>Boujo, Noiray. Robust identification of harmonic oscillator parameters using the adjoint Fokker–Planck equation. arXiv:1612.02579 (2016).</li>
   <li>Pavithran, Sujith. Effect of rate of change of parameter on early warning signals for critical transitions. <em>Chaos</em> (2021); arXiv:2101.11811.</li>
   <li>Boujo, Denisov, Schuermans, Noiray. Quantifying acoustic damping using flame chemiluminescence. <em>J. Fluid Mech.</em> 808, 245–257 (2016).</li>
+  <li>Rigas, Jamieson, Li, Juniper. Experimental sensitivity analysis and control of thermoacoustic systems. <em>J. Fluid Mech.</em> 787, R1 (2016).</li>
 </ol>
 
 </body>
