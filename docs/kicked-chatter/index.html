@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kicked Chatter Margin</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#555; --rule:#d6d6d6; --bg:#fff; --tint:#f5f5f2; --accent:#7a3b12; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#e8e6e1; --muted:#a8a59e; --rule:#3a3a3a; --bg:#161616; --tint:#202020; --accent:#e0a070; }
+  }
+  html { background:var(--bg); }
+  body { margin:0 auto; max-width:46rem; padding:2rem 16px 3rem; background:var(--bg); color:var(--ink);
+         font:16px/1.55 Georgia, "Times New Roman", serif; }
+  h1 { font-size:1.6rem; line-height:1.25; margin:0 0 .3rem; }
+  .byline { color:var(--muted); margin:0 0 1.5rem; font-size:.95rem; }
+  h2 { font-size:1.12rem; margin:1.8rem 0 .5rem; color:var(--accent); font-family:Helvetica, Arial, sans-serif; }
+  p, li { margin:.4rem 0; }
+  ol, ul { padding-left:1.3rem; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; margin:.6rem 0; }
+  th, td { text-align:left; vertical-align:top; padding:.45rem .5rem; border-bottom:1px solid var(--rule); }
+  th { font-family:Helvetica, Arial, sans-serif; font-size:.85rem; background:var(--tint); }
+  td.bin { white-space:nowrap; font-style:italic; color:var(--muted); }
+  @media (max-width:560px) { td.bin { white-space:normal; } }
+  .note { background:var(--tint); padding:.7rem .9rem; border-left:3px solid var(--accent); }
+  .refs li { font-size:.9rem; }
+  @media print {
+    :root { --ink:#000; --muted:#444; --bg:#fff; --tint:#f2f2f2; --accent:#000; }
+    body { max-width:none; padding:0; font-size:10.5pt; }
+    h2 { break-after:avoid; }
+    table, .note { break-inside:avoid; }
+    @page { margin:16mm; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Reading the distance to a chatter boundary with small declared kicks: a proposed test on a machining rig</h1>
+<p class="byline">Bruce Stephenson, Alsea, Oregon · November 2026</p>
+
+<p class="note">The author is a physicist experienced in nonlinear dynamics and early-warning signals, but new to machining dynamics. This note proposes a test on a machining rig; it reports no machining result yet.</p>
+
+<h2>1. What the instrument is for, and the part that applies here</h2>
+<p><strong>What it is for.</strong> The instrument is built to find and follow critical boundaries through a system's parameter space, including multicritical lines and beaded lines, where separate critical points are strung along a line. It steers by small active perturbations and does not need a model of the system (design note v0.1, Nov 2026: <a href="https://doi.org/10.5281/zenodo.23965604">doi:10.5281/zenodo.23965604</a>). That purpose is not what this note is about, and it is not needed for the test proposed here. The technique below, its evidence and its limits are set out in a methods note (<a href="https://doi.org/10.5281/zenodo.24672270">doi:10.5281/zenodo.24672270</a>).</p>
+<p><strong>The part that applies here.</strong> One of its steering techniques reads the margin to a single instability:</p>
+<ol>
+  <li>It gives a running system a small kick of known, declared size.</li>
+  <li>It reads how fast the system settles. Near an instability, recovery slows.</li>
+  <li>From that rate it tracks how the margin changes. Turning a rate into a distance needs a declared scaling or a fitted extrapolation.</li>
+</ol>
+<p>The open part is the kick size. A small kick gives a noisy rate. A large kick gives a rate biased by nonlinearity. We treat the size as a trade between the two, with a bound on the bias. At a fold, a symmetric pair of kicks (+ and −) cancels the leading bias term.</p>
+
+<h2>2. Evidence so far</h2>
+<p>The only real system so far is an acoustic feedback loop (microphone, amplifier, loudspeaker) in a room. All results are from internal runs, 2026. Full statement, with the reads and their limits, in the methods note (10.5281/zenodo.24672270) [1].</p>
+<table>
+  <tr><th>Claim</th><th>Bin</th></tr>
+  <tr><td><strong>Rig onset from kicks.</strong> Onset estimate 1.2943 ± 0.0044 (statistical only) against a measured onset of 1.2804 ± 0.007; passive autocorrelation-time estimate 1.305 ± 0.041 (+1.9 %). Kicked read at three gain settings; passive read n = 3 per cell; one room, one night. The kicked figure used read (ii), the integrated response normalised by the declared kick and extrapolated linearly to zero, not the ring-down slope, because the single-mode ring-down fit failed on this multi-mode rig. The normalised response did not change with kick size where the kick was detected (ratio 0.986 and 1.009 for kicks 6 dB apart). The three points are not collinear, and the choice of fit shape moves the estimate over about 1.29–1.32, so the honest statement is "within about 1–3 % of the measured onset". The statistical error bar is about 9× smaller than the passive one; this does not make the kicked estimate closer.</td><td class="bin">shown on the rig, one room</td></tr>
+  <tr><td><strong>Margin holding (passive read).</strong> <em>Context, not evidence for the kicked read.</em> The larger instrument held a margin below onset on the rig for 107.5 min; the 180 min target was not met. In this run the margin was read by passive listening (the spectral linewidth of the loop's own noise), the onset was located by a deliberate ramp across it, and no kicks were used.</td><td class="bin">shown on the rig, one room</td></tr>
+  <tr><td><strong>Margin holding (passive read).</strong> <em>Context, not evidence for the kicked read.</em> After an undeclared change of room layout, the larger instrument held a margin for 194.6 min with 0 escalations (unintended onsets of oscillation). In this run the margin was read by passive listening (the spectral linewidth of the loop's own noise), the onset was located by a deliberate ramp across it, and no kicks were used.</td><td class="bin">shown on the rig, one run</td></tr>
+  <tr><td><strong>Precision against passive.</strong> At equal simulated time, 16 single-sign kicks of the best size gave a rate with 1.3–6× smaller scatter than passive lag-1 autocorrelation in 22 of the 25 conditions that had a safe kick; passive was better in 3 (ratios 0.53, 0.72, 0.82; high noise or near the fold). At that kick size the kicked rate was biased low by 3–28 %; counting bias, kicked was better in 18 of 25 (median 1.4×). The ± pair was not used in this comparison. Scatter was computed over records that decayed visibly. The rig's roughly 9× is a different quantity (the error bar of an onset estimate) and is not reproduced here as a general figure.</td><td class="bin">shown in simulation, one fold model</td></tr>
+  <tr><td><strong>Use on a machining process, or on any other system.</strong></td><td class="bin">conjectured</td></tr>
+</table>
+
+<h2>3. Limits</h2>
+<p><strong>General limits</strong> (from the methods note [1]):</p>
+<ul>
+  <li>One real system so far.</li>
+  <li>On that system the simple single-mode ring-down fit failed: several nearby modes beat in the decay. Read (i) assumes one dominant mode.</li>
+  <li>First-order and hysteretic transitions give little slowing to read.</li>
+  <li>Rate-induced and noise-induced tipping can outrun any rate reading, and the decay itself slows near the boundary, so each read takes longer just when it is needed.</li>
+  <li>Near a subcritical boundary the safe kick shrinks with the margin. A kick-induced tip is a failure of the method and must be scored as one.</li>
+  <li>It needs permission to perturb.</li>
+  <li>The best kick was not small (5–30 % of the basin width) and carried 3–28 % bias when unpaired.</li>
+  <li>The simulation is one equation with additive noise. State-dependent noise was not run.</li>
+</ul>
+<p><strong>Limits specific to machining:</strong></p>
+<ul>
+  <li>All simulation evidence is for a fold. A chatter boundary is a Hopf or period-doubling boundary of a system with delay, and neither has been tested.</li>
+  <li>The ± pair cancelled the leading bias at a fold. For an oscillating mode it may cancel little. Whether it helps is a pilot question, not a claim.</li>
+  <li>A pulse into the work and a pulse away from it are not mirror images, because the tool can leave the cut.</li>
+  <li>Chatter onset can be subcritical. In a model of orthogonal cutting, stable cutting and a chaotic vibration coexist in a region below the linear stability limit [2]. So the safe pulse shrinks with the margin. A pulse-induced chatter event is scored as a failure of the method. We have no tested answer for how small a pulse is safe near a subcritical boundary.</li>
+  <li>We expect every pulse to mark the surface, and the next pass to read that mark back. The test therefore belongs on sacrificial stock.</li>
+  <li>Tool wear and engagement change the boundary during a cut.</li>
+  <li>The read is one sample per period by design, so each read needs many periods and slows further near the boundary.</li>
+</ul>
+
+<h2>4. Prior art</h2>
+<p>Striking a running cut and reading its response is not new. Kiss et al. hit the tool or workpiece with an impact hammer during a stable milling cut, fitted the response to read the Floquet multipliers, and extrapolated them to predict the stability limit without crossing it [3]. They name an automatable excitation and leave online use for the future [3]. Passive estimation is established too: a 2024 paper estimates the Floquet multipliers from once-per-revolution samples of the natural process vibration, with no external excitation, and predicts both Hopf and period-doubling chatter [4]. Model-free spindle-speed control for vibration mitigation in milling has been published by Sencer's group [5]; we have not read that paper and say nothing about its method. Could a margin signal serve as one input to such a controller? That is a question, not a claim.</p>
+<p>What might be new, narrowly, is repeated small signed pulses, delivered automatically during a cut, read as a running margin and scored against a passive estimate at equal cutting time. That is a hypothesis. We have not found such work among the papers that cite Kiss et al.; we have not searched exhaustively.</p>
+
+<h2>5. Proposed protocol: machining rig</h2>
+<ul>
+  <li><strong>Pulse path (open; the pilot's first question).</strong> The pulse needs a path that puts a small, repeatable disturbance into the cut, with content at the vibration mode that limits stability. Candidates, for the lab to judge: a short ± pulse on the feed-position command, if the drive responds at that frequency; a fast tool servo or other fast actuator where one is fitted; an impact device as in Kiss et al. [3]. A slow feed pulse may still act through the chip thickness; then the delivered disturbance scales with depth of cut and must be calibrated, not assumed. Sencer's group has added micrometre-scale commands into the feed position loop and read the cutting force once per spindle revolution, to compensate tool runout [6]. That was at the spindle frequency and for a different purpose. In its work on active chatter control in turning, the group writes that "drives must be able to respond to small (micron level) position commands at that high frequency" [7]. The size of a pulse is declared in absolute units (micrometres at the tool, or newtons), never as a basin fraction, which is unknown on a real cut.</li>
+  <li><strong>Read.</strong> The margin of a stable cut is the rate at which a disturbance dies from one period to the next: the modulus of the dominant Floquet multiplier in milling, and in turning the real part of the dominant characteristic exponent. It is not the ring-down of the structural mode within one pass. Kiss et al. read the multipliers from an in-cut impulse [3]. We propose two reads, and the pilot chooses: (a) the period-to-period decay of the pulse response, sampled at a fixed spindle angle after subtracting the pre-pulse baseline at that same angle; (b) the integrated excess response normalised by the declared pulse, the read that the only real-system result used. Read (a) has no real-system result yet, and in its simple single-mode form it failed on the acoustic rig. One sample per period means that a read takes many periods, and that the chatter frequency is aliased: the modulus is readable, the frequency is not. Each pulse is locked to a declared spindle angle; both halves of a ± pair use the same angle.</li>
+  <li><strong>Runs.</strong> Stable cuts first, far from the boundary, to learn whether a pulse response is readable at all. Then a staircase toward the boundary in depth of cut at fixed spindle speed (stepped passes or a tapered workpiece, the lab's choice), with pulsed and unpulsed passes interleaved so that tool wear affects both alike. Spindle-speed sweeps are reported as margin against speed only; there is no extrapolation to the boundary along speed, because the margin is not monotone across lobes. The boundary itself is located by the lab's usual criterion, declared in advance.</li>
+  <li><strong>Scoring.</strong> The comparator is a passive, output-only estimate of the same quantity from matched unpulsed cuts, with the same sensors and equal cutting time. It is the lab's own estimator if the lab chooses to run it; otherwise a simple declared one (a fit to the once-per-period samples of the unpulsed record), fixed in the pre-registration. Passive estimation from a running cut is established prior work [4], a cut is noisy enough to excite its own modes, and the kicked read may lose; in our simulation passive was better in 3 of 25 conditions. Scores: scatter and bias of each estimate against the boundary found by the lab's criterion; lead before chatter onset; dispersion across repeats; chatter events in pulsed against unpulsed cuts.</li>
+  <li><strong>Pre-registration.</strong> The pulse-sizing rule, the boundary criterion and the scoring rules are fixed and written down before any scored run. A pilot phase sets the sizes and is excluded from scoring.</li>
+</ul>
+
+<h2>6. What we would need, and what we provide</h2>
+<p><strong>From a lab:</strong> a graduate student or technician who programs the pulse schedule into the lab's own motion controller and runs the cuts; the lab's own judgment on pulse path, amplitude and all machine limits, which are never set by the author; sacrificial stock and tooling for cuts near the boundary; raw records (force, acceleration, drive or encoder signals, a once-per-revolution spindle mark) for pulsed and unpulsed cuts at matched conditions. The author will not be on site and does not need access to the machine.</p>
+<p><strong>We provide:</strong> the pulse schedule (times, signs, sizes) as a file; the analysis software, which runs offline on the records; setup support by video call; and co-authorship on the lab's terms. A later online version, in which the read runs during the cut, is the lab's decision after the offline comparison.</p>
+
+<h2>References</h2>
+<ol class="refs">
+  <li>Stephenson. Reading the distance to an instability with small declared kicks: method, evidence so far, and limits. Methods note, Zenodo (2026). doi:10.5281/zenodo.24672270.</li>
+  <li>Dombovari, Wilson, Stépán. Estimates of the bistable region in metal cutting. <em>Proc. R. Soc. A</em> 464, 3255–3271 (2008). <a href="https://doi.org/10.1098/rspa.2008.0156">doi:10.1098/rspa.2008.0156</a>.</li>
+  <li>Kiss, Hajdu, Bachrathy, Stépán, Dombovari. In-process impulse response of milling to identify stability properties by signal processing. <em>J. Sound Vib.</em> 527, 116849 (2022). <a href="https://doi.org/10.1016/j.jsv.2022.116849">doi:10.1016/j.jsv.2022.116849</a>.</li>
+  <li>Zorlu, Ahmadi, Ebrahimi-Tirtashi. Operational modal analysis of self-excited vibrations in milling considering periodic dynamics. <em>J. Manuf. Sci. Eng.</em> 147, 021010 (2025; online 2024). <a href="https://doi.org/10.1115/1.4066797">doi:10.1115/1.4066797</a>.</li>
+  <li>Bahtiyar, Sencer. Model-free optimal spindle speed control for real-time vibration mitigation in milling. <em>CIRP J. Manuf. Sci. Technol.</em> 61, 554–571 (2025). <a href="https://doi.org/10.1016/j.cirpj.2025.07.010">doi:10.1016/j.cirpj.2025.07.010</a>.</li>
+  <li>Bahtiyar, Bozcu, Shantiaeezade, Sencer, Ikeda, Suzuki. Adaptive tool eccentricity compensation using machine tool feed drives. <em>MM Science Journal</em>, December 2025. <a href="https://doi.org/10.17973/MMSJ.2025_12_2025157">doi:10.17973/MMSJ.2025_12_2025157</a>.</li>
+  <li>Dumanli, Sencer. Active control of high frequency chatter with machine tool feed drives in turning. <em>CIRP Annals</em> 70(1), 309–312 (2021). <a href="https://doi.org/10.1016/j.cirp.2021.04.060">doi:10.1016/j.cirp.2021.04.060</a>.</li>
+</ol>
+
+</body>
+</html>
