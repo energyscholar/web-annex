@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Craft record for Tilly, a 30-ton TL12 ship's boat — ship sheet and power budget.">
+<meta name="robots" content="noindex">
+<title>Tilly · Ship's Boat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+/* Tokens carried over from the Astral Dawn dossier — a sibling craft record. */
+:root{
+  --ground:#0A0E14; --panel:#131A24; --panel-2:#182130; --line:#243244;
+  --text:#D4DDE7; --muted:#8195AA; --dim:#5C6E82;
+  --accent:#C89544; --accent-soft:#8A6A32; --accent-wash:rgba(200,149,68,.10);
+  --alert:#C2453D; --alert-wash:rgba(194,69,61,.12);
+  --go:#4E9E80; --go-wash:rgba(78,158,128,.10);
+  --shadow:0 1px 0 rgba(255,255,255,.03), 0 8px 28px rgba(0,0,0,.45);
+  --stripe:repeating-linear-gradient(135deg,rgba(194,69,61,.16) 0 10px,transparent 10px 20px);
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --ground:#E9EDF1; --panel:#FFFFFF; --panel-2:#F3F6F9; --line:#C6D1DC;
+    --text:#131C27; --muted:#556A7E; --dim:#7D8FA1;
+    --accent:#8A6212; --accent-soft:#B08A3A; --accent-wash:rgba(138,98,18,.09);
+    --alert:#A3322B; --alert-wash:rgba(163,50,43,.10);
+    --go:#2E6A53; --go-wash:rgba(46,106,83,.10);
+    --shadow:0 1px 0 rgba(255,255,255,.8), 0 6px 20px rgba(20,35,50,.10);
+  }
+}
+:root[data-theme="light"]{
+  --ground:#E9EDF1; --panel:#FFFFFF; --panel-2:#F3F6F9; --line:#C6D1DC;
+  --text:#131C27; --muted:#556A7E; --dim:#7D8FA1;
+  --accent:#8A6212; --accent-soft:#B08A3A; --accent-wash:rgba(138,98,18,.09);
+  --alert:#A3322B; --alert-wash:rgba(163,50,43,.10);
+  --go:#2E6A53; --go-wash:rgba(46,106,83,.10);
+  --shadow:0 1px 0 rgba(255,255,255,.8), 0 6px 20px rgba(20,35,50,.10);
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--ground); color:var(--text);
+  font-family:"Source Serif 4",Georgia,"Times New Roman",serif; font-size:16px; line-height:1.55}
+.wrap{max-width:860px; margin:0 auto; padding:28px 20px 72px}
+h1,h2,h3,.kicker,.tag{font-family:"Chakra Petch",Impact,"Arial Narrow",sans-serif}
+h1{font-size:30px; letter-spacing:.02em; margin:2px 0 4px; text-wrap:balance}
+h2{font-size:18px; letter-spacing:.06em; text-transform:uppercase; color:var(--accent);
+  margin:32px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--line)}
+h3{font-size:14px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin:18px 0 6px}
+.kicker{font-size:11.5px; letter-spacing:.20em; text-transform:uppercase; color:var(--dim)}
+.mono,.num,td.num{font-family:"IBM Plex Mono",ui-monospace,monospace; font-variant-numeric:tabular-nums}
+header{border-bottom:2px solid var(--accent-soft); padding-bottom:14px; margin-bottom:6px}
+.sub{color:var(--muted); font-size:14.5px; margin:6px 0 0}
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:14px 16px; box-shadow:var(--shadow); margin:14px 0}
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px}
+.tag{display:inline-block; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--accent); background:var(--accent-wash); border:1px solid var(--accent-soft);
+  border-radius:3px; padding:2px 7px; margin-bottom:9px}
+.tablewrap{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:14.5px}
+td,th{text-align:left; padding:5px 8px 5px 0; border-bottom:1px solid var(--line); vertical-align:top}
+th{font-family:"Chakra Petch",sans-serif; font-size:11.5px; letter-spacing:.10em;
+  text-transform:uppercase; color:var(--muted); font-weight:600}
+td.n{color:var(--muted); width:38%}
+tr:last-child td{border-bottom:none}
+.unknown{color:var(--alert); font-family:"IBM Plex Mono",monospace; font-size:13px}
+.note{background:var(--panel-2); border-left:3px solid var(--accent-soft);
+  padding:10px 13px; margin:12px 0; font-size:14.5px; border-radius:0 4px 4px 0}
+.warn{background:var(--alert-wash); border-left:3px solid var(--alert)}
+.warn h3{color:var(--alert)}
+.stripe{height:5px; background:var(--stripe); border-radius:3px; margin:16px 0}
+ul{margin:8px 0; padding-left:20px} li{margin:4px 0}
+.foot{margin-top:34px; padding-top:12px; border-top:1px solid var(--line);
+  color:var(--dim); font-size:12.5px}
+code{font-family:"IBM Plex Mono",monospace; font-size:13px; color:var(--muted)}
+.diagram{margin:14px 0; padding:10px 12px}
+.diagram svg{width:100%; height:auto; display:block}
+.diagram .hull{fill:var(--panel-2); stroke:var(--accent-soft); stroke-width:2}
+.diagram .part{fill:var(--accent-wash); stroke:var(--line); stroke-width:1.2}
+.diagram .fin{fill:var(--panel-2); stroke:var(--accent); stroke-width:1.5}
+.diagram .gun{stroke:var(--accent); stroke-width:3}
+.diagram .lead{stroke:var(--dim); stroke-width:1}
+.diagram text{fill:var(--text); font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:11px}
+.diagram text.sm{fill:var(--muted)}
+.cap{font-size:12.5px; color:var(--dim); margin:6px 0 0}
+td.r{text-align:right; white-space:nowrap}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">ISS Astral Dawn &middot; Craft record</div>
+  <h1>Tilly &middot; Ship&rsquo;s Boat</h1>
+  <p class="sub">30 tons &middot; TL12 &middot; new, Navy-built &middot; streamlined &middot; crew: pilot &middot; six seats</p>
+</header>
+
+<div class="note">
+  <strong>What she is.</strong> A new, Navy-built ship&rsquo;s boat, named after her owner&rsquo;s
+  grandmother and owned free and clear by her pilot.
+</div>
+
+<h2>Ship sheet</h2>
+<div class="panel"><div class="tablewrap"><table>
+  <thead><tr><th>Component</th><th>Specification</th><th class="r">Tons</th><th class="r">MCr</th></tr></thead>
+  <tbody>
+    <tr><td class="n">Hull</td><td>30 t, streamlined, Hull 12</td><td class="num r">&mdash;</td><td class="num r">1.80</td></tr>
+    <tr><td class="n">Armour</td><td>Crystaliron, Protection 2</td><td class="num r">1.8</td><td class="num r">0.36</td></tr>
+    <tr><td class="n">M-Drive</td><td>Thrust 5</td><td class="num r">1.5</td><td class="num r">3.00</td></tr>
+    <tr><td class="n">Power Plant</td><td>Fusion (TL12), Power 30</td><td class="num r">2</td><td class="num r">2.00</td></tr>
+    <tr><td class="n">Fuel</td><td>4 weeks of operation</td><td class="num r">1</td><td class="num r">&mdash;</td></tr>
+    <tr><td class="n">Bridge</td><td>Cockpit bridge</td><td class="num r">3</td><td class="num r">0.15</td></tr>
+    <tr><td class="n">Computer</td><td>Computer/10</td><td class="num r">&mdash;</td><td class="num r">0.16</td></tr>
+    <tr><td class="n">Sensors</td><td>Basic (DM-4)</td><td class="num r">&mdash;</td><td class="num r">&mdash;</td></tr>
+    <tr><td class="n">Weapons</td><td>Fixed mount, pulse laser (Long, 2D)</td><td class="num r">&mdash;</td><td class="num r">1.10</td></tr>
+    <tr><td class="n">Aerofins</td><td>DM+2 to Pilot checks in atmosphere</td><td class="num r">1.5</td><td class="num r">0.15</td></tr>
+    <tr><td class="n">Cabin space</td><td>6 seats</td><td class="num r">9</td><td class="num r">0.30</td></tr>
+    <tr><td class="n">Airlock</td><td>&mdash;</td><td class="num r">2</td><td class="num r">0.20</td></tr>
+    <tr><td class="n">Cargo</td><td>&mdash;</td><td class="num r">8.2</td><td class="num r">&mdash;</td></tr>
+    <tr><td class="n"><strong>Total</strong></td><td></td><td class="num r"><strong>30</strong></td><td class="num r"><strong>&asymp; 9.22</strong></td></tr>
+  </tbody>
+</table></div></div>
+
+<h2>Power budget</h2>
+<div class="panel"><div class="tablewrap"><table><tbody>
+  <tr><td class="n">Power plant output</td><td class="num">30</td></tr>
+  <tr><td class="n">Used</td><td class="num">25 of 30</td></tr>
+  <tr><td class="n">&nbsp;&nbsp;&middot; M-Drive</td><td class="num">15</td></tr>
+  <tr><td class="n">&nbsp;&nbsp;&middot; Basic systems</td><td class="num">6</td></tr>
+  <tr><td class="n">&nbsp;&nbsp;&middot; Pulse laser</td><td class="num">4</td></tr>
+  <tr><td class="n">Crew</td><td>Pilot</td></tr>
+</tbody></table></div></div>
+
+<h2>Layout</h2>
+<div class="panel diagram">
+<svg role="img" aria-label="Schematic side profile of a 30-ton streamlined ship's boat, nose to the left. From nose to tail: cockpit bridge, cabin with 6 seats, airlock, cargo 8.2 tons, fusion power plant, M-Drive Thrust 5. Aerofins on the hull and a fixed pulse laser mount at the nose." viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg">
+  <path class="hull" d="M30 125 C60 80 110 70 150 70 L560 70 L610 90 L610 160 L560 180 L150 180 C110 180 60 170 30 125 Z"/>
+  <rect class="part" x="88" y="84" width="72" height="82"/>
+  <rect class="part" x="160" y="84" width="100" height="82"/>
+  <rect class="part" x="260" y="84" width="56" height="82"/>
+  <rect class="part" x="316" y="84" width="124" height="82"/>
+  <rect class="part" x="440" y="84" width="72" height="82"/>
+  <rect class="part" x="512" y="84" width="72" height="82"/>
+  <text x="124" y="122" text-anchor="middle">Cockpit</text><text class="sm" x="124" y="137" text-anchor="middle">bridge</text>
+  <text x="210" y="122" text-anchor="middle">Cabin</text><text class="sm" x="210" y="137" text-anchor="middle">6 seats</text>
+  <text x="288" y="122" text-anchor="middle">Airlock</text>
+  <text x="378" y="122" text-anchor="middle">Cargo</text><text class="sm" x="378" y="137" text-anchor="middle">8.2 t</text>
+  <text x="476" y="122" text-anchor="middle">Power</text><text class="sm" x="476" y="137" text-anchor="middle">Plant</text>
+  <text x="548" y="122" text-anchor="middle">M-Drive</text><text class="sm" x="548" y="137" text-anchor="middle">Thrust 5</text>
+  <path class="fin" d="M300 70 L360 70 L400 36 L330 36 Z"/>
+  <line class="lead" x1="365" y1="53" x2="420" y2="30"/>
+  <text x="424" y="28">Aerofins</text>
+  <path class="fin" d="M300 180 L360 180 L400 214 L330 214 Z"/>
+  <line class="gun" x1="30" y1="125" x2="8" y2="125"/>
+  <line class="lead" x1="20" y1="125" x2="52" y2="198"/>
+  <text x="56" y="204">Fixed mount, pulse laser</text>
+</svg>
+<p class="cap">Schematic, not to scale.</p>
+</div>
+
+<p class="foot">
+  Compiled from the owner&rsquo;s approved ship sheet. Sibling record: <a href="../" style="color:var(--accent)">ISS Astral Dawn</a>.
+</p>
+
+</div>
+</body>
+</html>
