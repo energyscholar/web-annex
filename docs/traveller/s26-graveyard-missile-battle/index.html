@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="googlebot" content="noindex, nofollow">
+<style>:root{color-scheme:dark}body{margin:0}</style>
+</head>
+<body>
+<title>Dawn Flight</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700;800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#030509;--panel:#0b111b;--line:#1a2638;--fg:#c8d2e0;--hi:#f4f7fb;--mute:#7a89a0;--cyan:#5fd4f0;--red:#ff5a48;--amber:#ffb347;--green:#5ee38f;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:'Source Serif 4',Georgia,serif;font-size:17px;line-height:1.65}
+.wrap{max-width:900px;margin:0 auto;padding-block:1.5rem 4rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.k{font-family:'JetBrains Mono',monospace;font-size:.7rem;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase}
+h1{font-family:'Oxanium',sans-serif;font-weight:800;font-size:clamp(2.6rem,9vw,5rem);line-height:.95;color:var(--hi);margin:.4rem 0 .5rem;letter-spacing:.04em;text-shadow:0 0 30px rgba(95,212,240,.35)}
+.sub{font-family:'Oxanium',sans-serif;color:var(--amber);letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;margin-bottom:1.2rem}
+.lede{font-size:1.12rem;color:var(--hi);max-width:62ch}
+.screen{position:relative;margin:1.4rem 0 .6rem;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 60px rgba(95,212,240,.08)}
+canvas{display:block;width:100%;height:min(62vh,560px)}
+.hud{position:absolute;inset:0;pointer-events:none;font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--cyan)}
+.hud .tl{position:absolute;left:12px;top:10px;letter-spacing:.12em}
+.hud .tr{position:absolute;right:12px;top:10px;text-align:right}
+.chips{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 20px)}
+.chip{background:rgba(3,5,9,.72);border:1px solid var(--line);border-radius:5px;padding:3px 7px;min-width:92px}
+.chip b{font-family:'Oxanium',sans-serif;color:var(--hi)}
+.chip .bar{height:3px;background:#111a27;margin-top:3px}.chip .bar i{display:block;height:100%;background:var(--cyan)}
+.card{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .6s;width:90%}
+.card .t1{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--amber);letter-spacing:.3em}
+.card .t2{font-family:'Oxanium',sans-serif;font-weight:800;font-size:clamp(1.4rem,4.5vw,2.6rem);color:var(--hi);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 24px rgba(0,0,0,.9),0 0 12px rgba(95,212,240,.4)}
+.ctl{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:.78rem}
+.ctl button{background:var(--panel);color:var(--hi);border:1px solid var(--line);border-radius:6px;padding:.45rem .8rem;font:inherit;cursor:pointer}
+.ctl button:hover{border-color:var(--cyan)}
+.ctl input{flex:1;min-width:140px;accent-color:var(--cyan)}
+.cap{min-height:5.2em;margin:.8rem 0 0;font-size:1.02rem;color:var(--hi);border-left:3px solid var(--amber);padding:.2rem 0 .2rem .9rem}
+h2{font-family:'Oxanium',sans-serif;font-weight:700;font-size:1.5rem;color:var(--hi);margin:2.6rem 0 .5rem;letter-spacing:.05em;text-transform:uppercase}
+.beat{margin:1.1rem 0;padding-left:.9rem;border-left:2px solid var(--line);cursor:pointer}
+.beat:hover{border-color:var(--cyan)}
+.beat .m{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--amber);letter-spacing:.14em}
+.beat h3{font-family:'Oxanium',sans-serif;font-size:1.1rem;color:var(--hi);letter-spacing:.04em;margin:.1rem 0 .2rem}
+.beat p{margin:.2rem 0;max-width:64ch}
+q{color:var(--cyan);font-style:italic}
+details{border:1px solid var(--line);border-radius:6px;margin:.5rem 0;background:var(--panel)}
+summary{cursor:pointer;padding:.45rem .8rem;font-family:'JetBrains Mono',monospace;font-size:.74rem;color:var(--mute);letter-spacing:.06em}
+details .in{padding:.3rem .9rem .8rem;font-family:'JetBrains Mono',monospace;font-size:.74rem;line-height:1.6;overflow-x:auto}
+.in .hit{color:var(--red)}.in .ok{color:var(--green)}.in .cr{color:var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.7rem;margin:1rem 0}
+.ship{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.8rem .9rem;min-width:0}
+.ship b{font-family:'Oxanium',sans-serif;font-size:1.1rem;color:var(--hi);display:block}
+.st{font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:600;letter-spacing:.12em;margin:.15rem 0}
+.sur{color:var(--green)}.wr{color:var(--red)}
+.ship .bar{height:5px;background:#111a27;border-radius:3px;margin:.4rem 0}.ship .bar i{display:block;height:100%;background:var(--cyan);border-radius:3px}
+.ship p{font-size:.88rem;margin:0}
+table{border-collapse:collapse;width:100%;font-size:.95em}
+td,th{border-bottom:1px solid var(--line);padding:.25rem .5rem;text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:600}
+.foot{font-family:system-ui,sans-serif;font-size:.8rem;color:var(--mute);margin-top:2.5rem}
+</style>
+<div class="wrap">
+<div class="k">Garoo · the Graveyard · 045-1106 · after-action</div>
+<h1>DAWN FLIGHT</h1>
+<div class="sub">Five fighters · four pirates · sixty-six minutes</div>
+<p class="lede">The pirates broke and ran. Five Tlatl fighters off the <em>Astral Dawn</em> went after them, with orders to bring the hulls home, not the debris.</p>
+
+<div class="screen" id="screen"><canvas id="cv"></canvas>
+<div class="hud"><div class="tl" id="clock">T+00 MIN</div><div class="tr" id="mis">MISSILES 55</div>
+<div class="card" id="card"><div class="t1" id="c1"></div><div class="t2" id="c2"></div></div>
+<div class="chips" id="chips"></div></div></div>
+<div class="ctl"><button id="play">▶ PLAY</button><button id="prev">◀ TURN</button><button id="next">TURN ▶</button><input type="range" id="scrub" min="0" max="11" step="0.01" value="0"><span id="tn">TURN 0</span></div>
+<div class="cap" id="cap"></div>
+
+<h2>The fight</h2>
+<div id="beats"></div>
+
+<h2>Where it ends</h2>
+<div class="grid">
+<div class="ship"><b>Q · gun barge, 400 t</b><div class="st sur">SURRENDERED</div><div class="bar"><i style="width:32%"></i></div><p>Hull 51/160. Power plant down: she is dark and running on batteries. Gun mount destroyed, crew casualties.</p></div>
+<div class="ship"><b>J · gun barge, 200 t</b><div class="st sur">SURRENDERED</div><div class="bar"><i style="width:65%"></i></div><p>Hull 52/80. Jump drive cracked, armour stripped, crew casualties. Still under power.</p></div>
+<div class="ship"><b>L · cutter, 50 t</b><div class="st sur">SURRENDERED</div><div class="bar"><i style="width:100%"></i></div><p>Untouched. Struck before a single missile reached her. The cleanest prize of the day.</p></div>
+<div class="ship"><b>G · cutter, 50 t</b><div class="st wr">WRECKED</div><div class="bar"><i style="width:0"></i></div><p>Broke up running. A salvageable hulk with survivors in vacc suits drifting nearby.</p></div>
+</div>
+<p><b>Dawn Flight:</b> no damage; the pirates never got a shot at them. 50 of 60 missiles fired, 19 of them self-destructed when their targets struck. <b>10 left.</b></p>
+<p>That's three prizes and a hulk, plus the cutter crippled earlier, and every one of them full of prisoners.</p>
+
+<h2>The ships</h2>
+<details><summary>▸ TLATL LIGHT FIGHTER × 5 · Dawn Flight</summary><div class="in">
+<table><tr><th>Hull</th><td>10 t streamlined · TL12 · hull 4 · armour 0</td></tr>
+<tr><th>Drive</th><td>Thrust 6 · no jump</td></tr>
+<tr><th>Weapons</th><td>missile rack (12 standard missiles, 4D) · pulse laser</td></tr>
+<tr><th>Electronics</th><td>Computer/5 · military sensors</td></tr>
+<tr><th>Crew</th><td>1 pilot, doubling as gunner · Pilot-2, Gunner (turret)-1</td></tr>
+<tr><th>Tactic</th><td>Hold at Long range (~15,000 km). Missiles reach that far (+2 DM); ion barbettes (Medium, 10,000 km) and pulse lasers (Short, 1,250 km) do not.</td></tr></table>
+<p>Source: v0 ship data <code>light_fighter.json</code> (Tlatl-class). Missile load of 12 per the GM.</p></div></details>
+<details><summary>▸ THE PIRATES · Q · J · G · L</summary><div class="in">
+<table><tr><th></th><th>Q</th><th>J</th><th>G, L</th></tr>
+<tr><th>Hull</th><td>400 t · 160 HP</td><td>200 t · 80 HP</td><td>50 t · 20 HP</td></tr>
+<tr><th>Armour</th><td>4</td><td>2</td><td>2</td></tr>
+<tr><th>Thrust</th><td>2</td><td>2</td><td>4</td></tr>
+<tr><th>Guns</th><td>ion barbettes (Medium)</td><td>2 ion barbettes (Medium)</td><td>jury-rigged pulse laser (Short)</td></tr>
+<tr><th>Point defence</th><td>laser turret, Gunner-1</td><td>laser turret, Gunner-1</td><td>the pulse laser, Gunner-1</td></tr>
+<tr><th>Evasion</th><td colspan="3">Pilot-1: −1 to attacks while under power</td></tr></table>
+<p>Hull and armour are the GM's stand-ins: the prep gave tonnage and guns, not combat numbers. None of the pirates carried missiles, and none could reach Long range.</p></div></details>
+<details><summary>▸ RULES USED · Mongoose Traveller 2e, as run in v0</summary><div class="in">
+Turn = 6 minutes. Each fighter launches 1 missile per turn, keeping at least 1 in reserve.<br>
+Launch from Long range: +2 DM; flight time 2 turns.<br>
+Missile attack on arrival: 2D + Gunner 1 + Long 2 − evasion (target's Pilot 1, if under power) vs 8+.<br>
+Point defence on arrival: 2D + Gunner 1 vs 8+ per missile, −1 per extra attempt that turn. No power, no point defence.<br>
+Damage: 4D + Effect − armour.<br>
+Criticals: on Effect 6+, and for every 10% of hull lost (2D location; a repeated location raises severity).<br>
+Disabled: manoeuvre drive or power plant out, or hull at a quarter or less.<br>
+Surrender, after the demand: 2D vs 10+, +1 below half hull, +1 disabled, +1 per other pirate that struck or died (max +2), +1 per turn hit while disabled (max +2).<br>
+Missiles inbound on a ship that has struck are self-destructed.<br>
+All dice were real rolls by Argus at the GM's request.</div></details>
+<p class="foot">Dice by Argus · rulings by the GM · subject to the GM's review.</p>
+</div>
+<script>
+const D={"events":[{"round":0,"kind":"note","text":"The GM's opening volley: five missiles. Three reach their targets. J's point defence kills the one aimed at her. Two hit Q, on top of the hit she had already taken."},{"round":0,"kind":"hit","text":"Q hit: 4D[3, 2, 3, 6] \u2212 armour 4 = 10 \u2192 hull 150/160","ship":"Q","dmg":10},{"round":0,"kind":"hit","text":"Q hit: 4D[5, 4, 2, 3] \u2212 armour 4 = 10 \u2192 hull 140/160","ship":"Q","dmg":10},{"round":0,"kind":"hit","text":"Q hit: 4D[2, 1, 1, 5] \u2212 armour 4 = 5 \u2192 hull 135/160","ship":"Q","dmg":5},{"round":0,"kind":"crit","text":"Q critical (hull down 10%): 2D[6,6]=12 \u2192 Computer","ship":"Q","loc":"Computer"},{"round":1,"kind":"launch","text":"Dawn Flight launches 5 at Q (Long range, +2 DM, 2 turns flight) \u00b7 50 left","targets":{"Q":5}},{"round":2,"kind":"launch","text":"Dawn Flight launches 1 at Q, 4 at J (Long range, +2 DM, 2 turns flight) \u00b7 45 left","targets":{"J":4,"Q":1}},{"round":3,"kind":"launch","text":"Dawn Flight launches 2 at J, 3 at L (Long range, +2 DM, 2 turns flight) \u00b7 40 left","targets":{"J":2,"L":3}},{"round":3,"kind":"pd","text":"Q point defence vs missile 1: 2D[3, 5]+1 = 9 \u2192 KILLED","ship":"Q","ok":true},{"round":3,"kind":"pd","text":"Q point defence vs missile 2: 2D[5, 6]+1\u22121 = 11 \u2192 KILLED","ship":"Q","ok":true},{"round":3,"kind":"pd","text":"Q point defence vs missile 3: 2D[1, 4]+1\u22122 = 4 \u2192 miss","ship":"Q","ok":false},{"round":3,"kind":"pd","text":"Q point defence vs missile 4: 2D[2, 2]+1\u22123 = 2 \u2192 miss","ship":"Q","ok":false},{"round":3,"kind":"pd","text":"Q point defence vs missile 5: 2D[5, 2]+1\u22124 = 4 \u2192 miss","ship":"Q","ok":false},{"round":3,"kind":"hit","text":"Missile at Q: 2D[4, 5]+3\u22121 = 11 HIT (Effect 3) \u00b7 damage 4D[1, 4, 6, 4]+3\u22124 = 14 \u2192 hull 121/160","ship":"Q","dmg":14},{"round":3,"kind":"crit","text":"Q critical (hull down 20%): 2D[2, 3]=5 \u2192 Weapon","ship":"Q","loc":"Weapon"},{"round":3,"kind":"hit","text":"Missile at Q: 2D[3, 4]+3\u22121 = 9 HIT (Effect 1) \u00b7 damage 4D[4, 2, 6, 1]+1\u22124 = 10 \u2192 hull 111/160","ship":"Q","dmg":10},{"round":3,"kind":"crit","text":"Q critical (hull down 30%): 2D[2, 3]=5 \u2192 Weapon (severity 2)","ship":"Q","loc":"Weapon"},{"round":3,"kind":"hit","text":"Missile at Q: 2D[5, 4]+3\u22121 = 11 HIT (Effect 3) \u00b7 damage 4D[3, 5, 1, 5]+3\u22124 = 13 \u2192 hull 98/160","ship":"Q","dmg":13},{"round":4,"kind":"launch","text":"Dawn Flight launches 5 at Q (Long range, +2 DM, 2 turns flight) \u00b7 35 left","targets":{"Q":5}},{"round":4,"kind":"pd","text":"Q point defence vs missile 1: 2D[4, 6]+1 = 11 \u2192 KILLED","ship":"Q","ok":true},{"round":4,"kind":"pd","text":"J point defence vs missile 1: 2D[1, 2]+1 = 4 \u2192 miss","ship":"J","ok":false},{"round":4,"kind":"pd","text":"J point defence vs missile 2: 2D[6, 2]+1\u22121 = 8 \u2192 KILLED","ship":"J","ok":true},{"round":4,"kind":"pd","text":"J point defence vs missile 3: 2D[3, 4]+1\u22122 = 6 \u2192 miss","ship":"J","ok":false},{"round":4,"kind":"pd","text":"J point defence vs missile 4: 2D[3, 3]+1\u22123 = 4 \u2192 miss","ship":"J","ok":false},{"round":4,"kind":"miss","text":"Missile at J: 2D[3, 1]+Gunner 1+Long 2 \u22121 evasive = 6 \u2192 MISS","ship":"J"},{"round":4,"kind":"hit","text":"Missile at J: 2D[4, 3]+3\u22121 = 9 HIT (Effect 1) \u00b7 damage 4D[5, 2, 3, 4]+1\u22122 = 13 \u2192 hull 67/80","ship":"J","dmg":13},{"round":4,"kind":"crit","text":"J critical (hull down 10%): 2D[5, 6]=11 \u2192 Crew","ship":"J","loc":"Crew"},{"round":4,"kind":"hit","text":"Missile at J: 2D[6, 3]+3\u22121 = 11 HIT (Effect 3) \u00b7 damage 4D[2, 6, 2, 4]+3\u22122 = 15 \u2192 hull 52/80","ship":"J","dmg":15},{"round":4,"kind":"crit","text":"J critical (hull down 20%): 2D[2, 4]=6 \u2192 Armour","ship":"J","loc":"Armour"},{"round":4,"kind":"crit","text":"J critical (hull down 30%): 2D[6, 4]=10 \u2192 J-Drive","ship":"J","loc":"J-Drive"},{"round":5,"kind":"launch","text":"Dawn Flight launches 1 at Q, 4 at J (Long range, +2 DM, 2 turns flight) \u00b7 30 left","targets":{"J":4,"Q":1}},{"round":5,"kind":"pd","text":"J point defence vs missile 1: 2D[1, 3]+1 = 5 \u2192 miss","ship":"J","ok":false},{"round":5,"kind":"pd","text":"J point defence vs missile 2: 2D[6, 2]+1\u22121 = 8 \u2192 KILLED","ship":"J","ok":true},{"round":5,"kind":"miss","text":"Missile at J: 2D[1, 1]+Gunner 1+Long 2 \u22121 evasive = 4 \u2192 MISS","ship":"J"},{"round":5,"kind":"pd","text":"L point defence vs missile 1: 2D[6, 3]+1 = 10 \u2192 KILLED","ship":"L","ok":true},{"round":5,"kind":"pd","text":"L point defence vs missile 2: 2D[6, 6]+1\u22121 = 12 \u2192 KILLED","ship":"L","ok":true},{"round":5,"kind":"pd","text":"L point defence vs missile 3: 2D[1, 3]+1\u22122 = 3 \u2192 miss","ship":"L","ok":false},{"round":5,"kind":"miss","text":"Missile at L: 2D[1, 3]+Gunner 1+Long 2 \u22121 evasive = 6 \u2192 MISS","ship":"L"},{"round":6,"kind":"launch","text":"Dawn Flight launches 2 at J, 3 at L (Long range, +2 DM, 2 turns flight) \u00b7 25 left","targets":{"J":2,"L":3}},{"round":6,"kind":"pd","text":"Q point defence vs missile 1: 2D[4, 2]+1 = 7 \u2192 miss","ship":"Q","ok":false},{"round":6,"kind":"pd","text":"Q point defence vs missile 2: 2D[4, 6]+1\u22121 = 10 \u2192 KILLED","ship":"Q","ok":true},{"round":6,"kind":"pd","text":"Q point defence vs missile 3: 2D[1, 6]+1\u22122 = 6 \u2192 miss","ship":"Q","ok":false},{"round":6,"kind":"pd","text":"Q point defence vs missile 4: 2D[5, 2]+1\u22123 = 5 \u2192 miss","ship":"Q","ok":false},{"round":6,"kind":"pd","text":"Q point defence vs missile 5: 2D[6, 6]+1\u22124 = 9 \u2192 KILLED","ship":"Q","ok":true},{"round":6,"kind":"hit","text":"Missile at Q: 2D[4, 5]+3\u22121 = 11 HIT (Effect 3) \u00b7 damage 4D[3, 5, 5, 5]+3\u22124 = 17 \u2192 hull 81/160","ship":"Q","dmg":17},{"round":6,"kind":"crit","text":"Q critical (hull down 40%): 2D[5, 6]=11 \u2192 Crew","ship":"Q","loc":"Crew"},{"round":6,"kind":"miss","text":"Missile at Q: 2D[4, 1]+Gunner 1+Long 2 \u22121 evasive = 7 \u2192 MISS","ship":"Q"},{"round":6,"kind":"hit","text":"Missile at Q: 2D[6, 6]+3\u22121 = 14 HIT (Effect 6) \u00b7 damage 4D[5, 5, 4, 2]+6\u22124 = 18 \u2192 hull 63/160","ship":"Q","dmg":18},{"round":6,"kind":"crit","text":"Q critical (Effect 6+): 2D[5, 4]=9 \u2192 Cargo","ship":"Q","loc":"Cargo"},{"round":6,"kind":"crit","text":"Q critical (hull down 50%): 2D[1, 2]=3 \u2192 Power Plant","ship":"Q","loc":"Power Plant"},{"round":6,"kind":"crit","text":"Q critical (hull down 60%): 2D[4, 3]=7 \u2192 Hull","ship":"Q","loc":"Hull"},{"round":6,"kind":"disable","text":"Q DISABLED: Computer, Weapon, Weapon, Crew, Cargo, Power Plant, Hull; hull 63/160","ship":"Q"},{"round":6,"kind":"demand","text":"Flight Lead, all channels: \"Cut your drives and stand by to be boarded. Surrender, or we keep firing.\""},{"round":6,"kind":"morale","text":"Q surrender check: 2D[4, 1]+DM3 = 8 vs 10+ \u2192 refuses","ship":"Q","ok":false},{"round":6,"kind":"morale","text":"J surrender check: 2D[5, 5]+DM0 = 10 vs 10+ \u2192 SURRENDERS","ship":"J","ok":true},{"round":6,"kind":"morale","text":"L surrender check: 2D[4, 5]+DM1 = 10 vs 10+ \u2192 SURRENDERS","ship":"L","ok":true},{"round":6,"kind":"morale","text":"G surrender check: 2D[2, 5]+DM2 = 9 vs 10+ \u2192 refuses","ship":"G","ok":false},{"round":7,"kind":"launch","text":"Dawn Flight launches 5 at G (Long range, +2 DM, 2 turns flight) \u00b7 20 left","targets":{"G":5}},{"round":7,"kind":"pd","text":"Q point defence: no power, cannot fire","ship":"Q"},{"round":7,"kind":"hit","text":"Missile at Q: 2D[2, 6]+3 = 11 HIT (Effect 3) \u00b7 damage 4D[5, 4, 2, 2]+3\u22124 = 12 \u2192 hull 51/160","ship":"Q","dmg":12},{"round":7,"kind":"abort","text":"4 missile(s) inbound on J: J has struck; Flight Lead commands self-destruct","ship":"J","n":4},{"round":7,"kind":"morale","text":"Q surrender check: 2D[1, 4]+DM6 = 11 vs 10+ \u2192 SURRENDERS","ship":"Q","ok":true},{"round":7,"kind":"morale","text":"G surrender check: 2D[1, 1]+DM2 = 4 vs 10+ \u2192 refuses","ship":"G","ok":false},{"round":8,"kind":"launch","text":"Dawn Flight launches 5 at G (Long range, +2 DM, 2 turns flight) \u00b7 15 left","targets":{"G":5}},{"round":8,"kind":"abort","text":"2 missile(s) inbound on J: J has struck; Flight Lead commands self-destruct","ship":"J","n":2},{"round":8,"kind":"abort","text":"3 missile(s) inbound on L: L has struck; Flight Lead commands self-destruct","ship":"L","n":3},{"round":8,"kind":"morale","text":"G surrender check: 2D[3, 3]+DM2 = 8 vs 10+ \u2192 refuses","ship":"G","ok":false},{"round":9,"kind":"launch","text":"Dawn Flight launches 5 at G (Long range, +2 DM, 2 turns flight) \u00b7 10 left","targets":{"G":5}},{"round":9,"kind":"pd","text":"G point defence vs missile 1: 2D[3, 5]+1 = 9 \u2192 KILLED","ship":"G","ok":true},{"round":9,"kind":"pd","text":"G point defence vs missile 2: 2D[5, 2]+1\u22121 = 7 \u2192 miss","ship":"G","ok":false},{"round":9,"kind":"pd","text":"G point defence vs missile 3: 2D[5, 4]+1\u22122 = 8 \u2192 KILLED","ship":"G","ok":true},{"round":9,"kind":"pd","text":"G point defence vs missile 4: 2D[2, 3]+1\u22123 = 3 \u2192 miss","ship":"G","ok":false},{"round":9,"kind":"pd","text":"G point defence vs missile 5: 2D[4, 1]+1\u22124 = 2 \u2192 miss","ship":"G","ok":false},{"round":9,"kind":"hit","text":"Missile at G: 2D[3, 5]+3\u22121 = 10 HIT (Effect 2) \u00b7 damage 4D[2, 6, 5, 4]+2\u22122 = 17 \u2192 hull 3/20","ship":"G","dmg":17},{"round":9,"kind":"crit","text":"G critical (hull down 10%): 2D[4, 3]=7 \u2192 Hull","ship":"G","loc":"Hull"},{"round":9,"kind":"crit","text":"G critical (hull down 20%): 2D[1, 4]=5 \u2192 Weapon","ship":"G","loc":"Weapon"},{"round":9,"kind":"crit","text":"G critical (hull down 30%): 2D[6, 5]=11 \u2192 Crew","ship":"G","loc":"Crew"},{"round":9,"kind":"crit","text":"G critical (hull down 40%): 2D[1, 6]=7 \u2192 Hull (severity 2)","ship":"G","loc":"Hull"},{"round":9,"kind":"crit","text":"G critical (hull down 50%): 2D[5, 2]=7 \u2192 Hull (severity 3)","ship":"G","loc":"Hull"},{"round":9,"kind":"crit","text":"G critical (hull down 60%): 2D[4, 1]=5 \u2192 Weapon (severity 2)","ship":"G","loc":"Weapon"},{"round":9,"kind":"crit","text":"G critical (hull down 70%): 2D[5, 1]=6 \u2192 Armour","ship":"G","loc":"Armour"},{"round":9,"kind":"crit","text":"G critical (hull down 80%): 2D[5, 6]=11 \u2192 Crew (severity 2)","ship":"G","loc":"Crew"},{"round":9,"kind":"hit","text":"Missile at G: 2D[1, 5]+3\u22121 = 8 HIT (Effect 0) \u00b7 damage 4D[1, 3, 3, 5]+0\u22122 = 10 \u2192 hull 0/20","ship":"G","dmg":10},{"round":9,"kind":"wreck","text":"G breaks up: hull 0. A tumbling hulk; crew escaping in suits","ship":"G"},{"round":10,"kind":"abort","text":"5 missile(s) inbound on G: G has broken up; Flight Lead commands self-destruct","ship":"G","n":5},{"round":11,"kind":"abort","text":"5 missile(s) inbound on G: G has broken up; Flight Lead commands self-destruct","ship":"G","n":5},{"round":11,"kind":"end","text":"Battle over after 11 turns (66 minutes). Fired 50; 10 missiles left in the flight."}],"frames":[{"round":0,"ships":{"Q":{"pos":[28000,-10000],"state":"fighting","hull":135,"max":160},"J":{"pos":[30000,-14000],"state":"fighting","hull":80,"max":80},"L":{"pos":[30000,-16000],"state":"fighting","hull":20,"max":20},"G":{"pos":[30000,-18000],"state":"fighting","hull":20,"max":20}}},{"round":1,"ships":{"Q":{"pos":[29017,-10763],"state":"fighting","hull":135,"max":160},"J":{"pos":[31017,-14763],"state":"fighting","hull":80,"max":80},"L":{"pos":[32034,-17526],"state":"fighting","hull":20,"max":20},"G":{"pos":[32034,-19526],"state":"fighting","hull":20,"max":20}}},{"round":2,"ships":{"Q":{"pos":[32068,-13051],"state":"fighting","hull":135,"max":160},"J":{"pos":[34068,-17051],"state":"fighting","hull":80,"max":80},"L":{"pos":[38137,-22103],"state":"fighting","hull":20,"max":20},"G":{"pos":[38137,-24103],"state":"fighting","hull":20,"max":20}}},{"round":3,"ships":{"Q":{"pos":[37154,-16865],"state":"fighting","hull":98,"max":160},"J":{"pos":[39154,-20865],"state":"fighting","hull":80,"max":80},"L":{"pos":[48308,-29731],"state":"fighting","hull":20,"max":20},"G":{"pos":[48308,-31731],"state":"fighting","hull":20,"max":20}}},{"round":4,"ships":{"Q":{"pos":[44274,-22205],"state":"fighting","hull":98,"max":160},"J":{"pos":[46274,-26205],"state":"fighting","hull":52,"max":80},"L":{"pos":[62547,-40410],"state":"fighting","hull":20,"max":20},"G":{"pos":[62547,-42410],"state":"fighting","hull":20,"max":20}}},{"round":5,"ships":{"Q":{"pos":[53428,-29071],"state":"fighting","hull":98,"max":160},"J":{"pos":[55428,-33071],"state":"fighting","hull":52,"max":80},"L":{"pos":[80855,-54141],"state":"fighting","hull":20,"max":20},"G":{"pos":[80855,-56141],"state":"fighting","hull":20,"max":20}}},{"round":6,"ships":{"Q":{"pos":[64616,-37462],"state":"disabled","hull":63,"max":160},"J":{"pos":[66616,-41462],"state":"surrendered","hull":52,"max":80},"L":{"pos":[103231,-70923],"state":"surrendered","hull":20,"max":20},"G":{"pos":[103231,-72923],"state":"fighting","hull":20,"max":20}}},{"round":7,"ships":{"Q":{"pos":[76821,-46616],"state":"surrendered","hull":51,"max":160},"J":{"pos":[78821,-50616],"state":"surrendered","hull":52,"max":80},"L":{"pos":[127642,-89231],"state":"surrendered","hull":20,"max":20},"G":{"pos":[129676,-92757],"state":"fighting","hull":20,"max":20}}},{"round":8,"ships":{"Q":{"pos":[89026,-55770],"state":"surrendered","hull":51,"max":160},"J":{"pos":[91026,-59770],"state":"surrendered","hull":52,"max":80},"L":{"pos":[152052,-107539],"state":"surrendered","hull":20,"max":20},"G":{"pos":[160189,-115642],"state":"fighting","hull":20,"max":20}}},{"round":9,"ships":{"Q":{"pos":[101231,-64923],"state":"surrendered","hull":51,"max":160},"J":{"pos":[103231,-68923],"state":"surrendered","hull":52,"max":80},"L":{"pos":[176463,-125847],"state":"surrendered","hull":20,"max":20},"G":{"pos":[194770,-141578],"state":"wrecked","hull":0,"max":20}}},{"round":10,"ships":{"Q":{"pos":[113436,-74077],"state":"surrendered","hull":51,"max":160},"J":{"pos":[115436,-78077],"state":"surrendered","hull":52,"max":80},"L":{"pos":[200873,-144155],"state":"surrendered","hull":20,"max":20},"G":{"pos":[231386,-169039],"state":"wrecked","hull":0,"max":20}}},{"round":11,"ships":{"Q":{"pos":[125642,-83231],"state":"surrendered","hull":51,"max":160},"J":{"pos":[127642,-87231],"state":"surrendered","hull":52,"max":80},"L":{"pos":[225283,-162463],"state":"surrendered","hull":20,"max":20},"G":{"pos":[268002,-196501],"state":"wrecked","hull":0,"max":20}}}]};
+const BEATS={
+0:["CONTACT","The big barge Q takes two hits that were already in flight, on top of an earlier one. Her fire control goes dark."],
+1:["DAWN FLIGHT COMMITS","Five fighters settle fifteen thousand kilometres astern. That is Long range: their missiles reach it and the pirates' guns don't. Five birds away at Q."],
+2:["SPREAD THE LOAD","One more at Q, four at the smaller barge J. Ten missiles are in the dark."],
+3:["FIRST BLOOD","Q's gunner kills two missiles by eye. Three get through and her starboard gun mount is torn out. Hull 98/160."],
+4:["J BLEEDS","Two hits on J. The first kills men at their stations; the second strips armour and cracks the jump drive. Hull 52/80."],
+5:["THE SHARPSHOOTER","Cutter L's laser plucks two missiles out of space and her pilot jinks the third. Nothing lands this turn."],
+6:["Q GOES DARK","Five missiles reach Q at once, and the last strikes dead centre. Her power plant scrams and her drive flame dies.<br><q>Cut your drives and stand by to be boarded.</q><br>J and L strike their colours together. Q refuses, and G keeps running."],
+7:["PRESSURE","Q, with no power left for point defence, eats one more missile. <q>We yield. We've got wounded.</q> The whole flight swings onto G."],
+8:["THE RUNNER","G pulls away at four gravities and won't answer. Missiles still inbound on J and L self-destruct harmlessly far astern."],
+9:["G BREAKS UP","G's laser kills two of the next five. The third hits, and the little cutter comes apart in a cascade of criticals. Emergency beacons spark away from the wreck."],
+10:["STAND DOWN","The missiles still chasing G self-destruct. Nothing pirate is under power."],
+11:["BOARD COUNT","<q>Dawn Flight to all stations. Three struck, one hulk. Holding ten birds. Somebody bring a boarding party.</q>"]};
+const FL=[0.8,-0.6], PERP=[0.6,0.8], LONG=15000, TEND=11;
+const F=D.frames, EV=D.events;
+const COL={Q:'#ff5a48',J:'#ff7a48',L:'#ff9a5a',G:'#ffb07a'};
+const SIZE={Q:15,J:11,L:6.5,G:6.5};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- data derived from the dice ----------
+const launches=EV.filter(e=>e.kind==='launch');
+const targetAt=r=>{for(let i=r;i>=0;i--){const l=launches.find(e=>e.round===i);if(l)return Object.keys(l.targets)[0]}return'Q'};
+function shipPos(k,t){t=Math.max(0,Math.min(TEND,t));const a=Math.floor(t),b=Math.min(TEND,a+1),u=t-a;
+  const pa=F[a].ships[k].pos,pb=F[b].ships[k].pos;return[pa[0]+(pb[0]-pa[0])*u,pa[1]+(pb[1]-pa[1])*u]}
+function anchor(r){r=Math.max(0,Math.min(TEND,r));const k=r>=10?'Q':targetAt(r);const p=F[r].ships[k].pos;
+  return[p[0]-FL[0]*LONG-PERP[0]*3000,p[1]-FL[1]*LONG-PERP[1]*3000]}
+function flightPos(t){const a=Math.floor(t),u=t-a,ea=u*u*(3-2*u);const A=anchor(a),B=anchor(a+1);return[A[0]+(B[0]-A[0])*ea,A[1]+(B[1]-A[1])*ea]}
+// missiles: one per launch, with a fate read off the arrival-turn events
+const M=[];
+for(const l of launches){let n=0;for(const [k,c] of Object.entries(l.targets))for(let i=0;i<c;i++)M.push({k,L:l.round,A:l.round+2,fi:(n++)%5,seed:Math.random()})}
+const byArr={};M.forEach(m=>{(byArr[m.A+m.k]=byArr[m.A+m.k]||[]).push(m)});
+for(const key in byArr){const ms=byArr[key],r=ms[0].A,k=ms[0].k;
+  const ab=EV.find(e=>e.round===r&&e.kind==='abort'&&e.ship===k);
+  if(ab){ms.forEach((m,i)=>{m.fate='abort';m.end=r-0.35-i*0.04});continue}
+  const pd=EV.filter(e=>e.round===r&&e.kind==='pd'&&e.ship===k&&e.ok);
+  const att=EV.filter(e=>e.round===r&&e.ship===k&&(e.kind==='hit'||e.kind==='miss'));
+  let i=0;pd.forEach(()=>{if(ms[i]){ms[i].fate='pd';ms[i].end=r-0.1-0.05*i;i++}});
+  att.forEach((e,j)=>{if(ms[i]){ms[i].fate=e.kind;ms[i].dmg=e.dmg||0;ms[i].end=r+0.02*j;i++}});
+  for(;i<ms.length;i++){ms[i].fate='miss';ms[i].end=r+0.05}}
+function misPos(m,t){const u=(t-m.L)/(m.A-m.L);const s=flightPos(m.L),f=fpOff(s,m.fi);const e=shipPos(m.k,m.A);
+  const mx=(f[0]+e[0])/2+PERP[0]*(m.seed-.5)*16000,my=(f[1]+e[1])/2+PERP[1]*(m.seed-.5)*16000;
+  const v=1-u;return[v*v*f[0]+2*v*u*mx+u*u*e[0],v*v*f[1]+2*v*u*my+u*u*e[1]]}
+function fpOff(p,i){const o=[[0,0],[-1,-1],[-1,1],[-2,-2],[-2,2]][i];return[p[0]+FL[0]*o[0]*900+PERP[0]*o[1]*900,p[1]+FL[1]*o[0]*900+PERP[1]*o[1]*900]}
+function stateAt(k,t){const r=Math.floor(Math.max(0,Math.min(TEND,t)));let s=F[r].ships[k].state;
+  // ship state changes at the end of its round; G breaks up at the moment of the killing hit
+  return s}
+function hullAt(k,t){return F[Math.floor(Math.max(0,Math.min(TEND,t)))].ships[k].hull}
+const MAXH={Q:160,J:80,L:20,G:20};
+function misLeft(t){let n=55;launches.forEach(l=>{if(l.round+0.1<=t)n-=Object.values(l.targets).reduce((a,b)=>a+b,0)});return n}
+// ---------- canvas ----------
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W=0,H=0,DPR=1;
+function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',size);size();
+const stars=[...Array(420)].map(()=>({x:Math.random(),y:Math.random(),z:Math.random()**2,tw:Math.random()*6}));
+const nebula=[...Array(5)].map(()=>({x:Math.random(),y:Math.random(),r:.25+Math.random()*.35,h:[200,260,330,20][Math.floor(Math.random()*4)]}));
+function camAt(t){const r=Math.floor(Math.max(0,Math.min(TEND,t)));
+  const box=r0=>{const pts=[anchor(r0)];const live=new Set(['Q','J','L','G'].filter(k=>['fighting','disabled'].includes(F[r0].ships[k].state)));
+    M.forEach(m=>{if(m.L<=r0&&m.end>r0-0.2)live.add(m.k)});if(!live.size)['Q','J','L'].forEach(k=>live.add(k));
+    live.forEach(k=>pts.push(F[r0].ships[k].pos));if(r0>0)live.forEach(k=>pts.push(F[r0-1].ships[k].pos));
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});
+    return[(x0+x1)/2,(y0+y1)/2,Math.max(x1-x0,(y1-y0)*1.6,22000)*1.35]};
+  const a=box(r),b=box(Math.min(TEND,r+1)),u=t-r,e=u*u*(3-2*u);return a.map((v,i)=>v+(b[i]-v)*e)}
+let shake=0,flash=0;const parts=[];const fired=new Set();
+function boom(p,big,col){shake=Math.max(shake,big?14:5);flash=Math.max(flash,big?.55:.18);
+  for(let i=0;i<(big?70:22);i++){const a=Math.random()*6.283,s=(big?1:.5)*(20+Math.random()*120);parts.push({x:p[0],y:p[1],vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,dec:.5+Math.random()*.9,c:col||(Math.random()<.5?'#fff2c0':'#ff8a3a'),sz:big?2.4:1.4,world:true})}
+  parts.push({ring:true,x:p[0],y:p[1],r:0,life:1,big})}
+let t=0,playing=false,last=performance.now();
+function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(playing){t+=dt/2.6;if(t>=TEND+.6){t=TEND+.6;playing=false;setBtn()}}
+  const tc=Math.min(t,TEND);const [cxm,cym,span]=camAt(tc);const sc=W/span;
+  const sx=(shake&&!reduce)?(Math.random()-.5)*shake:0,sy=(shake&&!reduce)?(Math.random()-.5)*shake:0;shake*=.88;if(shake<.3)shake=0;
+  const P=p=>[W/2+(p[0]-cxm)*sc+sx,H/2+(p[1]-cym)*sc+sy];
+  cx.fillStyle='#010207';cx.fillRect(0,0,W,H);
+  nebula.forEach(n=>{const g=cx.createRadialGradient(n.x*W,n.y*H,0,n.x*W,n.y*H,n.r*W);g.addColorStop(0,`hsla(${n.h},70%,40%,.10)`);g.addColorStop(1,'transparent');cx.fillStyle=g;cx.fillRect(0,0,W,H)});
+  stars.forEach(s=>{const px=((s.x*W-cxm*sc*.02*s.z)%W+W)%W,py=((s.y*H-cym*sc*.02*s.z)%H+H)%H;cx.globalAlpha=.25+.6*s.z*(0.7+0.3*Math.sin(now/700+s.tw));cx.fillStyle='#cfe6ff';cx.fillRect(px,py,s.z*1.8+.4,s.z*1.8+.4)});cx.globalAlpha=1;
+  // grid
+  cx.strokeStyle='rgba(95,212,240,.05)';cx.lineWidth=1;const g=10000*sc;if(g>14){const ox=(W/2-cxm*sc)%g,oy=(H/2-cym*sc)%g;cx.beginPath();for(let x=ox;x<W;x+=g){cx.moveTo(x,0);cx.lineTo(x,H)}for(let y=oy;y<H;y+=g){cx.moveTo(0,y);cx.lineTo(W,y)}cx.stroke()}
+  // ion range ring around barges under power
+  ['Q','J'].forEach(k=>{if(stateAt(k,tc)!=='fighting')return;const p=P(shipPos(k,tc));cx.setLineDash([4,6]);cx.strokeStyle='rgba(255,90,72,.28)';cx.beginPath();cx.arc(p[0],p[1],10000*sc,0,6.283);cx.stroke();cx.setLineDash([]);
+    if(k==='Q'&&tc<6){cx.fillStyle='rgba(255,90,72,.6)';cx.font='10px JetBrains Mono';cx.fillText('ION RANGE · 10,000 KM',p[0]-60,p[1]-10000*sc-6)}});
+  // pirates
+  ['Q','J','L','G'].forEach(k=>{const p=P(shipPos(k,tc)),st=stateAt(k,tc);
+    const gBreak=k==='G'&&tc>=9.02;const s=SIZE[k];
+    cx.save();cx.translate(p[0],p[1]);cx.rotate(Math.atan2(FL[1],FL[0])+(st==='fighting'?0:tc*.15*(k==='G'?3:1)));
+    if(st==='fighting'){const fl=1+Math.random()*.5;const gr=cx.createLinearGradient(-s,0,-s*4.5*fl,0);gr.addColorStop(0,'rgba(255,220,160,.95)');gr.addColorStop(.4,'rgba(255,120,60,.6)');gr.addColorStop(1,'transparent');cx.fillStyle=gr;cx.beginPath();cx.moveTo(-s*.9,-s*.35);cx.lineTo(-s*4.5*fl,0);cx.lineTo(-s*.9,s*.35);cx.fill()}
+    if(gBreak){for(let i=0;i<5;i++){cx.save();const d=(tc-9)*18*(i+1);cx.rotate(i*1.3);cx.translate(d,0);cx.rotate(tc*(i+1));cx.fillStyle='#6b5650';cx.fillRect(-3,-2,6,4);cx.restore()}}
+    else{cx.fillStyle=st==='surrendered'?'#7d8a80':'#3a2c2c';cx.strokeStyle=st==='surrendered'?'#5ee38f':COL[k];cx.lineWidth=1.6;cx.beginPath();
+      if(s>9){cx.moveTo(s,0);cx.lineTo(s*.4,-s*.6);cx.lineTo(-s,-s*.6);cx.lineTo(-s,s*.6);cx.lineTo(s*.4,s*.6)}else{cx.moveTo(s*1.3,0);cx.lineTo(-s,-s*.7);cx.lineTo(-s*.5,0);cx.lineTo(-s,s*.7)}
+      cx.closePath();cx.fill();cx.stroke()}
+    cx.restore();
+    if(st==='disabled'&&Math.random()<.5)parts.push({x:shipPos(k,tc)[0],y:shipPos(k,tc)[1],vx:(Math.random()-.5)*40,vy:(Math.random()-.5)*40,life:.6,dec:1.4,c:'#ffd27a',sz:1.2,world:true});
+    if(st==='surrendered'&&Math.sin(now/180)>.4){cx.fillStyle='#5ee38f';cx.beginPath();cx.arc(p[0],p[1]-s-6,2.5,0,6.283);cx.fill()}
+    cx.font='600 11px Oxanium, sans-serif';cx.fillStyle=gBreak?'#a07070':st==='surrendered'?'#5ee38f':COL[k];
+    cx.fillText(k+(gBreak?' · WRECK':st==='surrendered'?' · STRUCK':st==='disabled'?' · DEAD IN SPACE':''),p[0]+s+6,p[1]+4)});
+  // missiles
+  M.forEach(m=>{if(tc<m.L+.05||tc>m.end+.0001&&!(tc<m.end+.02))return;if(tc>m.end)return;
+    for(let j=6;j>=0;j--){const tt=tc-j*.035;if(tt<m.L+.05)continue;const p=P(misPos(m,tt));cx.globalAlpha=(1-j/7)*.8;cx.fillStyle=j?'#ffd9a0':'#ffffff';cx.beginPath();cx.arc(p[0],p[1],j?1.3:2.1,0,6.283);cx.fill()}
+    cx.globalAlpha=1;const p=P(misPos(m,tc));const gl=cx.createRadialGradient(p[0],p[1],0,p[0],p[1],8);gl.addColorStop(0,'rgba(255,240,200,.7)');gl.addColorStop(1,'transparent');cx.fillStyle=gl;cx.fillRect(p[0]-8,p[1]-8,16,16);
+    if(m.fate==='pd'&&m.end-tc<.12){const s=P(shipPos(m.k,tc));cx.strokeStyle='rgba(120,255,240,.9)';cx.lineWidth=1.3;cx.beginPath();cx.moveTo(s[0],s[1]);cx.lineTo(p[0],p[1]);cx.stroke()}});
+  // trigger effects as missiles end
+  M.forEach((m,i)=>{if(fired.has(i))return;if(tc>=m.end&&tc<m.end+.3){fired.add(i);const w=misPos(m,m.end);
+      if(m.fate==='hit')boom(w,true);else if(m.fate==='pd')boom(w,false,'#9ff');else if(m.fate==='abort')boom(w,false,'#ccd');else boom(w,false,'#888')}});
+  // fighters
+  const fp=flightPos(tc);for(let i=0;i<5;i++){const p=P(fpOff(fp,i));cx.save();cx.translate(p[0],p[1]);cx.rotate(Math.atan2(FL[1],FL[0]));
+    const gr=cx.createLinearGradient(-4,0,-20,0);gr.addColorStop(0,'rgba(150,230,255,.95)');gr.addColorStop(1,'transparent');cx.fillStyle=gr;cx.fillRect(-20,-1.4,16,2.8);
+    cx.fillStyle='#dff6ff';cx.beginPath();cx.moveTo(7,0);cx.lineTo(-4,-4);cx.lineTo(-2,0);cx.lineTo(-4,4);cx.closePath();cx.fill();cx.restore()}
+  {const p=P(fp);cx.font='600 11px Oxanium, sans-serif';cx.fillStyle='#5fd4f0';cx.fillText('DAWN FLIGHT ×5',p[0]-40,p[1]+22)}
+  // particles
+  for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt*(q.dec||1.2);if(q.life<=0){parts.splice(i,1);continue}
+    if(q.ring){q.r+=dt*(q.big?160:70);const p=P([q.x,q.y]);cx.strokeStyle=`rgba(255,220,170,${q.life*.7})`;cx.lineWidth=2;cx.beginPath();cx.arc(p[0],p[1],q.r,0,6.283);cx.stroke();
+      if(q.big){const g2=cx.createRadialGradient(p[0],p[1],0,p[0],p[1],40*q.life+6);g2.addColorStop(0,`rgba(255,255,230,${q.life})`);g2.addColorStop(.4,`rgba(255,150,60,${q.life*.6})`);g2.addColorStop(1,'transparent');cx.fillStyle=g2;cx.fillRect(p[0]-50,p[1]-50,100,100)}continue}
+    const p=P([q.x,q.y]);const ox=q.vx*(1-q.life)*1.4,oy=q.vy*(1-q.life)*1.4;cx.globalAlpha=q.life;cx.fillStyle=q.c;cx.fillRect(p[0]+ox,p[1]+oy,q.sz,q.sz)}
+  cx.globalAlpha=1;
+  if(flash>0&&!reduce){cx.fillStyle=`rgba(255,240,220,${flash*.35})`;cx.fillRect(0,0,W,H);flash*=.85;if(flash<.01)flash=0}
+  // vignette + scanlines
+  const vg=cx.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.75);vg.addColorStop(0,'transparent');vg.addColorStop(1,'rgba(0,0,0,.7)');cx.fillStyle=vg;cx.fillRect(0,0,W,H);
+  cx.fillStyle='rgba(0,0,0,.12)';for(let y=0;y<H;y+=3)cx.fillRect(0,y,W,1);
+  hud(tc);requestAnimationFrame(draw)}
+// ---------- HUD + text ----------
+const $=id=>document.getElementById(id);let shownTurn=-1;
+function hud(tc){const r=Math.floor(tc);$('clock').textContent='T+'+String(Math.round(tc*6)).padStart(2,'0')+' MIN · TURN '+r;$('mis').textContent='MISSILES '+misLeft(tc)+' / 55';
+  $('scrub').value=tc;$('tn').textContent='TURN '+r;
+  $('chips').innerHTML=['Q','J','L','G'].map(k=>{const st=k==='G'&&tc>=9.02?'wrecked':stateAt(k,tc),h=k==='G'&&tc>=9.02?0:hullAt(k,tc);
+    return`<div class="chip"><b>${k}</b> <span style="color:${st==='surrendered'?'#5ee38f':st==='wrecked'?'#ff5a48':st==='disabled'?'#ffb347':'#c8d2e0'}">${st==='fighting'?'RUNNING':st.toUpperCase()}</span><div class="bar"><i style="width:${100*h/MAXH[k]}%"></i></div></div>`}).join('');
+  if(r!==shownTurn){shownTurn=r;const b=BEATS[r];$('c1').textContent='TURN '+r+' · T+'+r*6+' MIN';$('c2').textContent=b[0];$('cap').innerHTML=b[1];
+    const c=$('card');c.style.opacity=1;clearTimeout(c._t);c._t=setTimeout(()=>c.style.opacity=0,1600)}}
+function setBtn(){$('play').textContent=playing?'❚❚ PAUSE':'▶ PLAY'}
+$('play').onclick=()=>{if(t>=TEND+.5){t=0;fired.clear()}playing=!playing;setBtn()};
+const jump=v=>{t=Math.max(0,Math.min(TEND,v));fired.clear();M.forEach((m,i)=>{if(m.end<t)fired.add(i)})};
+$('prev').onclick=()=>{playing=false;setBtn();jump(Math.ceil(t)-1)};
+$('next').onclick=()=>{playing=false;setBtn();jump(Math.floor(t)+1)};
+$('scrub').oninput=e=>{playing=false;setBtn();jump(+e.target.value)};
+// story beats with dice accordions
+const fmt=e=>{const c=e.kind==='hit'||e.kind==='wreck'?'hit':e.kind==='crit'?'cr':(e.kind==='morale'&&e.ok)||(e.kind==='pd'&&e.ok)?'ok':'';return`<div class="${c}">${e.text}</div>`};
+$('beats').innerHTML=Object.entries(BEATS).map(([r,b])=>{const ev=EV.filter(e=>e.round==r);
+  return`<div class="beat" data-r="${r}"><div class="m">TURN ${r} · T+${r*6} MIN</div><h3>${b[0]}</h3><p>${b[1]}</p>${ev.length?`<details onclick="event.stopPropagation()"><summary>▸ dice (${ev.length})</summary><div class="in">${ev.map(fmt).join('')}</div></details>`:''}</div>`}).join('');
+document.querySelectorAll('.beat').forEach(el=>el.onclick=()=>{playing=false;setBtn();jump(+el.dataset.r);$('screen').scrollIntoView({behavior:'smooth',block:'center'})});
+requestAnimationFrame(draw);
+</script>
+
+</body>
+</html>
