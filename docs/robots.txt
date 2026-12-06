@@ -1,3 +1,5 @@
+# NOTE: this file is served at /web-annex/robots.txt and crawlers IGNORE it (they read only
+# the host root). Game pages are kept out of search by <meta name="robots" content="noindex"> in each page.
 User-agent: *
 Allow: /
 Disallow: /traveller/
