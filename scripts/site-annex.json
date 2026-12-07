@@ -1,0 +1,37 @@
+{
+ "note": "The web annex, as plan 1797 leaves it. Read by scripts/site-check.py (and, for its redirects, by scripts/conform.py). Paths are relative to the docs root.",
+ "site": "annex",
+ "base_url": "https://energyscholar.github.io/web-annex/",
+ "root": "../docs",
+ "landing": "index.html",
+ "peer_url": "https://freethemath.org/",
+ "game_prefixes": ["traveller/", "astral-dawn/", "maps/", "s1*-prep/"],
+ "redirects": [
+  {"from": "ashkin-teller/index.html", "to": "https://freethemath.org/ashkin-teller/"},
+  {"from": "acs-closure/index.html", "to": "acs-closure-v2/"}
+ ],
+ "unlisted": [
+  {"page": "search-suppression/index.html", "why": "delisted from the landing page", "robots": "noindex"},
+  {"page": "train-the-trainer/index.html", "why": "delisted from the landing page", "robots": null},
+  {"page": "criticality-detection/dev/mounts.html", "why": "developer page", "robots": null},
+  {"page": "diamond-node/critical-lines/dev/engine-demo.html", "why": "developer page", "robots": "noindex"},
+  {"page": "vtt-mockups/index.html", "why": "mock-ups, not a tutorial", "robots": "noindex, nofollow"},
+  {"page": "kicked-chatter/index.html", "why": "unlisted and unlinked", "robots": "noindex"}
+ ],
+ "removed": ["criticality-math-kernel/index.html"],
+ "indexed": ["kicked-recovery/index.html"],
+ "author": {"name": "Bruce Stephenson", "orcid": "0009-0005-6842-6686"},
+ "research_links": [
+  "criticality-compass/",
+  "kicked-recovery/",
+  "https://doi.org/10.5281/zenodo.23965603",
+  "https://doi.org/10.5281/zenodo.24672270",
+  "https://arxiv.org/abs/2601.22389"
+ ],
+ "status_pages": ["criticality-compass/index.html", "criticality-compass/introduction/index.html"],
+ "doi_lock": {"dir": "diamond-node/", "list": "doi-lock.txt"},
+ "forbidden_terms": [],
+ "fragment_exempt": [
+  {"page": "renormalization-group/index.html", "fragment": "fnref6", "why": "a back-link that was already dangling on a page this work does not edit"}
+ ]
+}

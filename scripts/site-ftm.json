@@ -1,0 +1,20 @@
+{
+ "note": "freethemath.org, as plan 1797 leaves it. Read by scripts/site-check.py with --root set to a checkout of that site; nothing of this tooling is committed there. peer_root is this repository's docs, used only to read a stub target's title.",
+ "site": "ftm",
+ "base_url": "https://freethemath.org/",
+ "root": null,
+ "landing": "index.html",
+ "peer_url": "https://energyscholar.github.io/web-annex/",
+ "peer_root": "../docs",
+ "game_prefixes": [],
+ "redirects": [
+  {"from": "compass/index.html", "to": "https://energyscholar.github.io/web-annex/criticality-compass/introduction/"}
+ ],
+ "unlisted": [],
+ "removed": [],
+ "indexed": [],
+ "research_links": ["https://arxiv.org/abs/2601.22389"],
+ "status_pages": [],
+ "forbidden_terms": ["Compass", "Poised Realm", "annex-tracker", "back to the easy version", "indicator-builder", "§8c", "§8d", "multiplicative logarithm", "Binder minim", "abrupt transition appears"],
+ "fragment_exempt": []
+}
