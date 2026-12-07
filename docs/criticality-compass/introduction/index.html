@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exploring complexity at the edge — the Criticality Compass</title>
+<meta name="description" content="A short video on why complexity is so hard to pin down, then five pictures showing how the Criticality Compass is designed to explore complexity at the edge between order and disorder.">
+<meta name="author" content="Bruce Stephenson">
+<link rel="canonical" href="https://energyscholar.github.io/web-annex/criticality-compass/introduction/">
+<meta name="color-scheme" content="dark light">
+<meta property="og:title" content="Exploring complexity at the edge: the Criticality Compass">
+<meta property="og:description" content="Complexity lives between order and disorder. The Criticality Compass is designed to find that edge, read how far a system is from it, and help keep it there.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://energyscholar.github.io/web-annex/criticality-compass/introduction/">
+<meta property="og:image" content="https://energyscholar.github.io/web-annex/criticality-compass/introduction/img/compass-thumb.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Exploring complexity at the edge: the Criticality Compass">
+<meta name="twitter:description" content="Complexity lives between order and disorder. The Criticality Compass is designed to find that edge, read how far a system is from it, and help keep it there.">
+<meta name="twitter:image" content="https://energyscholar.github.io/web-annex/criticality-compass/introduction/img/compass-thumb.png">
+<style>
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #cbd5e1;
+  --heading: #f1f5f9;
+  --muted: #94a3b8;
+  --dim: #334155;
+  --link: #60a5fa;
+  --blue: #3b82f6;
+  --amber: #f59e0b;
+  --cyan: #06b6d4;
+  --tt-bg: #1a2744;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f8fafc;
+    --text: #1e293b;
+    --heading: #0f172a;
+    --muted: #475569;
+    --dim: #cbd5e1;
+    --link: #1d4ed8;
+    --tt-bg: #ffffff;
+  }
+  /* figures keep their dark slate frame in both themes */
+  figure { color: #cbd5e1; }
+  figure figcaption { color: #cbd5e1; }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 760px; margin: 0 auto; padding: 2.5rem 1rem 3rem; }
+h1, h2, h3 { color: var(--heading); font-weight: 650; line-height: 1.2; }
+h1 { font-size: 2.4rem; letter-spacing: -0.02em; text-align: center; }
+h2 { font-size: 1.6rem; margin: 3rem 0 1rem; padding-bottom: 0.45rem; border-bottom: 1px solid var(--dim); }
+h3 { font-size: 1.25rem; margin: 2.5rem 0 0.8rem; }
+p { margin-bottom: 1rem; }
+strong { color: var(--heading); }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible, .tip:focus-visible {
+  outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 3px;
+}
+.lead { font-size: 1.15rem; color: var(--heading); max-width: 36em; margin: 1rem auto 1.5rem; text-align: center; }
+blockquote, q { color: var(--heading); }
+
+/* Video: responsive 16:9 */
+.video { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #334155; }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-links { font-size: 0.92rem; color: var(--muted); margin: 0.6rem 0 0; text-align: center; }
+.video-links a { margin: 0 0.5rem; }
+.video-note { font-size: 0.85rem; color: var(--muted); text-align: center; margin-top: 0.2rem; }
+
+/* Figures */
+figure {
+  background: var(--card); border: 1px solid #334155; border-radius: 12px;
+  overflow: hidden; margin: 1.5rem 0;
+}
+figure img { display: block; width: 100%; height: auto; }
+figure.narrow img { max-width: 520px; margin: 0 auto; }
+figcaption { font-size: 0.85rem; color: #94a3b8; padding: 0.6rem 1rem 0.8rem; border-top: 1px solid #334155; }
+.tag { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; font-weight: 700; color: #f59e0b; margin-right: 0.35em; }
+
+.posit { border-left: 3px solid var(--amber); padding: 0.4rem 0 0.4rem 1.1rem; margin: 1.5rem 0; color: var(--heading); }
+.footnote { font-size: 0.85rem; color: var(--muted); margin-top: 1.2rem; }
+
+/* Folds: native details, all closed, no script */
+details.more { margin: -0.4rem 0 1.2rem; border-left: 2px solid var(--dim); padding-left: 0.9rem; }
+details.more > summary { cursor: pointer; list-style: none; display: inline-block; font-size: 0.85rem; color: var(--link); }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary .arrow { display: inline-block; transition: transform 0.2s; }
+details.more[open] > summary .arrow { transform: rotate(90deg); }
+details.more > summary .what { color: var(--muted); margin-left: 0.3rem; }
+details.more[open] > summary { margin-bottom: 0.6rem; }
+details.more p { font-size: 0.95rem; }
+
+/* The toy: a live phase transition */
+.toy { background: var(--card); border: 1px solid #334155; border-radius: 12px; margin: 1.5rem 0; padding: 1rem 1rem 0; color: #cbd5e1; }
+.toy h4 { color: #f1f5f9; font-size: 1.05rem; font-weight: 650; text-align: center; margin: 0 0 0.2rem; }
+.toy .toy-invite { text-align: center; font-size: 0.95rem; color: #cbd5e1; margin: 0 auto 0.6rem; max-width: 34em; }
+.toy-gauge { display: block; width: 230px; max-width: 70%; height: auto; margin: 0 auto 0.4rem; }
+.toy-gauge .needle { transition: transform 0.12s linear; }
+.toy-stage { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid #334155; background: #0b1120; aspect-ratio: 8 / 5; }
+.toy-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: pan-y; }
+.toy-state { position: absolute; left: 0.6rem; bottom: 0.5rem; font-size: 0.78rem; color: #f1f5f9; background: rgba(15,23,42,0.72); padding: 0.15rem 0.55rem; border-radius: 999px; pointer-events: none; }
+.toy-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1.2rem; padding: 0.9rem 0 1rem; font-size: 0.85rem; }
+.toy-controls .wide { grid-column: 1 / -1; }
+.toy-controls label, .toy-controls .lbl { display: block; color: #94a3b8; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.3rem; }
+.toy-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.toy button { font: inherit; font-size: 0.88rem; color: #f1f5f9; background: #0f172a; border: 1px solid #475569; border-radius: 999px; padding: 0.35rem 0.9rem; cursor: pointer; }
+.toy button:hover { border-color: #94a3b8; }
+.toy button[aria-pressed="true"] { background: #f59e0b; border-color: #f59e0b; color: #0f172a; font-weight: 600; }
+.toy button:focus-visible, .toy input:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
+.toy input[type=range] { width: 100%; accent-color: #f59e0b; }
+.temp-wrap { position: relative; padding-bottom: 0.2rem; }
+.temp-wrap .edge-mark { position: absolute; top: 1.55rem; transform: translateX(-50%); font-size: 0.75rem; color: #f59e0b; white-space: nowrap; pointer-events: none; }
+.temp-wrap .edge-mark::before { content: ""; display: block; width: 2px; height: 0.55rem; background: #f59e0b; margin: 0 auto 0.1rem; }
+.temp-ends { display: flex; justify-content: space-between; font-size: 0.78rem; color: #94a3b8; margin-top: 0.1rem; }
+.seg { display: inline-flex; border: 1px solid #475569; border-radius: 999px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 0.3rem 0.85rem; }
+.swatches { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+.swatches button { padding: 0; width: 2.6rem; height: 1.6rem; border-radius: 6px; overflow: hidden; display: flex; border: 2px solid #334155; }
+.swatches button span { flex: 1; }
+.swatches button[aria-pressed="true"] { border-color: #f59e0b; background: none; }
+.toy figcaption { margin: 0 -1rem; }
+.toy-fallback img { display: block; width: 100%; height: auto; }
+@media (max-width: 700px) {
+  .toy { padding: 0.8rem 0.7rem 0; }
+  .toy figcaption { margin: 0 -0.7rem; }
+  .toy-controls { grid-template-columns: 1fr; gap: 0.8rem; }
+  .toy-stage { aspect-ratio: 1 / 1; }
+}
+/* Comparison table */
+.table-wrap { overflow-x: auto; margin: 1rem 0 1.5rem; }
+table.compare { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+table.compare th, table.compare td { border-bottom: 1px solid var(--dim); padding: 0.45rem 0.5rem; vertical-align: top; }
+table.compare thead th { color: var(--heading); font-weight: 600; text-align: center; }
+table.compare tbody th { text-align: left; font-weight: 500; color: var(--text); }
+table.compare td { text-align: center; }
+
+/* Contact */
+.byline { font-size: 0.98rem; }
+.byline .name { font-size: 1.15rem; font-weight: 700; color: var(--heading); }
+.contact-links { list-style: none; margin: 0.6rem 0 1rem; }
+.contact-links li { margin: 0.2rem 0; overflow-wrap: anywhere; }
+
+footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--dim); text-align: center; font-size: 0.85rem; color: var(--muted); }
+footer p { margin: 0 auto 0.6rem; }
+
+/* Tooltips */
+.tip { position: relative; border-bottom: 1px dotted var(--muted); cursor: help; }
+.tip .tt {
+  display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  background: var(--tt-bg); border: 1px solid var(--muted); border-radius: 8px;
+  padding: 0.55rem 0.8rem; font-size: 0.82rem; font-weight: 400; color: var(--text);
+  width: max-content; max-width: 300px; z-index: 10; line-height: 1.5; text-align: left;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+}
+.tip:hover .tt, .tip:focus .tt { display: block; }
+
+/* Citation superscripts and reference list */
+.fn { font-size: 0.65em; vertical-align: super; line-height: 0; color: var(--muted); margin-left: 1px; }
+.fn:hover { color: var(--text); }
+.notes { margin-top: 1rem; font-size: 0.85rem; color: var(--muted); }
+.notes ol { padding-left: 1.4rem; }
+.notes li { margin-bottom: 0.35rem; overflow-wrap: anywhere; }
+.notes a { color: var(--muted); }
+.notes a.doi { color: var(--link); }
+
+@media (max-width: 700px) {
+  body { font-size: 16px; }
+  h1 { font-size: 1.9rem; }
+  h2 { font-size: 1.35rem; }
+  h3 { font-size: 1.12rem; }
+  .lead { font-size: 1.02rem; }
+  .tip .tt { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; transform: none; max-width: none; width: auto; }
+  figure.narrow img { max-width: 100%; }
+  table.compare { font-size: 0.74rem; }
+  table.compare th, table.compare td { padding: 0.35rem 0.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+<!-- BEGIN NAVCSS: written by scripts/ride-build.py from ride/stations.json, do not hand-edit -->
+<link rel="stylesheet" href="../../css/station-nav.css">
+<!-- END NAVCSS -->
+</head>
+<body>
+<!-- BEGIN HATCH: written by scripts/ride-build.py from ride/stations.json, do not hand-edit -->
+<a class="hatch" data-station="9" href="../../ride/#station-9">back to the easy version</a>
+<!-- END HATCH -->
+<div class="container">
+
+<header>
+  <h1>Exploring complexity at the edge</h1>
+  <p class="lead">What makes something complex? Sabine Hossenfelder calls understanding complexity the biggest gap in science, and the Criticality Compass is a new tool intended to explore that gap.</p>
+  <div class="video">
+    <iframe src="https://www.youtube-nocookie.com/embed/KPUZiWMNe-g" title="Sabine Hossenfelder: The Biggest Gap in Science: Complexity" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </div>
+  <p class="video-links"><a href="https://www.youtube.com/watch?v=KPUZiWMNe-g">Watch on YouTube</a> · <a href="#now-what">Skip the video →</a></p>
+  <p class="video-note">The last two minutes or so (from about 16:20) are a sponsor message.</p>
+</header>
+
+<main>
+<h2 id="now-what">OK, I watched the video. Now what?</h2>
+<p>Sabine's point is that nobody yet has a convincing way to measure complexity.<sup><a class="fn" href="#n1" id="r1">1</a></sup> This page does not claim to fill that gap. It takes one idea from her video, the interesting middle between order and disorder, and follows it to an open question in science: does the complexity a system actually achieves peak at that middle? The Criticality Compass is a tool built to explore that question.</p>
+
+<section id="middle">
+  <h3>Order, disorder, and the interesting middle</h3>
+  <p>At about 1:45, Sabine pours milk into coffee. First they sit apart; at the end they are fully mixed. Both are simple. The swirls in between are the interesting part. Complexity, she says, sits <q>between strict order and maximum disorder</q>.</p>
+  <p>The coffee is an analogy for <em>in between</em>, not a critical point. Physics has a sharper version. Take a magnet. Cold, its tiny atomic magnets all line up: order. Hot, they point every which way: disorder. Going between them is a <span class="tip" tabindex="0">phase transition<span class="tt">A change in a material's overall behaviour when a setting crosses a threshold, like water freezing or a magnet losing its magnetism.</span></span>.</p>
+  <p>At one exact temperature in between, the magnet sits at its critical point. Patches of aligned atoms form at every size. Being poised at that point is called <span class="tip" tabindex="0">criticality<span class="tt">The state of a system poised exactly at the boundary between two kinds of behaviour, such as order and disorder.</span></span>.</p>
+  <figure>
+    <img src="img/compass-f1.svg" width="605" height="259" alt="Three square snapshots of a simulated magnet. Left: almost every cell is the same colour, all aligned. Middle, outlined in amber: patches of both colours in every size, from single cells to large blobs. Right: a fine speckle of both colours with no large patches.">
+    <figcaption><span class="tag">Simulated</span>Three snapshots of a simple model magnet. Cold (left) it is ordered; hot (right) it is disordered; at the critical point (middle) it forms patches of every size.</figcaption>
+  </figure>
+  <figure class="toy" id="toy" aria-labelledby="toy-title">
+    <h4 id="toy-title">Paint with a phase transition</h4>
+    <p class="toy-invite">Here it is live, with up to four colours. Slide toward the edge and watch the patches grow. Leave it alone and it paints.</p>
+    <div class="toy-live" hidden>
+      <svg class="toy-gauge" viewBox="0 0 240 150" role="img" aria-label="Gauge: how far the toy is from the edge">
+        <path d="M 30 120 A 90 90 0 0 1 106.0 31.1" fill="none" stroke="#3b82f6" stroke-width="16"/>
+        <path d="M 106.0 31.1 A 90 90 0 0 1 134.0 31.1" fill="none" stroke="#f59e0b" stroke-width="16"/>
+        <path d="M 134.0 31.1 A 90 90 0 0 1 210 120" fill="none" stroke="#94a3b8" stroke-width="16"/>
+        <text x="120" y="14" text-anchor="middle" fill="#f59e0b" font-size="12">the edge</text>
+        <text x="30" y="142" text-anchor="middle" fill="#60a5fa" font-size="12">ordered</text>
+        <text x="210" y="142" text-anchor="middle" fill="#94a3b8" font-size="12">disordered</text>
+        <g class="needle" transform="rotate(0 120 120)"><line x1="120" y1="120" x2="120" y2="44" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/></g>
+        <circle cx="120" cy="120" r="7" fill="#f8fafc"/>
+      </svg>
+      <div class="toy-stage">
+        <canvas aria-label="A live, colourful lattice. Cold, it settles into large single-colour regions; at the edge, patches of every size swirl and merge; hot, it is fine noise."></canvas>
+        <span class="toy-state" aria-live="polite"></span>
+      </div>
+      <div class="toy-controls">
+        <div class="wide temp-wrap">
+          <label for="toy-temp">Temperature</label>
+          <input id="toy-temp" type="range" min="0" max="1000" step="1" value="444">
+          <span class="edge-mark">the edge</span>
+          <div class="temp-ends"><span>ordered ←</span><span>→ disordered</span></div>
+        </div>
+        <div>
+          <span class="lbl" id="toy-q-lbl">Colours</span>
+          <div class="seg" role="group" aria-labelledby="toy-q-lbl">
+            <button type="button" data-q="2" aria-pressed="false">2</button><button type="button" data-q="3" aria-pressed="true">3</button><button type="button" data-q="4" aria-pressed="false">4</button>
+          </div>
+        </div>
+        <div>
+          <span class="lbl" id="toy-pal-lbl">Palette</span>
+          <div class="swatches" role="group" aria-labelledby="toy-pal-lbl"></div>
+        </div>
+        <div>
+          <label for="toy-speed">Speed</label>
+          <input id="toy-speed" type="range" min="1" max="5" step="1" value="3">
+        </div>
+        <div class="toy-buttons" style="align-self:end">
+          <button type="button" class="b-play" aria-pressed="false">Pause</button>
+          <button type="button" class="b-hold" aria-pressed="false">Hold it near the edge</button>
+          <button type="button" class="b-art" aria-pressed="false">Art mode</button>
+        </div>
+      </div>
+    </div>
+    <noscript><div class="toy-fallback"><img src="img/compass-f1.svg" width="605" height="259" alt="Three square snapshots of a simulated magnet: all aligned when cold, patches of every size at the critical point, fine speckle when hot."></div></noscript>
+    <figcaption><span class="tag">Simulated, live</span>A Potts model, a magnet whose atoms can take two, three or four colours, like milk swirling into coffee. Cold it orders; hot it is disordered; at the edge patches of every size form. “Hold it near the edge” steers the temperature back to just on the ordered side whenever it drifts. In this toy we know exactly where the edge is. The real Compass is designed to find it from a system's data, without being told.</figcaption>
+  </figure>
+  <p class="posit">Here is the idea this page is built on. Criticality is the point of greatest complexity, between the ordered and the disordered state.</p>
+  <p>It has strong support. It is not settled fact.</p>
+</section>
+
+<section id="gauge">
+  <h3>A gauge: how far from the edge?</h3>
+  <p>One mark of a complex system, Sabine says, is sitting near an edge. At about 10:23, as she quotes Kauffman, the most complex systems seem to live on the edge of chaos.<sup><a class="fn" href="#n2" id="r2">2</a></sup> Her recap at about 11:51 is short: <q>the closer the more complex</q>.</p>
+  <p>So closeness matters. Physics already knows that near a critical point a system recovers more slowly from small knocks, and its swings grow. The <a href="https://freethemath.org/">front page</a> shows them as warnings. They are background physics, not the Compass's method.</p>
+  <p>The Compass is designed to read the distance itself, from a system's data. A reading like that is meant to be, in effect, a measure of a system's <strong>potential for complexity</strong>. That is Sabine's baby, more complex than a clockwork for <q>what it could go on to do</q> (about 1:15).</p>
+  <figure>
+    <img src="img/compass-f2.svg" width="605" height="403" alt="A half-circle dial above the three magnet snapshots. The dial runs from blue on the left, labelled ordered, through an amber band at the top, labelled the edge, to grey on the right, labelled disordered. Its needle points into the blue, part way toward the edge.">
+    <figcaption><span class="tag">Schematic</span>A gauge over the magnets of Figure 1. The needle shows where one system sits between order and disorder, and how far it is from the edge.</figcaption>
+  </figure>
+  <p>There is good evidence for this; open the fold for it.</p>
+  <details class="more">
+    <summary>more <span class="arrow">▸</span><span class="what">the evidence</span></summary>
+    <p>At the edge of chaos, a close cousin of the critical point, networks of simple units compute best.<sup><a class="fn" href="#n3" id="r3">3</a></sup> The range of signals a network can respond to is widest at criticality.<sup><a class="fn" href="#n4" id="r4">4</a>,<a class="fn" href="#n5" id="r5">5</a></sup> Living brains appear to sit just below it.<sup><a class="fn" href="#n6" id="r6">6</a></sup></p>
+    <p>The evidence is strongest for capacity: near the edge, systems can compute, respond and learn best. Whether the complexity they actually achieve also peaks there is still an open question.</p>
+  </details>
+  <p>So criticality is the opportunity, not the whole story. A plain magnet at its critical temperature is exactly critical, yet it learns nothing and does nothing, like Sabine's rock. Closeness to criticality measures potential, not achieved complexity.</p>
+</section>
+
+<section id="crossroads">
+  <h3>Sometimes the edge is a crossroads</h3>
+  <p>A magnet has one main setting, its temperature, so its edge is a single point on a line. Most real systems have several settings.</p>
+  <p>With two settings, the picture becomes a map. Each kind of behaviour fills its own region, and the edges between regions are lines. Lines can meet. Edges that meet like this are the subject of <span class="tip" tabindex="0">multicriticality<span class="tt">Criticality with several settings at once, where two or more edges between kinds of behaviour meet at one point.</span></span>.</p>
+  <figure class="narrow">
+    <img src="img/compass-f3.svg" width="461" height="360" alt="A map with setting 1 across and setting 2 up. Three shaded regions are labelled one kind of order, another kind of order, and disorder. Three amber edge lines separate them and meet at a single white dot, labelled edges meet here.">
+    <figcaption><span class="tag">Schematic</span>A map with two settings. Three kinds of behaviour fill three regions. The amber edges between them meet at one point.</figcaption>
+  </figure>
+  <p>Those meeting places may be where the richest behaviour is. Several kinds of order are close at hand, and a small nudge can tip the system toward any of them. So in real systems the edge is often not one line but a crossroads.</p>
+  <p>Finding and following that kind of edge is what the Compass is designed for.<sup><a class="fn" href="#n7" id="r7">7</a></sup></p>
+</section>
+
+<section id="tiller">
+  <h3>A tiller: staying on the edge</h3>
+  <p>Real systems drift, so the Compass has a second aim. It is designed to give <span class="tip" tabindex="0">feedback<span class="tt">Information about a system's current state, handed back so it can change what happens next.</span></span> while the system runs, so that a person or a controller can follow the edge. Think of a hand on a tiller, making small corrections as the boat drifts.</p>
+  <p>That means the Compass is meant to be an active tool, not just a passive measuring instrument. It is designed to steer a system and hold it near the edge, just <span class="tip" tabindex="0">subcritical<span class="tt">Just on the ordered side of the edge.</span></span>, which is where living brains appear to sit.<sup><a class="fn" href="#n6">6</a></sup></p>
+  <figure class="narrow">
+    <img src="img/compass-f4.svg" width="461" height="360" alt="The two-setting map again. A dashed green path runs along the amber edge between one kind of order and disorder, staying just inside the ordered side and heading toward the meeting point. Where it drifts away from the edge, short white arrows point from the path down toward the edge line. A label reads: steered, and held just on the ordered side of the edge.">
+    <figcaption><span class="tag">Schematic</span>The map of Figure 3. A steered path (green) follows one edge toward the crossroads, held just on its ordered side. When it drifts away, a correction (white arrows) pulls it back toward the edge.</figcaption>
+  </figure>
+  <p>The same reading can serve two opposite purposes. For a power grid or a heart rhythm, the edge is a danger to stay clear of. For a brain or a leaf, it is where the interesting behaviour lives.</p>
+  <details class="more">
+    <summary>more <span class="arrow">▸</span><span class="what">Sabine's feedback, and ours</span></summary>
+    <p>At about 11:29 Sabine says that feedback, the way complex systems learn and adapt, seems <q>missing from the measures</q> of complexity we have. Her feedback is the system changing itself. The Compass's feedback is meant to be an instrument reading, handed back to whoever runs the system. The link is a shared idea, not an answer to her point.</p>
+  </details>
+</section>
+
+<section id="point">
+  <h3>What would we point it at?</h3>
+  <p>Some living systems seem to keep themselves near the edge on their own. The hair cells of the inner ear appear to tune themselves close to an instability, which makes hearing exquisitely sensitive. Brain circuits appear to return toward criticality after being disturbed.</p>
+  <details class="more">
+    <summary>more <span class="arrow">▸</span><span class="what">sources</span></summary>
+    <p>Hair cells tuned close to an instability: Camalet and colleagues.<sup><a class="fn" href="#n8" id="r8">8</a></sup> Brain circuits returning toward criticality: Ma and colleagues.<sup><a class="fn" href="#n9" id="r9">9</a></sup></p>
+  </details>
+  <p>The idea is to give such a system a small, safe nudge away from the edge, then watch how it finds its way back, and gently steer it to compare. That could help explore whether, and how, nature itself steers toward the edge: a way to read the hidden regulator. The Compass is designed to do the nudging, the watching and the steering. This is a hope, not a result.</p>
+</section>
+
+<section id="leaf">
+  <h3>A living example: a leaf</h3>
+  <p>A leaf breathes through tiny pores that open and close. Peak and colleagues filmed cocklebur leaves by the faint glow of their chlorophyll.<sup><a class="fn" href="#n10" id="r10">10</a></sup> Under some conditions, patches of leaf pores acted together, opening and closing in rich, complicated patterns. Statistically, the patches behaved like simple computers built from many cells.</p>
+  <p>We read this as a leaf working near an edge of the kind this page describes. That reading is ours; the paper does not mention criticality.</p>
+  <figure class="narrow">
+    <img src="img/compass-f5.svg" width="518" height="302" alt="A drawing of a leaf covered in a grid of small dots. Bright cyan dots, the open pores, cluster in irregular patches; dark dots, the closed pores, fill the spaces between them.">
+    <figcaption><span class="tag">Schematic</span>Not data. A leaf with patches of open (cyan) and closed (dark) pores, of the kind Peak and colleagues imaged.</figcaption>
+  </figure>
+</section>
+
+<section id="stands">
+  <h3>Where this stands</h3>
+  <p>Whether the complexity systems actually achieve also peaks at criticality is an open question in science. The Criticality Compass is a tool built to explore this open question. It sits inside the larger one Sabine names: understanding complexity is the biggest gap in science, and the Compass is a new tool intended to explore that gap, not to close it.</p>
+  <details class="more">
+    <summary>more <span class="arrow">▸</span><span class="what">the pushback, and a note on terms</span></summary>
+    <p>The idea behind this page is that criticality is the point of greatest complexity, and closeness to it is a measure of a system's potential for complexity. It is a long-standing idea with strong support.</p>
+    <p>The best-known claim that evolution pushes systems to the edge of chaos did not hold up when it was re-tested.<sup><a class="fn" href="#n11" id="r11">11</a></sup><sup><a class="fn" href="#fn-edge" id="r-edge">*</a></sup></p>
+    <p class="footnote" id="fn-edge">* <em>Edge of chaos</em> (from the study of dynamics) and <em>critical point</em> (from the study of phase transitions) are related ideas, not the same idea. This page uses the critical point. <a href="#r-edge" aria-label="Back to text">↑</a></p>
+  </details>
+  <p>The Compass is early work, but it is already running, on one real system: a sound loop in a room that howls when the volume is turned up too far. In its best run so far it walked along the edge of that howl, holding just short of it, for over an hour and a half. It is not yet reliable.</p>
+  <details class="more">
+    <summary>more <span class="arrow">▸</span><span class="what">the details</span></summary>
+    <p>The Compass's published design note describes the first stage: a verdict of <em>at the edge, not at it, or can't tell yet</em>, for edges with several settings.<sup><a class="fn" href="#n7">7</a></sup> The sound loop is a microphone and loudspeakers in a room. They howl if the volume is turned up too far, like the squeal when a microphone gets too close to a speaker.</p>
+    <p>With one speaker, using only small test sounds and how long they rang on, the Compass found where the howl begins to within a few percent. With two speakers the system has two settings, and its edge is a line rather than a point; the best run so far walked along that line. A repeat run held less well, which is why the Compass is not yet reliable. It has not yet been tried on any other real system.</p>
+  </details>
+  <p>Pieces of this have been tried before, mostly in computer models; to our knowledge no ready-to-use tool does all of it for real systems.</p>
+  <details class="more">
+    <summary>more <span class="arrow">▸</span><span class="what">what exists, and how the Compass differs</span></summary>
+    <p>Chialvo and colleagues showed that feedback can steer a system to its critical point and hold it there. They did this in computer models of three different systems, a magnet, a flock and a neural network, one setting at a time.<sup><a class="fn" href="#n12" id="r12">12</a></sup> Early-warning toolkits such as ewstools watch real data for the warning signs of a tipping point.<sup><a class="fn" href="#n13" id="r13">13</a></sup></p>
+    <p>The Compass is designed to differ in three ways. It is meant to work on real systems, not only computer models; to handle several settings at once, not one; and to need no model of the system.</p>
+    <div class="table-wrap">
+    <table class="compare">
+      <thead>
+        <tr><th scope="col"></th><th scope="col">Watches for warning signs</th><th scope="col">Reads distance from the edge</th><th scope="col">Handles several settings</th><th scope="col">Steers the system</th><th scope="col">Works on real systems</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Early-warning toolkits, e.g. ewstools<sup><a class="fn" href="#n13">13</a></sup></th><td>✓</td><td>partly</td><td>✗</td><td>✗</td><td>✓</td></tr>
+        <tr><th scope="row">Feedback-to-criticality method<sup><a class="fn" href="#n12">12</a></sup> (shown in computer models)</th><td>✓</td><td>✓</td><td>✗</td><td>✓</td><td>✗</td></tr>
+        <tr><th scope="row">Criticality Compass (designed to)</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>one so far</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+  <p>The Compass is a tool, not a discovery. Nobody yet knows what will be found with it. It is intended to be shared with other scientists, and the author hopes that others will use it to make important discoveries about complexity. Like Sabine's baby, it is interesting for what it could go on to do.</p>
+</section>
+
+<h2 id="references">References</h2>
+<section class="notes" aria-label="References">
+  <ol>
+    <li id="n1">S. Hossenfelder, <em>The Biggest Gap in Science: Complexity</em>, YouTube video, 18:46. <a class="doi" href="https://www.youtube.com/watch?v=KPUZiWMNe-g">youtube.com/watch?v=KPUZiWMNe-g</a> <a href="#r1" aria-label="Back to text">↑</a></li>
+    <li id="n2">S. Kauffman, <em>The Origins of Order</em>, Oxford University Press (1993). <a href="#r2" aria-label="Back to text">↑</a></li>
+    <li id="n3">N. Bertschinger &amp; T. Natschläger, “Real-time computation at the edge of chaos in recurrent neural networks”, <em>Neural Computation</em> 16(7):1413–1436 (2004). <a class="doi" href="https://doi.org/10.1162/089976604323057443">doi:10.1162/089976604323057443</a> <a href="#r3" aria-label="Back to text">↑</a></li>
+    <li id="n4">O. Kinouchi &amp; M. Copelli, “Optimal dynamical range of excitable networks at criticality”, <em>Nature Physics</em> 2(5):348–351 (2006). <a class="doi" href="https://doi.org/10.1038/nphys289">doi:10.1038/nphys289</a> <a href="#r4" aria-label="Back to text">↑</a></li>
+    <li id="n5">W. L. Shew &amp; D. Plenz, “The functional benefits of criticality in the cortex”, <em>The Neuroscientist</em> 19(1):88–100 (2013). <a class="doi" href="https://doi.org/10.1177/1073858412445487">doi:10.1177/1073858412445487</a> <a href="#r5" aria-label="Back to text">↑</a></li>
+    <li id="n6">V. Priesemann et al., “Spike avalanches in vivo suggest a driven, slightly subcritical brain state”, <em>Frontiers in Systems Neuroscience</em> 8:108 (2014). <a class="doi" href="https://doi.org/10.3389/fnsys.2014.00108">doi:10.3389/fnsys.2014.00108</a> <a href="#r6" aria-label="Back to text">↑</a></li>
+    <li id="n7">B. Stephenson, <em>The Criticality Compass: design of an instrument for finding and following multivariate criticality — design note</em>, v0.1, Zenodo (2026). <a class="doi" href="https://doi.org/10.5281/zenodo.23965604">doi:10.5281/zenodo.23965604</a> <a href="#r7" aria-label="Back to text">↑</a></li>
+    <li id="n8">S. Camalet, T. Duke, F. Jülicher &amp; J. Prost, “Auditory sensitivity provided by self-tuned critical oscillations of hair cells”, <em>PNAS</em> 97(7):3183–3188 (2000). <a class="doi" href="https://doi.org/10.1073/pnas.97.7.3183">doi:10.1073/pnas.97.7.3183</a> <a href="#r8" aria-label="Back to text">↑</a></li>
+    <li id="n9">Z. Ma, G. G. Turrigiano, R. Wessel &amp; K. B. Hengen, “Cortical circuit dynamics are homeostatically tuned to criticality in vivo”, <em>Neuron</em> 104(4):655–664 (2019). <a class="doi" href="https://doi.org/10.1016/j.neuron.2019.08.031">doi:10.1016/j.neuron.2019.08.031</a> <a href="#r9" aria-label="Back to text">↑</a></li>
+    <li id="n10">D. Peak, J. D. West, S. M. Messinger &amp; K. A. Mott, “Evidence for complex, collective dynamics and emergent, distributed computation in plants”, <em>PNAS</em> 101(4):918–922 (2004). <a class="doi" href="https://doi.org/10.1073/pnas.0307811100">doi:10.1073/pnas.0307811100</a> <a href="#r10" aria-label="Back to text">↑</a></li>
+    <li id="n11">M. Mitchell, P. T. Hraber &amp; J. P. Crutchfield, “Revisiting the edge of chaos: evolving cellular automata to perform computations”, <em>Complex Systems</em> 7(2):89–130 (1993). <a href="#r11" aria-label="Back to text">↑</a></li>
+    <li id="n12">D. R. Chialvo, S. A. Cannas, T. S. Grigera, D. A. Martin &amp; D. Plenz, “Controlling a complex system near its critical point via temporal correlations”, <em>Scientific Reports</em> 10:12145 (2020). <a class="doi" href="https://doi.org/10.1038/s41598-020-69154-0">doi:10.1038/s41598-020-69154-0</a> <a href="#r12" aria-label="Back to text">↑</a></li>
+    <li id="n13">T. M. Bury, “ewstools: A Python package for early warning signals of bifurcations in time series data”, <em>Journal of Open Source Software</em> 8(82):5038 (2023). <a class="doi" href="https://doi.org/10.21105/joss.05038">doi:10.21105/joss.05038</a> <a href="#r13" aria-label="Back to text">↑</a></li>
+  </ol>
+</section>
+
+<section id="contact">
+  <h2>Contact</h2>
+  <div class="byline">
+    <p><span class="name">Bruce Stephenson</span> — Independent researcher, critical transitions and early-warning signals. B.A. Physics, Reed College.</p>
+    <ul class="contact-links">
+      <li>ORCID: <a href="https://orcid.org/0009-0005-6842-6686">0009-0005-6842-6686</a></li>
+      <li><a href="mailto:energyscholar@gmail.com">energyscholar@gmail.com</a></li>
+      <li><a href="https://linkedin.com/in/stephensonbruce">linkedin.com/in/stephensonbruce</a></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Figures are generated from simulated or schematic data. <a href="https://freethemath.org/">Free The Math</a></p>
+</footer>
+</div>
+<script>
+/* Paint with a phase transition: a live 2D q-state Potts model (heat-bath, checkerboard).
+   Vanilla JS, no libraries, no network. J = k = 1, so the edge is T_c = 1/ln(1 + sqrt(q)). */
+(function () {
+  "use strict";
+  var fig = document.getElementById("toy");
+  if (!fig || !window.requestAnimationFrame) return;
+  var live = fig.querySelector(".toy-live");
+  live.hidden = false;
+
+  var canvas = fig.querySelector("canvas"), ctx = canvas.getContext("2d");
+  var stage = fig.querySelector(".toy-stage"), stateEl = fig.querySelector(".toy-state");
+  var needle = fig.querySelector(".needle");
+  var tempIn = document.getElementById("toy-temp"), speedIn = document.getElementById("toy-speed");
+  var bPlay = fig.querySelector(".b-play"), bHold = fig.querySelector(".b-hold"), bArt = fig.querySelector(".b-art");
+  var qBtns = fig.querySelectorAll("[data-q]"), swatchBox = fig.querySelector(".swatches");
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Temperature slider: 0..1000 maps to T/T_c from 0.6 to 1.5; the edge sits at 444. */
+  var R0 = 0.6, R1 = 1.5, HOLD = 0.94;
+  function toRatio(v) { return R0 + (R1 - R0) * v / 1000; }
+  function toSlider(r) { return Math.round(1000 * (r - R0) / (R1 - R0)); }
+  var mark = fig.querySelector(".edge-mark");
+  mark.style.left = "calc(" + (100 * (1 - R0) / (R1 - R0)).toFixed(2) + "% + " + (8 - 16 * (1 - R0) / (R1 - R0)).toFixed(1) + "px)";
+
+  var PALETTES = [
+    { name: "Coffee and milk", c: ["#2a1810", "#8a5a3b", "#d8b48c", "#f6ece0"] },
+    { name: "Ocean", c: ["#0b2a6f", "#0891b2", "#7dd3fc", "#fde68a"] },
+    { name: "Aurora", c: ["#1e1b4b", "#7c3aed", "#10b981", "#fef08a"] },
+    { name: "Ember", c: ["#3b0a0a", "#c2410c", "#f59e0b", "#fff7d6"] }
+  ];
+  var PICK = { 2: [0, 3], 3: [0, 2, 3], 4: [0, 1, 2, 3] };
+  function hex(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+
+  /* State */
+  var narrow = stage.clientWidth < 500;
+  var W = narrow ? 160 : 256, H = narrow ? 160 : 160, NS = W * H;
+  var s = new Uint8Array(NS), q = 3, ratio = 0.99, sweepAcc = 0;
+  var playing = !reduce, hold = false, art = false, touched = false, idleT0 = performance.now();
+  var palIdx = 0, palFrom = null, palT = 1, artT0 = 0, lastPalSwap = 0;
+  var drift = 0, seed = 20261201 >>> 0;
+  function rnd() { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; }
+  for (var i = 0; i < NS; i++) s[i] = (rnd() * q) | 0;
+
+  var off = document.createElement("canvas"); off.width = W; off.height = H;
+  var octx = off.getContext("2d"), img = octx.createImageData(W, H), px = new Uint32Array(img.data.buffer);
+  var lut = new Uint32Array(4), cur = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+
+  function tc() { return 1 / Math.log(1 + Math.sqrt(q)); }
+
+  /* One heat-bath sweep, checkerboard order, periodic edges. */
+  var w = new Float64Array(5), p = new Float64Array(4);
+  function sweep() {
+    var beta = 1 / (ratio * tc());
+    for (var n = 0; n < 5; n++) w[n] = Math.exp(beta * n);
+    for (var par = 0; par < 2; par++) {
+      for (var y = 0; y < H; y++) {
+        var up = ((y + H - 1) % H) * W, dn = ((y + 1) % H) * W, row = y * W;
+        for (var x = (y + par) & 1; x < W; x += 2) {
+          var l = s[row + (x + W - 1) % W], r = s[row + (x + 1) % W], u = s[up + x], d = s[dn + x];
+          var tot = 0;
+          for (var k = 0; k < q; k++) {
+            var c = (l === k) + (r === k) + (u === k) + (d === k);
+            tot += w[c]; p[k] = tot;
+          }
+          var z = rnd() * tot, kk = 0;
+          while (kk < q - 1 && z > p[kk]) kk++;
+          s[row + x] = kk;
+        }
+      }
+    }
+  }
+
+  /* Colours, with a slow crossfade when the palette changes. */
+  function colours() {
+    var to = PALETTES[palIdx].c, pick = PICK[q];
+    for (var k = 0; k < q; k++) {
+      var b = hex(to[pick[k]]), a = palFrom ? hex(palFrom[pick[k]]) : b, t = palT * palT * (3 - 2 * palT);
+      cur[k] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      lut[k] = (255 << 24) | ((cur[k][2] | 0) << 16) | ((cur[k][1] | 0) << 8) | (cur[k][0] | 0);
+    }
+  }
+
+  function fit() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var cw = Math.round(stage.clientWidth * dpr), ch = Math.round(stage.clientHeight * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; return true; }
+    return false;
+  }
+
+  function draw(alpha) {
+    colours();
+    for (var i = 0; i < NS; i++) px[i] = lut[s[i]];
+    octx.putImageData(img, 0, 0);
+    /* crisp cells normally; in art mode a smooth upscale lets the blend read as marbling */
+    ctx.imageSmoothingEnabled = art;
+    ctx.imageSmoothingQuality = "high";
+    ctx.globalAlpha = alpha;
+    /* cover the stage, keep cells square */
+    var sc = Math.max(canvas.width / W, canvas.height / H), dw = W * sc, dh = H * sc;
+    ctx.drawImage(off, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+    ctx.globalAlpha = 1;
+  }
+
+  function gauge() {
+    var pos = 0.5 + 0.5 * Math.tanh(3 * (ratio - 1));
+    needle.setAttribute("transform", "rotate(" + ((pos - 0.5) * 180).toFixed(1) + " 120 120)");
+    var d = ratio - 1, txt;
+    if (Math.abs(d) < 0.02) txt = "at the edge";
+    else if (d < 0) txt = (d > -0.1 ? "just on the ordered side" : "ordered");
+    else txt = (d < 0.1 ? "just on the disordered side" : "disordered");
+    if (art) txt = "art mode · " + txt;
+    else if (hold) txt = "holding · " + txt;
+    if (stateEl.textContent !== txt) stateEl.textContent = txt;
+  }
+
+  function setPressed(b, v) { b.setAttribute("aria-pressed", v ? "true" : "false"); }
+  function syncButtons() {
+    bPlay.textContent = playing ? "Pause" : "Play"; setPressed(bPlay, !playing);
+    setPressed(bHold, hold); setPressed(bArt, art);
+    for (var i = 0; i < qBtns.length; i++) setPressed(qBtns[i], +qBtns[i].getAttribute("data-q") === q);
+    var sw = swatchBox.children;
+    for (var j = 0; j < sw.length; j++) setPressed(sw[j], j === palIdx);
+  }
+
+  function setPalette(i) { if (i === palIdx) return; palFrom = PALETTES[palIdx].c.slice(); palIdx = i; palT = 0; }
+  PALETTES.forEach(function (pl, i) {
+    var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", pl.name); b.title = pl.name;
+    pl.c.forEach(function (c) { var sp = document.createElement("span"); sp.style.background = c; b.appendChild(sp); });
+    b.addEventListener("click", function () { userInput(); setPalette(i); refresh(); });
+    swatchBox.appendChild(b);
+  });
+
+  /* Any input leaves art mode; art mode starts by itself only if the toy is never touched. */
+  function userInput() { touched = true; if (art) { art = false; } }
+  function refresh() { syncButtons(); gauge(); if (!playing) { palT = 1; draw(1); } }
+
+  tempIn.addEventListener("input", function () { userInput(); ratio = toRatio(+tempIn.value); refresh(); });
+  speedIn.addEventListener("input", function () { userInput(); refresh(); });
+  for (var b = 0; b < qBtns.length; b++) qBtns[b].addEventListener("click", function () {
+    userInput();
+    var nq = +this.getAttribute("data-q");
+    if (nq !== q) { for (var i = 0; i < NS; i++) s[i] = s[i] % nq; q = nq; }
+    refresh();
+  });
+  bPlay.addEventListener("click", function () { touched = true; playing = !playing; if (playing) loop.kick(); refresh(); });
+  bHold.addEventListener("click", function () { userInput(); hold = !hold; if (hold && !playing) { playing = true; loop.kick(); } refresh(); });
+  bArt.addEventListener("click", function () {
+    touched = true; art = !art; hold = art ? false : hold;
+    if (art) { artT0 = performance.now(); if (!playing) { playing = true; loop.kick(); } }
+    refresh();
+  });
+
+  /* Pause the work while the toy is off screen. */
+  var visible = true;
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) loop.kick(); }).observe(fig);
+  }
+
+  var SPEED = [0, 0.25, 0.5, 1, 2, 3];
+  var frames = 0, fpsT0 = performance.now();
+  var loop = (function () {
+    var running = false;
+    function frame(now) {
+      if (!playing || !visible) { running = false; draw(1); return; }
+      /* art mode: wander slowly back and forth across the edge, and change palette now and then */
+      if (!touched && !reduce && !art && now - idleT0 > 8000) { art = true; artT0 = now; syncButtons(); }
+      if (art) {
+        var t = (now - artT0) / 1000;
+        ratio = 1 + 0.16 * Math.sin(2 * Math.PI * t / 46) + 0.05 * Math.sin(2 * Math.PI * t / 13.7);
+        tempIn.value = toSlider(ratio);
+        if (now - lastPalSwap > 24000 && palT >= 1) { lastPalSwap = now; setPalette((palIdx + 1) % PALETTES.length); syncButtons(); }
+      } else if (hold) {
+        /* a slow random drift, and a gentle feedback pull back to just below the edge */
+        drift = drift * 0.985 + (rnd() - 0.5) * 0.0016;
+        ratio += drift + 0.025 * (HOLD - ratio);
+        ratio = Math.min(R1, Math.max(R0, ratio));
+        tempIn.value = toSlider(ratio);
+      }
+      if (palT < 1) palT = Math.min(1, palT + 1 / 150);
+      sweepAcc += SPEED[+speedIn.value];
+      while (sweepAcc >= 1) { sweep(); sweepAcc -= 1; }
+      draw(art ? 0.22 : 0.6);
+      gauge();
+      frames++;
+      if (now - fpsT0 > 2000) { fig.setAttribute("data-fps", (1000 * frames / (now - fpsT0)).toFixed(1)); frames = 0; fpsT0 = now; }
+      requestAnimationFrame(frame);
+    }
+    return { kick: function () { if (!running && playing && visible) { running = true; requestAnimationFrame(frame); } } };
+  })();
+
+  window.addEventListener("resize", function () { if (fit()) draw(1); });
+
+  /* Warm up near the edge so the first frame already shows patches. */
+  for (var n = 0; n < (reduce ? 400 : 60); n++) sweep();
+  fit(); draw(1); syncButtons(); gauge();
+  tempIn.value = toSlider(ratio);
+  loop.kick();
+})();
+</script>
+<!-- BEGIN LINE: written by scripts/ride-build.py from ride/stations.json, do not hand-edit -->
+<nav class="station-nav" data-station="9" aria-label="The line"><span class="here"><a data-line href="../../ride/#station-9">station 9 on the line</a></span></nav>
+<script src="../../js/station-data.js"></script>
+<script src="../../js/station-nav.js"></script>
+<!-- END LINE -->
+</body>
+</html>

@@ -275,7 +275,10 @@
    "phase": "the Criticality Compass, a planned instrument set out in a deposited design note; nothing is yet shown to work",
    "expert": "criticality-compass/index.html",
    "expert_title": "The Criticality Compass",
-   "also": [],
+   "also": [
+    "criticality-compass/introduction/index.html",
+    "kicked-recovery/index.html"
+   ],
    "start": null,
    "state": "live",
    "carry": {
