@@ -95,9 +95,9 @@
    "l3": "Rising variance and lag-1 autocorrelation as a system nears a bifurcation, from critical slowing down. Critical slowing down is generic to bifurcations, saddle-node tipping included, so these signals do not by themselves show a continuous critical point (Scheffer et al., Nature 461, 53, 2009)."
   },
   "Criticality Compass": {
-   "l1": "Criticality Compass: a planned instrument for telling whether data show critical behaviour spread along a line, do not, or cannot tell, and then following the line; its design note is deposited (doi:10.5281/zenodo.23965603) and nothing is yet shown to work",
+   "l1": "Criticality Compass: a planned instrument for telling whether data show critical behaviour spread along a line, do not, or cannot tell, and then following the line; its design note is deposited (doi:10.5281/zenodo.23965603); it is in early development, and what has and has not been shown is in its status table",
    "l2": "Like a compass that would point along the edge instead of north, once it is built and tested.",
-   "l3": "A proposed instrument in two parts. A Detector would read declared data point by point and give one of three answers: MC (multivariate criticality: critical behaviour spread across more than one tuning parameter, as a line of critical points or of fixed points, or a point where such lines meet or end), Not MC, or Can't tell, refusing with a stated reason when it cannot tell. A Navigator would then follow a line once one is found. It is set out in a deposited design note (doi:10.5281/zenodo.23965603); the hand-off from Detector to Navigator is design only, and nothing is yet shown to work.",
+   "l3": "A proposed instrument in two parts. A Detector would read declared data point by point and give one of three answers: MC (multivariate criticality: critical behaviour spread across more than one tuning parameter, as a line of critical points or of fixed points, or a point where such lines meet or end), Not MC, or Can't tell, refusing with a stated reason when it cannot tell. A Navigator would then follow a line once one is found. It is set out in a deposited design note (doi:10.5281/zenodo.23965603); the hand-off from Detector to Navigator is design only. It is in early development; what has and has not been shown is in its status table.",
    "see_also": [
     "compass rose"
    ]

@@ -35,7 +35,9 @@ Checks (the site each runs on is in CHECKS below):
   doi-lock          the files under the DOI-locked directory are exactly those listed in the lock file
   og-images         every og:image / twitter:image on the site's own host is a file
   compass-status    each `status_pages` entry links its status source (a[data-status-source] to kicked-recovery/) and
-                    no status page, nor ride/stations.json, says "shown to work"
+                    no status page, nor ride/stations.json, nor ride/glossary.json, nor any page that renders the
+                    Criticality Compass tooltip (data-term="Criticality Compass"), says "shown to work"; if the glossary
+                    has that term, at least one page must render it
   ftm-content       no non-stub file on freethemath.org contains a `forbidden_terms` entry
   fragments         every same-page href="#x" has an id="x" or name="x" in the same file, except `fragment_exempt`
   ftm-basics        favicon, 404.html, sitemap.xml, robots.txt, titles of at most 65 characters, one self canonical
@@ -612,6 +614,18 @@ def c_compass_status(site):
     sj = os.path.join(site.root, "ride", "stations.json")
     if os.path.isfile(sj) and "shown to work" in open(sj, encoding="utf-8").read().lower():
         probs.append("ride/stations.json: says 'shown to work'")
+    gj = os.path.join(site.root, "ride", "glossary.json")
+    term = None
+    if os.path.isfile(gj):
+        graw = open(gj, encoding="utf-8").read()
+        if "shown to work" in graw.lower():
+            probs.append("ride/glossary.json: says 'shown to work'")
+        term = (json.loads(graw).get("terms") or {}).get("Criticality Compass")
+    tip = [p for p in site.pages if 'data-term="Criticality Compass"' in site.raw(p)]
+    probs += [f"{p}: renders the Criticality Compass tooltip and says 'shown to work'" for p in tip
+              if "shown to work" in site.raw(p).lower()]
+    if term is not None and not tip:
+        probs.append("ride/glossary.json has the term Criticality Compass but no page renders it")
     return probs
 
 

@@ -55,7 +55,11 @@ ANNEX = {
 <p><a class="switch" data-switch="expert" href="https://freethemath.org/at/" target="_blank" rel="noopener">Go deeper: AT (on freethemath.org; opens in a new tab)</a></p>
 <p><a class="switch" data-switch="expert" href="../compass/">Go deeper: compass</a>
 <a class="switch" data-switch="expert" href="../kicked-recovery/">Go deeper: kicked</a></p>
-<p><a href="../easy/">The easy version</a> <a class="switch" data-switch="expert" href="../spur/">Go deeper: spur</a></p>"""),
+<p><a href="../easy/">The easy version</a> <a class="switch" data-switch="expert" href="../spur/">Go deeper: spur</a></p>
+<p><span data-term="Criticality Compass">Criticality Compass</span></p>"""),
+    "ride/glossary.json": json.dumps({"terms": {"Criticality Compass": {
+        "l1": "Criticality Compass: a planned instrument; its design note is deposited (doi:10.5281/zenodo.23965603); it is in early development, and what has and has not been shown is in its status table",
+        "l2": "x", "l3": "x"}}}, indent=1),
     "ride/stations.json": json.dumps({"stations": [
         {"id": "1", "expert": "expert/index.html", "also": ["compass/index.html", "kicked-recovery/index.html"],
          "start": None, "state": "live", "phase": "a planned instrument"},
@@ -307,6 +311,15 @@ def main():
                            '<a href="#status">Section&nbsp;6</a>.</p>'))
     case("(wording) the ride's station data", A, "compass-status", "FAIL",
          lambda t: t.sub_a("ride/stations.json", "a planned instrument", "a planned instrument; nothing is yet shown to work"))
+    OLD_L1_TAIL = " and nothing is yet shown to work"
+    NEW_L1_TAIL = "; it is in early development, and what has and has not been shown is in its status table"
+    case("(glossary) old wording", A, "compass-status", "FAIL",
+         lambda t: t.sub_a("ride/glossary.json", NEW_L1_TAIL, OLD_L1_TAIL))
+    case("(data-term page) old wording", A, "compass-status", "FAIL",
+         lambda t: t.sub_a("ride/index.html", ">Criticality Compass</span>",
+                           ">Criticality Compass<span class=\"tt\">its design note is deposited" + OLD_L1_TAIL + "</span></span>"))
+    case("(data-term page) none found", A, "compass-status", "FAIL",
+         lambda t: t.sub_a("ride/index.html", '<p><span data-term="Criticality Compass">Criticality Compass</span></p>', ""))
     case("(page) a status page is missing", A, "compass-status", "FAIL",
          lambda t: t.acfg["status_pages"].append("compass/introduction/index.html"))
     # fragments
