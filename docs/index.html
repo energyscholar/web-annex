@@ -277,6 +277,8 @@ footer p { margin: 0.3rem 0; }
 <div class="container">
 
 <h1>Web Annex</h1>
+<p id="site-purpose">This site holds Bruce Stephenson's research on critical phenomena and the tutorials written alongside it. The main project is the Criticality Compass, an instrument design for finding and following critical points; what has and has not been shown is stated on its own pages.</p>
+<p id="site-author">Made by Bruce Stephenson, independent researcher. <a href="https://orcid.org/0009-0005-6842-6686">ORCID 0009-0005-6842-6686</a>.</p>
 <p class="subtitle">Interactive tutorials on the edges where systems change, and what it takes to tell where one is</p>
 
 <!--
@@ -291,7 +293,6 @@ footer p { margin: 0.3rem 0; }
   PROGRESSIVE REVEAL LEVELS (visit = scrolling past 50% of a tutorial):
     L0 (0 visits):  the ticket hall, the line and its stations
     L1-L3:          the side trips and the other pages, a few at a time
-    hub (6 visits): the research hub
     nav (#nav/CLI): everything
 -->
 
@@ -372,7 +373,7 @@ how you would tell, and what instrument it would take to check.</p>
   <div class="card-desc">Kauffman's <span class="tip" tabindex="0">autocatalytic sets<span class="tt">Self-sustaining networks where every component is produced by reactions within the network itself. Nothing external is needed except a food set.</span></span> presented as formal mathematics: RAF theory, closure properties, the percolation phase transition in random catalytic networks, and the connection to origin-of-life chemistry.</div>
 </a>
 
-<a class="card" data-level="1" href="miller-tutorial/">
+<a class="card" data-level="0" href="miller-tutorial/">
   <div class="card-thumb"><img src="art/thumbnails/miller-tutorial.svg" alt="" loading="lazy"></div>
   <div class="card-title">Coevolving Machines and the Social Threshold <span class="card-tag tag-tutorial">Tutorial</span> <span class="card-tag tag-interactive">Interactive</span></div>
   <div class="card-desc">An evolutionary game theory simulation based on John H. Miller's research: how simple adaptive agents produce cooperative dynamics and <span class="tip" tabindex="0">phase transitions<span class="tt">Abrupt qualitative changes in a system's behaviour at a critical parameter value.</span></span> in social systems.</div>
@@ -380,25 +381,43 @@ how you would tell, and what instrument it would take to check.</p>
 
 </div>
 
-<p class="hww" data-level="1"><strong>How we work:</strong>
-<a href="train-the-trainer/">a train-the-trainer program</a> &middot;
+<p class="hww" data-level="0"><strong>How we work:</strong>
 <a href="agent-memory/">what breaks when you run agent memory</a> &middot;
-<a href="ai-governance/">governing your AI</a><span data-level="nav"> &middot;
-<a href="criticality-math-kernel/">the ABR kernel</a></span></p>
+<a href="ai-governance/">governing your AI</a></p>
 
 <!-- ============================================================ -->
-<h2 data-level="hub">Research</h2>
+<h2 data-level="0">Research</h2>
 <!-- ============================================================ -->
 
 <div class="card-grid">
 
-<a class="card" data-level="hub" href="diamond-node/">
+<a class="card" data-level="0" data-switch="expert" href="criticality-compass/">
+  <div class="card-title">Go deeper: The Criticality Compass</div>
+</a>
+
+<a class="card" data-level="0" data-switch="expert" href="kicked-recovery/">
+  <div class="card-title">Go deeper: Kicked Recovery Margin</div>
+</a>
+
+<a class="card" data-level="0" href="https://doi.org/10.5281/zenodo.23965603">
+  <div class="card-title">The Criticality Compass: design of an instrument for finding and following multivariate criticality — design note, Zenodo, 2026</div>
+</a>
+
+<a class="card" data-level="0" href="https://doi.org/10.5281/zenodo.24672270">
+  <div class="card-title">Reading the distance to an instability with small declared kicks: method, evidence so far, and limits — methods note, Zenodo, 2026</div>
+</a>
+
+<a class="card" data-level="0" href="https://arxiv.org/abs/2601.22389">
+  <div class="card-title">Stephenson &amp; Macomber, Convergent Discovery of Critical Phenomena Mathematics Across Disciplines, arXiv:2601.22389, 2026</div>
+</a>
+
+<a class="card" data-level="0" href="diamond-node/">
   <div class="card-title">Domain Convergence Research <span class="card-tag tag-research">Research</span> <span class="card-tag tag-interactive">Interactive</span></div>
   <div class="card-desc">Systematic investigation into structural relationships between eleven scientific domains. Interactive tutorials, computational experiments (NKS braiding search, lattice dynamics, anyon family sweep), and key findings on cross-domain bridges.</div>
   <div class="card-meta">Includes 6 interactive tutorials and 3 computational research reports</div>
 </a>
 
-<a class="card" data-level="hub" href="diamond-node/multi-critical/">
+<a class="card" data-level="0" href="diamond-node/multi-critical/">
   <div class="card-title">Multi-Critical Systems <span class="card-tag tag-research">Research</span> <span class="card-tag tag-interactive">Interactive</span></div>
   <div class="card-desc">Six physical systems where critical phenomena, topological order, and autocatalytic closure co-occur: glass transition, active matter, cardiac tissue, protein folding, brain, and tokamak H-mode pedestal.</div>
   <div class="card-meta">Six interactive tutorials with inline citations</div>
@@ -406,11 +425,10 @@ how you would tell, and what instrument it would take to check.</p>
 
 </div>
 
-<!-- Traveller RPG content is UNLISTED. Direct URL only; robots-disallowed.
-     Do not add cards or search entries here. -->
+<!-- Game content is unlisted here: no card or search entry links it, and each game page carries a
+     <meta name="robots" content="noindex"> tag. docs/robots.txt is not read by crawlers at this path. -->
 
 <footer>
-  <p>Also here: <a href="search-suppression/">content-selective search de-indexing, a reproducibility report</a></p>
   <p>Web Annex &middot; Bruce Stephenson &middot; <a href="https://orcid.org/0009-0005-6842-6686">ORCID 0009-0005-6842-6686</a></p>
 </footer>
 
@@ -422,7 +440,6 @@ how you would tell, and what instrument it would take to check.</p>
     L2 (2 visits):  +2 tutorials — second return
     L3 (3 visits):  +2 tutorials — mild cross-domain signals
     L4 (4 visits):  +2 tutorials — explicit cross-domain
-    hub (6 visits): +2 aggregation hub pages
     nav:            full manifest including personal content
 
   A "visit" = scrolling past 50% of a tutorial page (IntersectionObserver).
@@ -449,8 +466,8 @@ how you would tell, and what instrument it would take to check.</p>
 <script>
 (function(){
   // Graduated reveal: each visit adds ~2 tutorials
-  // L0=0, L1=1, L2=2, L3=3, L4=4, hub=6
-  var THRESHOLDS = {0:0, 1:1, 2:2, 3:3, 4:4, hub:6};
+  // L0=0, L1=1, L2=2, L3=3, L4=4
+  var THRESHOLDS = {0:0, 1:1, 2:2, 3:3, 4:4};
 
   var MANIFEST = [
     {level:0, path:'ride/', title:'The Ride: One Line Through the Edge', tags:'ride, guided tour, stations'},
@@ -465,7 +482,6 @@ how you would tell, and what instrument it would take to check.</p>
     {level:0, path:'topology-closure/', title:'Where the Topology Lives', tags:'tutorial'},
     {level:0, path:'ground-magnetometer-arrays/', title:'Reading the Sky from the Ground', tags:'tutorial, interactive, ground magnetometers, ionospheric currents, Hall current, induction, field-line resonance, beamforming, f-k analysis, Capon, array processing'},
     {level:0, path:'joint-inversion/', title:'Many Instruments, One Sky', tags:'tutorial, interactive, inverse problems, joint inversion, ionospheric currents, SECS, resolution matrix, regularization, magnetometers, satellite, radar'},
-    {level:1, path:'train-the-trainer/', title:'Claude Code Train-the-Trainer', tags:'program'},
     {level:1, path:'ai-governance/', title:'Governing Your AI', tags:'tutorial, interactive'},
     {level:1, path:'physical-systems-chart/', title:'Physical Systems × Feature Chart', tags:'interactive'},
     {level:1, path:'criticality-detection/', title:'Spotting the Edge: How We Tell a System Is Critical', tags:'tutorial, interactive, criticality, detection, avalanches, branching ratio, early warning, finite-size scaling, Binder cumulant, susceptibility, hysteresis, Zipf, Lyapunov, null model'},
@@ -477,9 +493,8 @@ how you would tell, and what instrument it would take to check.</p>
     {level:3, path:'magnetospheric-tomography/', title:'Four-Way Satellite Convergence', tags:'tutorial'},
     {level:3, path:'criticality-bridges/', title:'Criticality Bridges — Physical Systems', tags:'tutorial, interactive'},
     {level:4, path:'domain-convergence/', title:'Domain Convergence — Animated Introduction', tags:'tutorial, interactive'},
-    {level:4, path:'search-suppression/', title:'Content-Selective Search De-Indexing', tags:'report'},
-    {level:'hub', path:'diamond-node/', title:'Domain Convergence Research', tags:'research hub'},
-    {level:'hub', path:'diamond-node/multi-critical/', title:'Multi-Critical Systems', tags:'research hub'},
+    {level:0, path:'diamond-node/', title:'Domain Convergence Research', tags:'research hub'},
+    {level:0, path:'diamond-node/multi-critical/', title:'Multi-Critical Systems', tags:'research hub'},
     {level:'nav', path:'diamond-node/multi-critical/01-glass-transition.html', title:'Glass Transition', tags:'tutorial'},
     {level:'nav', path:'diamond-node/multi-critical/02-active-matter.html', title:'Active Matter', tags:'tutorial'},
     {level:'nav', path:'diamond-node/multi-critical/03-cardiac-tissue.html', title:'Cardiac Tissue', tags:'tutorial'},
@@ -505,7 +520,6 @@ how you would tell, and what instrument it would take to check.</p>
 
   function getLevelName() {
     if (navMode) return 'nav';
-    if (data.count >= 6) return 'hub';
     if (data.count >= 4) return 4;
     if (data.count >= 3) return 3;
     if (data.count >= 2) return 2;
@@ -517,8 +531,6 @@ how you would tell, and what instrument it would take to check.</p>
     if (navMode) return true;
     if (elLevel === 'nav') return false;
     var cl = getLevelName();
-    if (elLevel === 'hub') return cl === 'hub';
-    if (cl === 'hub') return true;
     return parseInt(elLevel) <= cl;
   }
 
@@ -618,9 +630,9 @@ how you would tell, and what instrument it would take to check.</p>
       case 'status':
         var lv = getLevelName();
         var pages = Object.keys(data.pages);
-        cliPrint('Level: ' + (lv === 'nav' ? 'nav (full)' : lv === 'hub' ? 'hub (6+)' : 'L' + lv));
+        cliPrint('Level: ' + (lv === 'nav' ? 'nav (full)' : 'L' + lv));
         cliPrint('Visit count: ' + data.count);
-        cliPrint('Tutorials visible: ' + (4 + Math.min(data.count, 4) * 2 + (data.count >= 6 ? 2 : 0)));
+        cliPrint('Tutorials visible: ' + (4 + Math.min(data.count, 4) * 2));
         if (pages.length > 0) {
           cliPrint('Pages visited:');
           for (var i = 0; i < pages.length; i++) {
@@ -652,7 +664,6 @@ how you would tell, and what instrument it would take to check.</p>
           [2, 'L2 (+2 visits)'],
           [3, 'L3 (+3 visits)'],
           [4, 'L4 (+4 visits)'],
-          ['hub', 'Hub (6+ visits)'],
           ['nav', 'Nav (full index)']
         ];
         for (var li = 0; li < levelNames.length; li++) {
