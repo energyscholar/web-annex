@@ -134,9 +134,11 @@
    "title": "The grade changes",
    "view": "same track, different pitch",
    "phase": "the Ashkin-Teller line: the exponents vary continuously along the line",
-   "expert": "ashkin-teller/index.html",
+   "expert": "https://freethemath.org/ashkin-teller/",
    "expert_title": "Ashkin-Teller for the Working Mathematician",
-   "also": [],
+   "also": [
+    "ashkin-teller/indicator-builder/index.html"
+   ],
    "start": null,
    "state": "live",
    "carry": {

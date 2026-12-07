@@ -31,9 +31,10 @@ window.RIDE_STATIONS = [
  {
   "id": "4",
   "title": "The grade changes",
-  "expert": "ashkin-teller/index.html",
+  "expert": "https://freethemath.org/ashkin-teller/",
   "start": null,
-  "state": "live"
+  "state": "live",
+  "external": true
  },
  {
   "id": "5",

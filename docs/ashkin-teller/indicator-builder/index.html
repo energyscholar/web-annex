@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Interactive tutorial: from two independent critical Ising models to the Ashkin–Teller line of critical points. Dimension counting, exact marginality, the exact phase diagram with exponents read off as you drag, a live two-layer cluster Monte Carlo, weak universality, and what the line implies for fluctuation indicators.">
+<title>For the indicator-builder (Ashkin-Teller)</title>
+<style>
+:root {
+  --bg: #0f172a; --card: #1e293b; --text: #cbd5e1; --heading: #f1f5f9;
+  --blue: #3b82f6; --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+  --golden: #fbbf24; --muted: #64748b; --line: #94a3b8; --purple: #a855f7; --dim: #334155; --cyan: #06b6d4;
+  --accent: #a855f7;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 17px; line-height: 1.65; }
+.container { max-width: 900px; margin: 0 auto; padding: 1.2rem 16px 3rem; }
+h1 { color: var(--heading); font-size: 2.1rem; line-height: 1.2; margin: 0.6rem 0 0.4rem; letter-spacing: -0.02em; font-family: Georgia, 'Times New Roman', serif; }
+h2 { color: var(--heading); font-size: 1.5rem; margin: 2rem 0 0.6rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--dim); font-family: Georgia, 'Times New Roman', serif; }
+h2 .num { color: var(--accent); margin-right: 0.35em; font-size: 0.9em; }
+p { margin: 0 0 0.9rem; }
+ol, ul { margin: 0 0 0.9rem 1.4rem; padding: 0; }
+li { margin-bottom: 0.25rem; }
+a { color: var(--blue); }
+.subtitle { color: var(--line); font-size: 1.05rem; margin-bottom: 1.2rem; font-family: Georgia, 'Times New Roman', serif; font-style: italic; }
+.map { font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; list-style: none; margin: 0 0 1rem; padding: 0.6rem 0.9rem; background: var(--card); border-radius: 8px; }
+.map li { margin: 0; }
+.map a { color: var(--line); text-decoration: none; }
+.map a:hover, .map a:focus { color: var(--heading); }
+.math { font-family: 'Times New Roman', Georgia, serif; font-style: italic; color: var(--heading); }
+.math-block { font-family: 'Times New Roman', Georgia, serif; font-style: italic; color: var(--heading); display: block; text-align: center; margin: 0.8rem 0; font-size: 1.12rem; overflow-wrap: anywhere; }
+.lesson { background: var(--card); border-left: 4px solid var(--cyan); border-radius: 8px; padding: 0.8rem 1.1rem; margin: 1rem 0; }
+.lesson p:last-child { margin-bottom: 0; }
+.lesson b.h { color: var(--cyan); }
+.tablewrap { overflow-x: auto; max-width: 100%; margin: 1rem 0; }
+table.t { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; }
+table.t th { background: var(--dim); color: var(--heading); padding: 0.45rem 0.6rem; text-align: left; font-size: 0.84rem; }
+table.t td { padding: 0.4rem 0.6rem; border-top: 1px solid var(--dim); font-size: 0.84rem; vertical-align: top; }
+table.t caption { caption-side: bottom; text-align: left; font-size: 0.8rem; color: var(--line); padding: 0.4rem 0.2rem 0; }
+.tip { position: relative; border-bottom: 1px dotted rgba(148,163,184,0.6); cursor: help; }
+.tip .tt { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #1a2744; border: 1px solid var(--line); border-radius: 8px; padding: 0.55rem 0.8rem; font-size: 0.82rem; font-style: normal; font-weight: 400; color: var(--text); width: max-content; max-width: 300px; z-index: 100; line-height: 1.5; pointer-events: none; box-shadow: 0 4px 16px rgba(0,0,0,0.4); text-align: left; font-family: system-ui, sans-serif; }
+.tip:hover .tt, .tip:focus .tt { display: block; }
+@media (max-width: 640px) { .tip .tt { position: fixed; left: 1rem; right: 1rem; bottom: auto; top: 4rem; transform: none; max-width: none; width: auto; } }
+sup.fnm { font-size: 0.68em; line-height: 0; margin-left: 0.12em; }
+.fn { color: var(--muted); text-decoration: none; }
+.refs { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--dim); }
+.refs ol { padding-left: 1.4rem; }
+.refs li { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.5rem; line-height: 1.5; overflow-wrap: anywhere; }
+.refs li a { color: var(--line); text-decoration: none; }
+details.d { margin: 0.9rem 0; border: 1px solid var(--dim); border-radius: 8px; background: var(--card); }
+details.d > summary { cursor: pointer; list-style: none; padding: 0.55rem 0.9rem; font-weight: 600; color: var(--line); font-size: 0.95rem; }
+details.d > summary::-webkit-details-marker { display: none; }
+details.d > summary::after { content: ' \25B8'; color: var(--accent); display: inline-block; }
+details[open].d > summary::after { transform: rotate(90deg); }
+details.d > :not(summary) { margin-left: 0.9rem; margin-right: 0.9rem; }
+details.d > :last-child { margin-bottom: 0.9rem; }
+/* interactives */
+.ix { background: var(--card); border: 1px solid var(--dim); border-radius: 10px; padding: 0.8rem; margin: 1.1rem 0; }
+.ix-row { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-start; justify-content: center; }
+.ix svg { display: block; max-width: 100%; height: auto; }
+.ix svg text { font-family: ui-monospace, 'JetBrains Mono', monospace; fill: var(--text); }
+.ix .tick { fill: var(--muted); font-size: 11px; }
+.ix .cap { font-size: 0.82rem; color: var(--line); margin: 0.5rem 0 0; line-height: 1.5; }
+.ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: 0.85rem; color: var(--line); margin: 0.5rem 0; }
+.ctl label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ctl input[type=range] { width: 150px; max-width: 42vw; accent-color: var(--accent); }
+.ctl input[type=number] { width: 5.5em; font: inherit; background: #0b1222; color: var(--heading); border: 1px solid var(--dim); border-radius: 5px; padding: 0.15rem 0.3rem; }
+.ctl output { font-family: ui-monospace, monospace; color: var(--heading); min-width: 3.4em; }
+.btn { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.8rem; border-radius: 6px; border: 1px solid var(--dim); background: #0b1222; color: var(--heading); cursor: pointer; }
+.btn:hover, .btn:focus-visible { border-color: var(--accent); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #0f172a; font-weight: 600; }
+.ro { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.25rem 0.8rem; font-family: ui-monospace, monospace; font-size: 0.82rem; color: var(--line); margin: 0.5rem 0; }
+.ro b { color: var(--heading); font-weight: 600; }
+.ro .pin b { color: var(--green); }
+#at-handle { cursor: grab; }
+#at-handle:focus { outline: none; }
+#at-handle:focus circle.ring { stroke: var(--heading); stroke-width: 2; }
+.panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.panels figure { margin: 0; text-align: center; }
+.panels canvas { width: 100%; max-width: 230px; aspect-ratio: 1; image-rendering: pixelated; image-rendering: crisp-edges; border: 1px solid var(--dim); border-radius: 4px; display: block; margin: 0 auto; }
+.panels figcaption { font-size: 0.8rem; color: var(--line); font-family: ui-monospace, monospace; }
+@media (max-width: 700px) { .panels { grid-template-columns: 1fr; } .panels canvas { max-width: 260px; } }
+.note { font-size: 0.8rem; color: var(--amber); }
+.remember li { margin-bottom: 0.4rem; }
+ol.chain li { margin-bottom: 0.35rem; }
+</style>
+<!-- BEGIN NAVCSS: written by scripts/ride-build.py from ride/stations.json, do not hand-edit -->
+<link rel="stylesheet" href="../../css/station-nav.css">
+<!-- END NAVCSS -->
+</head>
+<body>
+<!-- BEGIN HATCH: written by scripts/ride-build.py from ride/stations.json, do not hand-edit -->
+<a class="hatch" data-station="4" href="../../ride/#station-4">back to the easy version</a>
+<!-- END HATCH -->
+<main class="container">
+<p>This section belongs to <a href="https://freethemath.org/ashkin-teller/" target="_blank" rel="noopener">Ashkin-Teller for the Working Mathematician</a> (on freethemath.org; opens in a new tab). Its section and table references point there.</p>
+<section id="s8">
+<h2><span class="num">8</span>For the indicator-builder</h2>
+<p>Four readings of the facts above. Each is a statement about this model and these measurements; the page cites no
+early-warning literature and makes no claim about it.</p>
+<div class="lesson" id="s8a"><p><b class="h">(a) At criticality, a layer&rsquo;s susceptibility exponent cannot tell you where on the line you are.</b>
+The leading finite-size exponent of one layer&rsquo;s susceptibility χ = ℓ<sup>2</sup>⟨M<sup>2</sup>⟩ (σ here; τ is the same by symmetry) is 7/4 at every point of the segment, with fitted γ/ν between 1.751 and 1.763 at all five points, so it cannot locate you on the line.
+The per-site second moment ⟨M<sup>2</sup>⟩ = χ/ℓ<sup>2</sup> falls as ℓ<sup>−1/4</sup>: the per-site magnetisation fluctuates less on a bigger lattice even as χ grows. Amplitudes and correction terms are not compared here. The energy variance,
+C ~ ℓ<sup>α/ν</sup>, has a size exponent running from 0 to 1. For an indicator this means the size exponent of a magnetisation-fluctuation signal built on σ, read at criticality, does not
+locate position along the line, while that of an energy-fluctuation signal varies along it and so can in principle, subject to the fit bias of (b).<sup class="fnm"><a href="#fn1" class="fn">[1]</a></sup> Two limits on this reading. It is about size scaling on the line, not about the approach to it (for instance along f in §5): there χ grows with the exponent γ = (7/4)ν, which slides (§7). And it covers σ and τ only: the product στ is not pinned, its dimension falling from 1/4 at X<sub>0</sub> to 1/8 at X<sub>4</sub> (§6), so the reading does not carry over to it.</p></div>
+<div class="lesson" id="s8b"><p><b class="h">(b) Exponent fits at accessible sizes are biased.</b>
+At X<sub>1</sub> the fit gives 0.38(2) against an exact 0.2096; at X<sub>4</sub>, 0.747(3) against 1. Only the Potts-end miss has a stated cause. At X<sub>4</sub> the specific heat carries a
+<span class="tip" tabindex="0">multiplicative logarithm<span class="tt">A logarithmic factor multiplying the leading power law, here C ~ ℓ/(ln ℓ)<sup>3/2</sup>, rather than a separate correction term added to it.</span></span>,
+C ~ ℓ/(ln ℓ)<sup>3/2</sup>,<sup class="fnm"><a href="#fn5" class="fn" id="fnref5">[5]</a></sup> so a power-law fit returns α/ν well below 1. The corresponding correction
+expected in χ, ℓ<sup>7/4</sup>(ln ℓ)<sup>−1/8</sup>, is not visible for ℓ ≤ 256.<sup class="fnm"><a href="#fn6" class="fn" id="fnref6">[6]</a></sup> For an indicator this means
+the quoted errors (statistical only) do not cover the miss at any of the five points (table in §4).</p></div>
+<div class="lesson" id="s8c"><p><b class="h">(c) Bimodality does not certify an abrupt transition.</b>
+At the four-state Potts point, and in the Ashkin&ndash;Teller model itself at L/K = 0.95, both on the exact critical segment of §4 and known to be continuous, Jin, Sen and Sandvik find
+double-peaked energy and order-parameter histograms near T<sub>c</sub> and a <em>negative</em> minimum, as a function of their temperature T near T<sub>c</sub>, of the
+<span class="tip" tabindex="0">Binder cumulant<span class="tt">U = 2[1 − ⟨m<sup>4</sup>⟩/(2⟨m<sup>2</sup>⟩<sup>2</sup>)] in Jin, Sen and Sandvik&rsquo;s normalisation. A negative minimum, together with double-peaked histograms, is what they call pseudo-first-order behaviour.</span></span>
+U = 2[1 − ⟨m<sup>4</sup>⟩/(2⟨m<sup>2</sup>⟩<sup>2</sup>)], with m their order parameter (its definition, and its number of components, are not reproduced here), for sizes up to ℓ = 256.<sup class="fnm"><a href="#fn6" class="fn">[6]</a></sup> They call it pseudo-first-order. For an indicator this
+means a bimodal distribution near a transition, on its own, does not show the transition is discontinuous.</p></div>
+<div class="lesson" id="s8d"><p><b class="h">(d) Slowing down: what is sourced is an algorithm&rsquo;s, not the model&rsquo;s.</b>
+The only dynamic exponents in hand are those of Wiseman and Domany&rsquo;s cluster <em>algorithm</em>: z<sub>int,χ</sub>, the exponent of the
+integrated autocorrelation time of χ, in units of about ℓ<sup>2</sup> flipped spins (last column of the table in §4). The live demo of §5 runs the same update. Wiseman and Domany report that they vary continuously along the line and track α/ν. Wiseman and
+Domany call the Li&ndash;Sokal bound z ≥ α/ν (as they state it) &ldquo;moderately sharp&rdquo; for this algorithm, with anomalies at X<sub>4</sub> (their range of estimates of z there, 0.94&ndash;0.99, low against
+the exact 1, which they attribute to the multiplicative logarithm) and at X<sub>1</sub> (no cause is quoted here). Against the <b>exact</b> α/ν, the z<sub>int,χ</sub> points lie on or above
+the curve except at X<sub>4</sub>, where 0.99(3) sits just under 1.<sup class="fnm"><a href="#fn1" class="fn">[1]</a></sup> This page makes no claim about the physical relaxation of any system on the line.
+For an indicator this means only that, for this algorithm, the strength of slowing down depends on where on the line one sits.</p></div>
+</section>
+<section class="refs" id="refs" data-wc="skip">
+<h2>References</h2>
+<ol>
+  <li id="fn1">Wiseman, S. &amp; Domany, E. (1993). Cluster method for the Ashkin&ndash;Teller model. <em>Phys. Rev. E</em> 48:4080&ndash;4090. doi:10.1103/PhysRevE.48.4080; arXiv:hep-lat/9310015. Secs. II&ndash;IV, Eqs. 1&ndash;3, 30&ndash;31, 33&ndash;34, 37, Table I, Figs. 1 and 13, Appendix.</li>
+  <li id="fn5" value="5">Salas, J. &amp; Sokal, A. D. (1997). Logarithmic corrections and finite-size scaling in the two-dimensional 4-state Potts model. <em>J. Stat. Phys.</em> 88:567. doi:10.1023/B:JOSS.0000015164.98296.85; arXiv:hep-lat/9607030. Eqs. 3.23&ndash;3.24. <a href="#fnref5" aria-label="back">↑</a></li>
+  <li id="fn6" value="6">Jin, S., Sen, A. &amp; Sandvik, A. W. (2012). Ashkin&ndash;Teller criticality and pseudo-first-order behavior in a frustrated Ising model on the square lattice. <em>Phys. Rev. Lett.</em> 108:045702. doi:10.1103/PhysRevLett.108.045702; arXiv:1110.5874. Eq. 5, Figs. 1&ndash;4. <a href="#fnref6" aria-label="back">↑</a></li>
+</ol>
+</section>
+</main>
+<!-- BEGIN LINE: written by scripts/ride-build.py from ride/stations.json, do not hand-edit -->
+<nav class="station-nav" data-station="4" aria-label="The line"><span class="here"><a data-line href="../../ride/#station-4">station 4 on the line</a></span></nav>
+<script src="../../js/station-data.js"></script>
+<script src="../../js/station-nav.js"></script>
+<!-- END LINE -->
+</body>
+</html>

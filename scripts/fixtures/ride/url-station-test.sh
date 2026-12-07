@@ -8,6 +8,8 @@
 #   case 1: station 4's expert -> https://freethemath.org/ashkin-teller/. The build succeeds; the ride page links the
 #           URL in a new tab; the station's old local page is left byte-identical (never opened or injected into);
 #           station-data.js marks row 4 "external": true.
+#   case 2: station 4's expert is that URL and its also is a local page (written into the copy). The build succeeds;
+#           the local also page receives its hatch for station 4; the ride page links it on the site.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 URL="https://freethemath.org/ashkin-teller/"
@@ -61,6 +63,24 @@ if python3 "$HERE/scripts/ride-build.py" --root "$T" --check >/dev/null; then
   say PASS "case 1: the built copy is not stale"
 else
   say FAIL "case 1: the built copy is not stale"
+fi
+rm -rf "$T"
+
+# ---- case 2
+T="$(copy)"
+mkdir -p "$T/fixture-also"
+printf '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>Fixture also page</title></head>\n<body>\n<h1>Fixture also page</h1>\n</body></html>\n' > "$T/fixture-also/index.html"
+set_station "$T" 4 "$URL" '["fixture-also/index.html"]'
+if python3 "$HERE/scripts/ride-build.py" --root "$T" >/dev/null; then say PASS "case 2: the copy builds"; else say FAIL "case 2: the copy builds"; fi
+if grep -q '<a class="hatch" data-station="4" href="../ride/#station-4">back to the easy version</a>' "$T/fixture-also/index.html"; then
+  say PASS "case 2: the local also page receives its hatch"
+else
+  say FAIL "case 2: the local also page receives its hatch"
+fi
+if grep -q 'href="../fixture-also/">Go deeper: also at station 4, Fixture also page</a>' "$T/ride/index.html"; then
+  say PASS "case 2: the ride page links the also page on the site, titled from its <title>"
+else
+  say FAIL "case 2: the ride page links the also page on the site, titled from its <title>"
 fi
 rm -rf "$T"
 
