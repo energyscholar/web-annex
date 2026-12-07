@@ -98,6 +98,8 @@ A spur page is held to E1–E7, H1–H5 and **N2** instead of N1: a static
 
 `docs/index.html`, the pages under `docs/ride/` and a spur's `beginner` page are held to E1, E2, S1, S2, S3 and S5.
 
+A station's expert page may be a page on freethemath.org, named by its URL in `stations.json`. A switch whose `href` is exactly that URL is a switch to an expert page for S2 and S4; it opens in a new tab and says so. Such a page is not on this site and is not scored here. A page listed under `redirects` in `scripts/site-annex.json` is a redirect stub, checked by `site-check.py`, and is not scored either. Pages on freethemath.org never link to this site.
+
 ## W: the how-we-work track (light standard)
 
 | Clause | Requirement | Probe |

@@ -29,6 +29,8 @@
       "properties": {"name": {"type": "string", "minLength": 1}, "meaning": {"type": "string", "minLength": 1}}
     },
     "page": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]*\\.html$"},
+    "url": {"type": "string", "pattern": "^https://freethemath\\.org/[a-z0-9._/-]*$"},
+    "pageOrUrl": {"oneOf": [{"$ref": "#/$defs/page"}, {"$ref": "#/$defs/url"}]},
     "station": {
       "type": "object",
       "required": ["id", "title", "view", "phase", "expert", "expert_title", "also", "start", "state", "carry", "map", "c", "image", "image_alt"],
@@ -39,9 +41,9 @@
         "view": {"type": "string", "minLength": 1},
         "phase": {"type": "string", "minLength": 1},
         "cite": {"type": "string", "pattern": "doi:10\\.\\d{4,}/"},
-        "expert": {"oneOf": [{"$ref": "#/$defs/page"}, {"type": "null"}]},
+        "expert": {"oneOf": [{"$ref": "#/$defs/page"}, {"$ref": "#/$defs/url"}, {"type": "null"}]},
         "expert_title": {"type": ["string", "null"]},
-        "also": {"type": "array", "items": {"$ref": "#/$defs/page"}},
+        "also": {"type": "array", "items": {"$ref": "#/$defs/pageOrUrl"}},
         "start": {"oneOf": [{"type": "string", "pattern": "/start/index\\.html$"}, {"type": "null"}]},
         "state": {"enum": ["live", "coming", "held"]},
         "carry": {
@@ -61,7 +63,7 @@
         "expert_image_alt": {"type": "string", "minLength": 1}
       },
       "if": {"properties": {"state": {"const": "live"}}},
-      "then": {"properties": {"expert": {"$ref": "#/$defs/page"}, "expert_title": {"type": "string"}}}
+      "then": {"properties": {"expert": {"$ref": "#/$defs/pageOrUrl"}, "expert_title": {"type": "string"}}}
     },
     "spur": {
       "type": "object",
@@ -71,7 +73,7 @@
         "line": {"enum": ["space", "topology", "cross-domain", "side-window", "detection"]},
         "line_title": {"type": "string", "minLength": 1},
         "from": {"type": "string", "pattern": "^([0-9]|T)$"},
-        "expert": {"$ref": "#/$defs/page"},
+        "expert": {"$ref": "#/$defs/pageOrUrl"},
         "title": {"type": "string", "minLength": 1},
         "beginner": {"$ref": "#/$defs/page"},
         "beginner_title": {"type": "string", "minLength": 1}

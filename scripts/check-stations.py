@@ -8,7 +8,8 @@ check-stations.py — validate the line's two manifests against their schemas an
 Checks, each printed as one line, exit 1 on any failure:
   schema    stations.json and tracks.json validate against their schemas (jsonschema)
   paths     every non-null expert / also / spur path exists under the docs root; a spur's beginner page (its own
-            beginner surface) exists and ends in index.html
+            beginner surface) exists and ends in index.html. An expert / also / spur entry that is a URL on
+            https://freethemath.org/ (an "ftm-url" page) is not on this site and is not looked for on disk
   live      every live station names an expert page
   images    every station names an image and its alt text, and the image file exists under docs/ride/; an
             expert_image (the physics figure, one click away) has its expert_image_alt and its file exists
@@ -30,6 +31,9 @@ Checks, each printed as one line, exit 1 on any failure:
   tracks    every non-game page is on exactly one track, and every tracked page exists
 
 The game tree is pruned from the directory walk by prefix, so none of its files is ever listed or opened.
+No check opens an ftm-url page: paths skips it (above); images, gloss and live read only stations.json, the
+glossary and the files under docs/ride/, so a URL expert page changes nothing they look at (live counts a URL as
+naming an expert page).
 """
 import argparse, fnmatch, json, os, re, sys
 
@@ -37,6 +41,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ride_gloss  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FTM_URL = re.compile(r"^https://freethemath\.org/[a-z0-9._/-]*$")
+
+
+def kind(p):
+    """A listed page is "ftm-url" (a page on freethemath.org) or "local" (a file under the docs root)."""
+    return "ftm-url" if FTM_URL.match(p) else "local"
 
 
 def walk_pages(root, game_prefixes):
@@ -208,7 +218,7 @@ def main():
         listed += [p for p in [s.get("expert")] + list(s.get("also") or []) + [s.get("start")] if p]
     listed += [s.get("expert") for s in spurs if s.get("expert")]
     listed += [s.get("beginner") for s in spurs if s.get("beginner")]
-    check("paths", [p for p in listed if not os.path.isfile(os.path.join(a.root, p))]
+    check("paths", [p for p in listed if kind(p) == "local" and not os.path.isfile(os.path.join(a.root, p))]
           + [f"spur beginner {s['beginner']} does not end in index.html" for s in spurs
              if s.get("beginner") and not s["beginner"].endswith("index.html")])
 

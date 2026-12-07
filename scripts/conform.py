@@ -23,6 +23,11 @@ Page roles come from docs/ride/stations.json and scripts/tracks.json:
   how-we-work                                                  W1-W3
 The game tree is pruned by prefix before the walk: its files are never listed, opened or scored.
 
+A station's expert or also page, or a spur page, may be a URL on https://freethemath.org/ (an "ftm-url" page). It
+is not on this site, so it is never scored; a switch whose href is exactly that URL is a switch to an expert page
+for S2 and S4. A page listed under "redirects" in the site config (scripts/site-annex.json, --site-config) is a
+redirect stub, checked by site-check.py's stub-shape, and is not scored here either. No clause is relaxed.
+
 Writes (unless --no-manifest) a "clauses missed most" block into TUTORIAL-MANIFEST.md between its
 own markers; the rest of that file is left untouched.
 """
@@ -32,6 +37,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FTM_URL = re.compile(r"^https://freethemath\.org/[a-z0-9._/-]*$")
 SITE_PREFIXES = ("https://energyscholar.github.io/web-annex/", "http://energyscholar.github.io/web-annex/")
 GUARD_MARK = "PHYSICS EDITORIAL STANDARD"
 HATCH_TEXT = "back to the easy version"
@@ -134,8 +140,9 @@ def classes(el):
 
 
 class Site:
-    def __init__(self, root, stations_path, tracks_path, nav_css):
+    def __init__(self, root, stations_path, tracks_path, nav_css, redirects=()):
         self.root = root
+        self.redirects = set(redirects)
         st = json.load(open(stations_path, encoding="utf-8"))
         tr = json.load(open(tracks_path, encoding="utf-8"))
         self.game = tr.get("game_prefixes", [])
@@ -154,6 +161,7 @@ class Site:
             if sp.get("beginner"):
                 self.role[sp["beginner"]] = "surface"
         self.expert_pages = {p for p, r in self.role.items() if r in ("expert", "spur")}
+        self.ftm_pages = {p for p in self.expert_pages if FTM_URL.match(p)}
         self.nav_css = nav_css or os.path.join(root, "css", "station-nav.css")
 
     def pages(self):
@@ -163,7 +171,7 @@ class Site:
             rel = "" if rel == "." else rel + "/"
             dirs[:] = sorted(x for x in dirs if not x.startswith(".")
                              and not any(fnmatch.fnmatch(rel + x + "/", g) for g in self.game))
-            out += [rel + f for f in files if f.endswith(".html")]
+            out += [rel + f for f in files if f.endswith(".html") and rel + f not in self.redirects]
         return sorted(out)
 
     def role_of(self, p):
@@ -191,6 +199,11 @@ class Site:
         elif not path.endswith(".html") and os.path.isdir(os.path.join(self.root, path)):
             path += "/index.html"
         return path, u.fragment
+
+    def switch_target(self, page, href):
+        """A switch's destination: the URL itself if it is exactly an ftm-url expert page, else resolve()'s path."""
+        h = (href or "").strip()
+        return h if h in self.ftm_pages else self.resolve(page, h)[0]
 
     def local_script(self, page, src):
         path, _ = self.resolve(page, src)
@@ -280,13 +293,13 @@ def probe(site, path, raw, opsec, book):
 
     targets = [(e, site.resolve(path, e["attrs"]["href"])[0]) for e in links]
     R["S1"] = all(e["attrs"].get("data-switch") == "expert" for e, tp in targets if tp in site.expert_pages)
-    R["S2"] = all(e["tag"] == "a" and site.resolve(path, e["attrs"].get("href", ""))[0] in site.expert_pages
+    R["S2"] = all(e["tag"] == "a" and site.switch_target(path, e["attrs"].get("href", "")) in site.expert_pages
                   and re.match(r"\s*Go deeper\b[^:]*:\s*\S.{3,}", e["text"]) for e in switches)
     R["S3"] = not re.search(r'http-equiv=["\']?refresh', raw, re.I) and not re.search(
         r"\blocation\s*(\.\s*href\s*)?=(?!=)|location\s*\.\s*(assign|replace)\s*\(|window\s*\.\s*open\s*\(", script_src)
     own = station.get("expert") if station else None
     R["S4"] = len(switches) == 1 and own is not None and \
-        site.resolve(path, switches[0]["attrs"].get("href", ""))[0] == own
+        site.switch_target(path, switches[0]["attrs"].get("href", "")) == own
     R["S5"] = not re.search(r"\.\s*(expert|also)\b|\[\s*['\"](expert|also)['\"]\s*\]",
                             "\n".join(t for _, (_, t) in scripts if t))
 
@@ -345,6 +358,8 @@ def main():
     ap.add_argument("--stations")
     ap.add_argument("--tracks", default=os.path.join(HERE, "scripts", "tracks.json"))
     ap.add_argument("--nav-css")
+    ap.add_argument("--site-config", default=os.path.join(HERE, "scripts", "site-annex.json"),
+                    help="its redirects' pages are not scored (default scripts/site-annex.json)")
     ap.add_argument("--opsec-patterns")
     ap.add_argument("--book-terms")
     ap.add_argument("--json")
@@ -355,7 +370,9 @@ def main():
     ap.add_argument("--no-manifest", action="store_true")
     a = ap.parse_args()
 
-    site = Site(a.root, a.stations or os.path.join(a.root, "ride", "stations.json"), a.tracks, a.nav_css)
+    cfg = json.load(open(a.site_config, encoding="utf-8")) if os.path.isfile(a.site_config) else {}
+    site = Site(a.root, a.stations or os.path.join(a.root, "ride", "stations.json"), a.tracks, a.nav_css,
+                [x["from"] for x in cfg.get("redirects") or []])
     opsec, book = load_patterns(a.opsec_patterns), load_patterns(a.book_terms)
     pages = site.pages()
     if a.only:

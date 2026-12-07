@@ -22,6 +22,11 @@ Fixtures (scripts/fixtures/conform/site/):
   detour/easy/index.html the spur's beginner page (a surface), a bare link to the spur page -> must fail S1
   ride-build.py spur_block over the fixture spurs  -> the easy link's text comes from the row's beginner_title
   a throwaway pattern file and terms file (written to a temp dir)      -> X1 and X2 must be able to fail
+  a temp copy of the site with two stations whose expert is a URL on freethemath.org (ftm-url):
+    ext/start/index.html   its one switch is that URL               -> meets S2 and S4
+    ext2/start/index.html  its one switch is another freethemath URL -> must fail S2 and S4
+  the same copy with a site config whose redirects list primitive/index.html -> that page is not scored;
+    with a config that lists nothing, it is scored
 """
 import importlib.util, json, os, subprocess, sys, tempfile
 
@@ -106,6 +111,38 @@ expect("X1 fires on a page matching a pattern", "X1" in missed(r3, "good/start/i
 expect("X1 met on a page that does not match", "X1" in met(r3, "good/index.html"))
 expect("X2 fires on a page matching a book term", "X2" in missed(r3, "good/start/index.html"))
 expect("safety clauses do not change the tier", r3.get("good/index.html", {}).get("tier") == "current")
+
+AT_URL = "https://freethemath.org/ashkin-teller/"
+with tempfile.TemporaryDirectory() as td:
+    import shutil
+    site = os.path.join(td, "site")
+    shutil.copytree(SITE, site)
+    sp = os.path.join(site, "ride", "stations.json")
+    st = json.load(open(sp, encoding="utf-8"))
+    st["stations"] += [{"id": "8", "expert": AT_URL, "also": [], "start": "ext/start/index.html", "state": "live"},
+                       {"id": "9", "expert": AT_URL.replace("ashkin", "potts"), "also": [], "start": "ext2/start/index.html",
+                        "state": "live"}]
+    json.dump(st, open(sp, "w", encoding="utf-8"), indent=1)
+    good_start = open(os.path.join(SITE, "good", "start", "index.html"), encoding="utf-8").read()
+    for d, sid, href in (("ext", "8", AT_URL), ("ext2", "9", "https://freethemath.org/elsewhere/")):
+        os.makedirs(os.path.join(site, d, "start"))
+        open(os.path.join(site, d, "start", "index.html"), "w", encoding="utf-8").write(
+            good_start.replace('data-station="1"', f'data-station="{sid}"').replace("#station-1", f"#station-{sid}")
+            .replace('href="../">Go deeper: the physics version of fixture station 1',
+                     f'href="{href}" target="_blank" rel="noopener">Go deeper: the physics version '
+                     f'(on freethemath.org; opens in a new tab)'))
+    with_redirect = os.path.join(td, "with.json")
+    json.dump({"redirects": [{"from": "primitive/index.html", "to": "good/"}]}, open(with_redirect, "w"))
+    without = os.path.join(td, "without.json")
+    json.dump({"redirects": []}, open(without, "w"))
+    r5 = run("--root", site, "--site-config", with_redirect)
+    r6 = run("--root", site, "--site-config", without)
+expect("ftm-url: a start page whose one switch is its station's URL meets S2 and S4",
+       {"S2", "S4"} <= met(r5, "ext/start/index.html"))
+expect("ftm-url: a start page whose switch is a freethemath URL that is no station's page fails S2 and S4",
+       {"S2", "S4"} <= missed(r5, "ext2/start/index.html"))
+expect("a page listed in the site config's redirects is not scored", "primitive/index.html" not in r5)
+expect("the same page is scored when no redirect lists it", r6.get("primitive/index.html", {}).get("tier") == "primitive")
 
 print("ALL PASS" if not fails else f"{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

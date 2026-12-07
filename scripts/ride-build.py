@@ -15,6 +15,13 @@ Derived parts (each between its own markers, or the whole file):
                          hatch (R2) directly after <body>, and the station nav with its two scripts just
                          before </body>; nothing else on the page is touched
 
+A station's expert or also page, or a spur page, may be a URL on https://freethemath.org/ (an "ftm-url" page) instead
+of a page under docs/ (a "local" page). Each is classified once, when stations.json is loaded, and everything below
+dispatches on that kind: an ftm-url page is linked by its absolute URL, in a new tab, and is never opened, injected
+into or checked; its station-data.js row carries "external": true.
+
+  python3 scripts/ride-build.py --root DIR     # build another copy of docs/ (the fixture test uses this)
+
 stations.json is the one source of truth, with docs/ride/glossary.json for the words the tooltips explain;
 never hand-edit a derived part.
 """
@@ -25,6 +32,19 @@ import ride_gloss  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(HERE, "docs")
+FTM_URL = re.compile(r"^https://freethemath\.org/[a-z0-9._/-]*$")
+NEW_TAB = " (on freethemath.org; opens in a new tab)"
+KIND = {}   # page -> "local" or "ftm-url", filled once by classify()
+
+
+def classify(st):
+    """Every expert, also and spur page as "local" (a file under docs/) or "ftm-url" (a page on freethemath.org)."""
+    KIND.clear()
+    pages = [p for s in st["stations"] for p in [s.get("expert")] + list(s.get("also") or []) if p]
+    pages += [sp["expert"] for sp in st["spurs"]]
+    for p in pages:
+        KIND[p] = "ftm-url" if FTM_URL.match(p) else "local"
+    return KIND
 BEGIN = "<!-- BEGIN STATIONS: written by scripts/ride-build.py from ride/stations.json, do not hand-edit -->"
 END = "<!-- END STATIONS -->"
 E = html.escape
@@ -146,6 +166,9 @@ def refill(markup, gl, prefix="gl-"):
 
 
 def switch(path, label):
+    if KIND.get(path) == "ftm-url":
+        return (f'<a class="switch" data-switch="expert" href="{E(path)}" target="_blank" rel="noopener">'
+                f'{E(label + NEW_TAB)}</a>')
     return f'<a class="switch" data-switch="expert" href="{E(href_from_ride(path))}">{E(label)}</a>'
 
 
@@ -193,7 +216,14 @@ _titles = {}
 
 
 def title_of(p):
-    return _titles.get(p, p)
+    """An also page's title: the literal table below, else the local page's own <title>, else its path."""
+    if p in _titles:
+        return _titles[p]
+    if KIND.get(p) == "local" and os.path.isfile(os.path.join(DOCS, p)):
+        m = re.search(r"<title>(.*?)</title>", open(os.path.join(DOCS, p), encoding="utf-8").read(), re.S | re.I)
+        if m:
+            return html.unescape(re.sub(r"\s+", " ", m.group(1)).strip())
+    return p
 
 
 def spur_block(spurs):
@@ -239,7 +269,8 @@ def rel(page, target):
 
 
 def line_pages(st):
-    """(page, station row, spur row or None) for every expert, also and spur page, in station order."""
+    """(page, station row, spur row or None) for every local expert, also and spur page, in station order. An ftm-url
+    page is not on this site, so it is never listed here: nothing is opened or injected for it."""
     by_id = {s["id"]: s for s in st["stations"]}
     out = []
     for s in st["stations"]:
@@ -247,7 +278,7 @@ def line_pages(st):
             out.append((p, s, None))
     for sp in st["spurs"]:
         out.append((sp["expert"], by_id[sp["from"]], sp))
-    return out
+    return [x for x in out if KIND.get(x[0]) != "ftm-url"]
 
 
 def hatch_href(page, s, sp):
@@ -357,18 +388,23 @@ def build(st, gl):
 
 
 def station_data(st):
-    rows = [{"id": s["id"], "title": s["title"], "expert": s["expert"], "start": s["start"], "state": s["state"]}
+    rows = [dict({"id": s["id"], "title": s["title"], "expert": s["expert"], "start": s["start"], "state": s["state"]},
+                 **({"external": True} if KIND.get(s["expert"]) == "ftm-url" else {}))
             for s in st["stations"]]
     return ("/* station-data.js: written by scripts/ride-build.py from ride/stations.json, do not hand-edit. */\n"
             "window.RIDE_STATIONS = " + json.dumps(rows, ensure_ascii=False, indent=1) + ";\n")
 
 
 def main():
+    global DOCS
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--root", default=DOCS, help="the docs tree to build (default: this repository's docs/)")
     a = ap.parse_args()
+    DOCS = os.path.abspath(a.root)
     st = json.load(open(os.path.join(DOCS, "ride", "stations.json"), encoding="utf-8"))
     gl = ride_gloss.load(os.path.join(DOCS, "ride", "glossary.json"))
+    classify(st)
     stale = []
 
     ride = os.path.join(DOCS, "ride", "index.html")
